@@ -59,9 +59,9 @@ export interface Ui {
   filing: 'block' | 'note';
   /** The places walked through, oldest first, or null when not walking. */
   walk: string[] | null;
-  /** Everywhere this walk has been, and what is typed but not in the note yet. */
   /** The blocks on other boards this walk came from, latest last. */
   over: { board: string; block: string }[];
+  /** Everywhere this walk has been, and what is typed but not in the note yet. */
   been: Set<string>;
   jot: string;
   /** Outline and table are open. */
