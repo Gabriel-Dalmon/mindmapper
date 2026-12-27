@@ -18,6 +18,7 @@ export type Panel =
   | { name: 'sort'; at: number; said?: string }
   | { name: 'send'; at: number }
   | { name: 'boards'; rename?: boolean; find?: boolean }
+  | { name: 'templates'; id?: string }
   | { name: 'export' }
   | { name: 'import' }
   | { name: 'review'; inc: Parsed }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
+  counted,
   damagedNote,
   done,
   fileName,
@@ -27,7 +28,7 @@ async function backUp() {
   if (!(await download('json', made.text, fileName(made.at)))) return openPanel({ name: 'copyBackup', made });
   done(made);
   boardsChanged();
-  toast(`${many(made.count, 'board')} backed up${damagedNote(made)}`);
+  toast(`${counted(made.boards, made.templates) || 'Nothing'} backed up${damagedNote(made)}`);
 }
 /** Read again after every change to any board. */
 function useStatus() {
@@ -45,11 +46,7 @@ export function BackupReminder() {
   };
   return (
     <div id="backup-due" className="said">
-      <span>
-        {s.at
-          ? `${many(s.changed, 'board')} changed since your last backup.`
-          : 'Your boards have never been backed up.'}
-      </span>
+      <span>{s.at ? `${s.changed} changed since your last backup.` : 'Your boards have never been backed up.'}</span>
       <Button look="act" onClick={backUp}>
         Back up
       </Button>
@@ -78,7 +75,7 @@ export function BackupSection() {
       <h3>Backup</h3>
       <p>
         {s.at
-          ? `Last backup: ${when(s.at)}. ${s.changed ? many(s.changed, 'board') + ' changed since.' : 'Nothing has changed since.'}`
+          ? `Last backup: ${when(s.at)}. ${s.changed ? s.changed + ' changed since.' : 'Nothing has changed since.'}`
           : 'Last backup: never.'}
       </p>
       <p>{keeping}</p>
@@ -106,7 +103,7 @@ export function CopyBackup({ made }: { made: Made }) {
         or message to yourself.
       </p>
       <Code id="f-backup" ref={box} value={made.text} aria-label="Backup text" />
-      {made.damaged > 0 && <p>{many(made.damaged, 'damaged board')} could not be included.</p>}
+      {damagedNote(made) && <p>{damagedNote(made).slice(2)}.</p>}
       <Row>
         <Button look="fill" onClick={() => copyText(made.text, box.current)}>
           Copy
@@ -165,15 +162,19 @@ export function Restore({ text: first }: { text: string }) {
 }
 
 const compared = (i: Item) => {
-  if (i.same) return 'Same as the board here';
+  const what = i.template ? 'template' : 'board';
+  if (i.same) return `Same as the ${what} here`;
   if (!i.mine) return 'Not on this device';
-  if (i.newer) return 'Newer than the board here';
-  return i.updated === i.mine.updated ? 'Differs from the board here' : 'The board here is newer';
+  if (i.newer) return `Newer than the ${what} here`;
+  return i.updated === i.mine.updated ? `Differs from the ${what} here` : `The ${what} here is newer`;
 };
 export function PickBoards({ found }: { found: Found }) {
   const [items, setItems] = useState(found.items),
     [error, setError] = useState(''),
-    chosen = items.filter((i) => i.on);
+    chosen = items.filter((i) => i.on),
+    own = chosen.filter((i) => i.template).length,
+    chosenText = counted(chosen.length - own, own),
+    unread = counted(found.bad.boards, found.bad.templates);
   const set = (i: Item, patch: Partial<Item>) => setItems(items.map((x) => (x === i ? { ...x, ...patch } : x)));
   const restore = () => {
     const did = restoreBoards(chosen);
@@ -190,7 +191,7 @@ export function PickBoards({ found }: { found: Found }) {
     };
     settle();
     openPanel({ name: 'boards' });
-    toast(`${many(did.ids.length, 'board')} restored`, 'Undo', () => {
+    toast(`${chosenText} restored`, 'Undo', () => {
       const ok = did.back();
       settle();
       toast(ok ? 'Restore undone' : 'That could not be undone completely');
@@ -201,7 +202,7 @@ export function PickBoards({ found }: { found: Found }) {
       <p>
         {[
           isTime(found.created) && `Made ${when(found.created)}.`,
-          found.bad > 0 && `${many(found.bad, 'board')} could not be read and will be left out.`,
+          unread && `${unread} could not be read and will be left out.`,
         ]
           .filter(Boolean)
           .join(' ')}
@@ -219,6 +220,7 @@ export function PickBoards({ found }: { found: Found }) {
               <span>
                 <b>{i.board.name}</b>
                 <small>
+                  {i.template && 'Template, '}
                   {many(i.board.blocks.length, 'block')}, {when(i.updated)}
                 </small>
                 <small>{compared(i)}</small>
@@ -244,7 +246,7 @@ export function PickBoards({ found }: { found: Found }) {
       </p>
       <Row>
         <Button look="fill" disabled={!chosen.length} onClick={restore}>
-          {chosen.length ? `Restore ${many(chosen.length, 'board')}` : 'Nothing ticked'}
+          {chosen.length ? `Restore ${chosenText}` : 'Nothing ticked'}
         </Button>
         <Button onClick={() => openPanel({ name: 'boards' })}>Cancel</Button>
       </Row>

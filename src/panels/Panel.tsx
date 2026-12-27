@@ -14,6 +14,7 @@ import { Import, Review } from './Import';
 import { InsertBoard } from './InsertBoard';
 import { NextBlocks } from './NextBlocks';
 import { Problem } from './Problem';
+import { Templates } from './Templates';
 
 function content(p: Panel): ReactNode {
   switch (p.name) {
@@ -35,6 +36,8 @@ function content(p: Panel): ReactNode {
       return <SendIdea at={p.at} />;
     case 'boards':
       return <Boards rename={p.rename} find={p.find} />;
+    case 'templates':
+      return <Templates id={p.id} />;
     case 'export':
       return <Export />;
     case 'import':
