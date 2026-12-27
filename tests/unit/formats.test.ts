@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { clean, parse, part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid } from '../../src/formats';
-import { prepare } from '../../src/store';
-import { TEMPLATES } from '../../src/templates';
-import type { Content } from '../../src/types';
+import { clean, parse, part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid } from '../../src/core/formats';
+import { prepare } from '../../src/core/store';
+import { TEMPLATES } from '../../src/core/templates';
+import type { Content } from '../../src/core/types';
 
 const PLAN = `# Launch
 Structure: flow

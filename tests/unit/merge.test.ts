@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { parse, toMarkdown } from '../../src/formats';
-import { apply, compare } from '../../src/merge';
-import { prepare } from '../../src/store';
-import type { Board } from '../../src/types';
+import { parse, toMarkdown } from '../../src/core/formats';
+import { apply, compare } from '../../src/core/merge';
+import { prepare } from '../../src/core/store';
+import type { Board } from '../../src/core/types';
 
 const board = (): Board => ({
   ...prepare(

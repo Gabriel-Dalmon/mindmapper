@@ -1,0 +1,115 @@
+import { memo, type CSSProperties } from 'react';
+import { hexOf, inkOn } from '../core/layout';
+import type { Rect } from '../core/types';
+import { Icon } from '../ui/Icon';
+
+interface Props {
+  r: Rect;
+  selected: boolean;
+  /** Linked to the selected block. */
+  near: boolean;
+  /** Being carried, and where to. */
+  lift: { dx: number; dy: number } | null;
+  /** Would take in the block being carried. */
+  drop: boolean;
+  /** Changes with the theme. */
+  looks: number;
+}
+const Text = ({ kind, lines, top }: { kind: string; lines: string[]; top: number }) =>
+  lines.length ? (
+    <pre className={kind} style={{ top }}>
+      {lines.join('\n')}
+    </pre>
+  ) : null;
+
+function Card({ r, selected, near, lift, drop }: Props) {
+  const { b, mini } = r,
+    color = hexOf(b.color),
+    marks = [r.marks.includes('more') && 'has details', r.marks.includes('hidden') && 'has a hidden note'],
+    is = { box: r.box, graph: b.graph, shut: r.corner === 'shut', sel: selected, near: near && !selected, lift, drop };
+  const style = {
+    '--c': color,
+    '--t': inkOn(b.color),
+    width: r.w,
+    height: r.h,
+    transform: `translate(${r.x + (lift?.dx ?? 0)}px,${r.y + (lift?.dy ?? 0)}px)`,
+    zIndex: (r.box ? 1 + r.depth : 600) + (lift ? (r.box ? 400 : 100) : 0),
+  } as CSSProperties;
+  return (
+    <div
+      data-id={b.id}
+      className={
+        'b' +
+        Object.entries(is)
+          .map(([k, on]) => (on ? ' ' + k : ''))
+          .join('')
+      }
+      style={style}
+      tabIndex={0}
+      role="button"
+      aria-label={[b.title || 'Untitled', ...marks].filter(Boolean).join(', ')}
+    >
+      <Text kind="t" lines={r.title} top={12} />
+      <Text kind="k" lines={r.kind} top={r.kindY} />
+      <Text kind="f" lines={r.rows} top={r.rowsY} />
+      <Text kind="n" lines={r.note} top={r.noteY} />
+      {r.marks.length > 0 && <div className={'marks ' + r.marks.join(' ')} style={{ top: r.marksY }} />}
+      {mini && (
+        <svg className="mini" style={{ top: mini.y, width: r.w - 28, height: mini.h + 1 }}>
+          {mini.rects.map((m, i) => (
+            <rect
+              key={i}
+              x={m.x + 0.5}
+              y={m.y + 0.5}
+              width={Math.max(1, m.w - 1)}
+              height={Math.max(1, m.h - 1)}
+              rx={2}
+              style={{ fill: hexOf(m.color) }}
+            />
+          ))}
+        </svg>
+      )}
+      {r.corner && (
+        <div className="fold">
+          <Icon name={r.corner === 'enter' ? 'into' : 'fold'} />
+        </div>
+      )}
+      {selected && r.open && <div className="size" />}
+      {selected && (
+        <div className="grip">
+          <Icon name="move" />
+        </div>
+      )}
+    </div>
+  );
+}
+/** All of a rectangle that shows, apart from the block itself. */
+const seen = (r: Rect) =>
+  JSON.stringify([
+    r.x,
+    r.y,
+    r.w,
+    r.h,
+    r.depth,
+    r.box,
+    r.corner,
+    r.open,
+    r.mini,
+    r.title,
+    r.kind,
+    r.rows,
+    r.note,
+    r.marks,
+    r.marksY,
+  ]);
+/** A block on the map. Drawn again only when something about it changed, so big boards stay quick. */
+export const BlockCard = memo(
+  Card,
+  (a, b) =>
+    a.selected === b.selected &&
+    a.near === b.near &&
+    a.drop === b.drop &&
+    a.looks === b.looks &&
+    a.lift === b.lift &&
+    (a.r === b.r || (a.r.b === b.r.b && seen(a.r) === seen(b.r))),
+);

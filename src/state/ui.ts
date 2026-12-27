@@ -1,0 +1,96 @@
+// What is on screen but not part of a board. Components read it with useUi, everything else with ui.getState().
+import { useSyncExternalStore } from 'react';
+import { create } from 'zustand';
+import type { Found, Made } from '../core/backup';
+import type { Parsed, RectMap } from '../core/types';
+import { onChange, S } from '../core/store';
+import type { Mode } from '../themes/theme';
+import type { ThemeId } from '../themes/themes';
+
+/** The panel that is open, with what it needs to know. */
+export type Panel =
+  | { name: 'block'; id: string; focus?: boolean }
+  | { name: 'link'; id: string; focus?: boolean }
+  | { name: 'add'; parent: string | null }
+  | { name: 'next'; start: string }
+  | { name: 'insert'; into: string | null }
+  | { name: 'capture' }
+  | { name: 'sort'; at: number; said?: string }
+  | { name: 'send'; at: number }
+  | { name: 'boards'; rename?: boolean }
+  | { name: 'export' }
+  | { name: 'import' }
+  | { name: 'review'; inc: Parsed }
+  | { name: 'copyBackup'; made: Made }
+  | { name: 'restore'; text: string }
+  | { name: 'found'; found: Found }
+  | { name: 'problem' };
+
+/** A block being carried by a finger. */
+export interface Lift {
+  id: string;
+  dx: number;
+  dy: number;
+  /** The layout when it was picked up. */
+  frozen: RectMap;
+  /** The block and everything inside it. */
+  set: Set<string>;
+  /** The block it would be dropped into. */
+  into: string | null;
+}
+export interface Toast {
+  text: string;
+  label?: string;
+  run?: () => unknown;
+}
+export interface Ui {
+  /** The board all of this belongs to. */
+  board: string | null;
+  /** The subgraph on screen, or null for the board itself. */
+  root: string | null;
+  /** Selected block, selected link, and the block a new link starts from. */
+  sel: string | null;
+  link: string | null;
+  linking: string | null;
+  lift: Lift | null;
+  panel: Panel | null;
+  /** What a sorted idea becomes. */
+  filing: 'block' | 'note';
+  /** The places walked through, oldest first, or null when not walking. */
+  walk: string[] | null;
+  /** Everywhere this walk has been, and what is typed but not in the note yet. */
+  been: Set<string>;
+  jot: string;
+  /** Outline and table are open. */
+  views: boolean;
+  toast: Toast | null;
+  /** A backup is overdue. */
+  due: boolean;
+  theme: ThemeId;
+  mode: Mode;
+  /** Goes up when text must be measured again, and when boards other than the open one changed. */
+  looks: number;
+  boards: number;
+}
+export const useUi = create<Ui>()(() => ({
+  board: null,
+  root: null,
+  sel: null,
+  link: null,
+  linking: null,
+  lift: null,
+  panel: null,
+  filing: 'block',
+  walk: null,
+  been: new Set(),
+  jot: '',
+  views: false,
+  toast: null,
+  due: false,
+  theme: 'classic',
+  mode: 'auto',
+  looks: 0,
+  boards: 0,
+}));
+export const ui = useUi;
+export const useBoard = () => useSyncExternalStore(onChange, () => S.board);

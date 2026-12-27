@@ -1,0 +1,165 @@
+/* Buttons, fields, lists and other parts panels are built from: see ui/controls.tsx. */
+.fill {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  padding: 0 14px;
+}
+.code {
+  font:
+    14px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre;
+  overflow: auto;
+  height: 210px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.row button,
+.act {
+  background: var(--field);
+  padding: 0 14px;
+  font-weight: 500;
+}
+.row .fill {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.row .bad {
+  color: var(--hot);
+}
+.row button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-top: 6px;
+}
+.chips button {
+  flex: none;
+  font-size: 14px;
+}
+.line {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+.said span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.said button {
+  text-decoration: underline;
+  font-weight: 700;
+}
+.line input {
+  flex: 1;
+  margin: 0;
+}
+.line button {
+  flex: none;
+}
+.chips button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--hot);
+}
+.check > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  padding: 6px 0;
+}
+.check small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+}
+li label.check {
+  flex: 1;
+}
+.cap {
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 14px;
+}
+.seg {
+  display: flex;
+  margin-top: 4px;
+  padding: 3px;
+  border-radius: calc(var(--radius-control) + 2px);
+  background: var(--field);
+}
+.seg button {
+  flex: 1;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: calc(var(--radius-control) - 1px);
+}
+.seg button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.seg + .row {
+  margin-top: 18px;
+}
+li .go {
+  flex: 1;
+  text-align: left;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+li small {
+  display: block;
+  color: var(--soft);
+  font-size: 13px;
+}
+li .act {
+  flex: none;
+  background: none;
+  padding: 0 10px;
+  font-size: 14px;
+}
+li.cur .go {
+  font-weight: 700;
+}
+/* Shown in place of a part that failed. */
+.failed {
+  padding: 24px 16px;
+}
+.failed p {
+  margin: 0 0 12px;
+}

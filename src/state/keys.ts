@@ -1,0 +1,64 @@
+// Shortcuts for a keyboard. Everything here can also be done by touch.
+import { must, reflow, rootOf } from '../core/layout';
+import { change, redo, S, undo } from '../core/store';
+import { middle } from '../map/camera';
+import { viewKey } from '../views/state';
+import { closePanel, createAt, endWalk, enter, openPanel, removeBlock, select, startWalk } from './actions';
+import { ui } from './ui';
+
+const NUDGE: Record<string, [x: number, y: number] | undefined> = {
+  ArrowLeft: [-12, 0],
+  ArrowRight: [12, 0],
+  ArrowUp: [0, -12],
+  ArrowDown: [0, 12],
+};
+/** Leaves one thing at a time, the innermost first. */
+function escape() {
+  const { linking, panel, sel, link, root } = ui.getState();
+  if (linking) ui.setState({ linking: null });
+  else if (panel) closePanel();
+  else if (sel || link) select(null);
+  else if (root) enter(rootOf(S.board, root));
+}
+function key(e: KeyboardEvent) {
+  if (viewKey(e)) return;
+  const { walk, linking, sel } = ui.getState();
+  if (walk) {
+    if (e.key === 'Escape') endWalk();
+    return;
+  }
+  if (e.key === 'Escape') return escape();
+  const at = e.target as Element;
+  if (at.closest('input,textarea,select')) return;
+  const block = at.closest<HTMLElement>('[data-id]')?.dataset.id,
+    nudge = NUDGE[e.key];
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key.toLowerCase() !== 'z') return;
+    e.preventDefault();
+    return e.shiftKey ? redo() : undo();
+  }
+  if (block && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    if (linking) return;
+    select(block);
+    return openPanel({ name: 'block', id: block, focus: true });
+  }
+  if (at.closest('button')) return;
+  let run: (() => void) | undefined;
+  if (sel && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlock(sel);
+  else if (e.key === 'w') run = () => startWalk(sel);
+  else if (e.key === 'c') run = () => openPanel({ name: 'capture' });
+  else if (e.key === 'n') run = () => createAt(middle());
+  else if (sel && nudge)
+    run = () =>
+      change((b) => {
+        const it = must(b, sel);
+        it.x += nudge[0];
+        it.y += nudge[1];
+        reflow(b, sel);
+      }, 'nudge' + sel);
+  if (!run) return;
+  e.preventDefault();
+  run();
+}
+export const startKeys = () => addEventListener('keydown', key);

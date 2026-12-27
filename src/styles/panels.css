@@ -1,0 +1,354 @@
+/* The panel and what only one of them has. */
+#sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  box-shadow: 0 8px 30px var(--shadow);
+  padding: 0 16px 20px;
+  z-index: 5;
+}
+#sheet * {
+  touch-action: manipulation;
+}
+#sheet > .top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel);
+  padding: 8px 0;
+}
+#sheet h2 {
+  flex: 1;
+  font-size: 20px;
+  line-height: 1.2;
+  margin: 0;
+}
+#sheet h3 {
+  font-size: 15px;
+  margin: 18px 0 6px;
+}
+#sheet p {
+  margin: 6px 0 10px;
+  color: var(--soft);
+  font-size: 15px;
+}
+.sw button {
+  width: 44px;
+  padding: 0;
+  background: var(--c);
+}
+.sw button[aria-pressed='true'] {
+  background: var(--c);
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 6px var(--ink);
+}
+.picks li {
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+.picks label {
+  flex: 1 1 190px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  font-size: 16px;
+}
+.picks span {
+  overflow-wrap: anywhere;
+}
+.picks input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--hot);
+}
+.picks select {
+  flex: 1 1 150px;
+  margin: 0;
+}
+#sheet p.bad {
+  color: var(--hot);
+  font-weight: 500;
+}
+#sheet p.bad:empty {
+  display: none;
+}
+.idea {
+  font-size: 20px;
+  font-weight: 700;
+}
+.sw .pick {
+  position: relative;
+  background: conic-gradient(#e33, #ec3, #3b5, #3bd, #54e, #d3b, #e33);
+}
+.sw .pick[aria-expanded='true'] {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 6px var(--soft);
+}
+.pick::after {
+  content: '+';
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: #fff;
+  color: #211d2e;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 21px;
+  text-align: center;
+}
+.pick[aria-expanded='true']::after {
+  content: '×';
+}
+.picker {
+  margin-top: 14px;
+  scroll-margin: 12px;
+}
+#sheet .sv,
+#sheet .hue {
+  touch-action: none;
+}
+.sv {
+  position: relative;
+  height: 150px;
+  border-radius: calc(var(--radius-control) + 2px);
+  cursor: crosshair;
+  background: linear-gradient(to top, #000, #0000), linear-gradient(to right, #fff, #fff0), var(--hue);
+}
+.sv i {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+  border-radius: 50%;
+  background: var(--now);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px #211d2e;
+  pointer-events: none;
+}
+.hue {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 44px;
+  min-height: 44px;
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) center/100% 18px no-repeat;
+  border-radius: 9px;
+}
+.hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--hue);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px #211d2e;
+}
+.hue::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--hue);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1.5px #211d2e;
+}
+.now {
+  flex: none;
+  width: 44px;
+  border-radius: var(--radius-control);
+  background: var(--now);
+  border: 1.5px solid var(--line);
+}
+.fstrip {
+  position: sticky;
+  top: 60px;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 0;
+  background: var(--panel);
+}
+.fstrip .plus {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.frow {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.frow input {
+  margin: 0;
+  padding-inline: 10px;
+}
+.frow .fname {
+  flex: 0 1 36%;
+  font-weight: 700;
+}
+.frow .fvalue {
+  flex: 1;
+}
+.frow [aria-invalid='true'] {
+  border-color: var(--hot);
+}
+.fbtn {
+  flex: none;
+  width: 40px;
+  font-size: 20px;
+  padding: 0;
+  color: var(--soft);
+}
+.chain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 15px;
+  color: var(--soft);
+  padding: 0 0 8px;
+}
+.chain > * {
+  flex: none;
+  max-width: 45vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chain i {
+  font-style: normal;
+  opacity: 0.7;
+}
+.chain b {
+  color: var(--ink);
+}
+#f-via {
+  margin-top: 12px;
+}
+.starters {
+  margin-top: 12px;
+}
+.starters > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.starters span {
+  flex: none;
+  width: 52px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.starters .row {
+  flex: 1;
+  margin: 0;
+  gap: 6px;
+}
+.starters button {
+  padding: 0 11px;
+  font-size: 15px;
+}
+.structure p {
+  margin-bottom: 0;
+}
+.grp {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+}
+#sheet .grp h3 {
+  flex: 1;
+  margin: 0;
+}
+.grp button {
+  font-size: 14px;
+  padding: 0 10px;
+  text-decoration: underline;
+}
+.ends {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ends ul {
+  flex: 1;
+}
+.ends > button {
+  flex: none;
+  width: 64px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1.5px solid var(--line);
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (min-width: 800px) {
+  #sheet {
+    left: auto;
+    top: 64px;
+    right: 12px;
+    bottom: 76px;
+    width: 360px;
+    border-radius: var(--radius-panel);
+  }
+}
+/* Each sample is drawn with the variables of its own theme. */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.theme {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+}
+.sample {
+  height: 56px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-card);
+  background: linear-gradient(var(--bar) 14px, var(--bg) 0);
+}
+.sample i {
+  flex: 1;
+  height: 18px;
+  border-radius: calc(var(--radius-card) / 3);
+}
+.theme[aria-pressed='true'] .sample {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.theme[aria-pressed='true'] {
+  font-weight: 700;
+}

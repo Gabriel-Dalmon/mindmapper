@@ -1,0 +1,177 @@
+import { useEffect, useRef } from 'react';
+import { change, S } from '../core/store';
+import { edges, nameOf, rootOf } from '../core/layout';
+import type { Detail } from '../core/types';
+import {
+  addLink,
+  closePanel,
+  createAt,
+  editBlock,
+  enter,
+  hideToast,
+  placeIdea,
+  select,
+  setDetail,
+  tapLink,
+  undoToast,
+} from '../state/actions';
+import { ui, useBoard, useUi, type Ui } from '../state/ui';
+import { Button, Segmented } from '../ui/controls';
+import { BlockCard } from './BlockCard';
+import { scene } from './camera';
+import { attach, type Handlers } from './gestures';
+import { LinkLabel, LinkLine, type Tone } from './Links';
+
+const now = ui.getState;
+/** While ideas are sorted, a tap on the map files the one on show. */
+const sorting = () => {
+  const { panel } = now();
+  return panel?.name === 'sort' ? panel.at : null;
+};
+const handlers: Handlers = {
+  enter,
+  select() {
+    if (sorting() === null) closePanel();
+  },
+  tap(id) {
+    const at = sorting();
+    if (at !== null) return placeIdea(at, now().filing, id);
+    const { sel, panel } = now();
+    select(id);
+    if (sel === id || panel) editBlock(id);
+  },
+  tapLink(id) {
+    if (sorting() === null) tapLink(id);
+  },
+  clear(p) {
+    const at = sorting();
+    if (at !== null) return placeIdea(at, now().filing, null, p);
+    select(null);
+    closePanel();
+  },
+  create(p) {
+    if (sorting() === null) createAt(p);
+  },
+  moved(_, into) {
+    undoToast(into && into !== now().root ? `Moved into ${nameOf(S.board, into)}` : 'Moved out');
+  },
+  linkTo(id, p) {
+    const from = now().linking;
+    if (!from || id === from) return;
+    ui.setState({ linking: null });
+    if (!id) return createAt(p, from);
+    let made = '';
+    change((b) => {
+      made = addLink(b, from, id).id;
+    });
+    tapLink(made, true);
+  },
+};
+
+function World() {
+  const board = useBoard(),
+    { root, looks, sel, link, lift } = useUi();
+  const map = scene(board); // also depends on root and looks, read above
+  const at = lift
+    ? new Map(
+        [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
+      )
+    : map;
+  const lines = edges(board, at),
+    near = new Set(lines.filter((e) => sel && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
+  const tone = (e: (typeof lines)[number]): Tone =>
+    link === e.link.id || (sel && (e.a === sel || e.b === sel)) ? 'on' : sel || link ? 'dim' : '';
+  return (
+    <>
+      <div id="world">
+        <svg id="lines" aria-hidden="true">
+          {lines.map((e) => (
+            <LinkLine key={e.link.id} id={e.link.id} tone={tone(e)} d={e.d} />
+          ))}
+        </svg>
+        {[...(lift?.frozen ?? map)].map(
+          ([id, r]) =>
+            r.visible && (
+              <BlockCard
+                key={id}
+                r={r}
+                selected={sel === id}
+                near={near.has(id)}
+                lift={lift?.set.has(id) ? lift : null}
+                drop={lift?.into === id}
+                looks={looks}
+              />
+            ),
+        )}
+        {lines.map(
+          (e) =>
+            e.link.label && (
+              <LinkLabel key={e.link.id} id={e.link.id} tone={tone(e)} x={e.x} y={e.y} text={e.link.label} />
+            ),
+        )}
+      </div>
+      <div id="empty" hidden={map.size > 0}>
+        <b>{root ? 'An empty subgraph' : 'An empty board'}</b>
+        <span>Double-tap anywhere to place a block, or use Add to type a whole list.</span>
+      </div>
+    </>
+  );
+}
+function Banner() {
+  const board = useBoard(),
+    from = useUi((s) => s.linking);
+  return (
+    <div id="banner" role="status" hidden={!from}>
+      {from &&
+        `Tap a block to link from ${nameOf(board, from)}, or empty space for a new one${rootOf(board, from) ? '. Use the path above to link outside this subgraph' : ''}`}
+    </div>
+  );
+}
+const LEVELS: [Detail, string][] = [
+  ['names', 'Names'],
+  ['summary', 'Summary'],
+  ['full', 'Full'],
+];
+const busy = (s: Ui) => !!(s.sel || s.link || s.linking);
+/** How much every card shows until it is opened up. */
+function DetailSwitch() {
+  const board = useBoard(),
+    root = useUi((s) => s.root),
+    off = useUi(busy) || !board.blocks.some((b) => b.parent === root);
+  return (
+    <div id="detail" hidden={off}>
+      <Segmented label="Detail on cards" options={LEVELS} value={board.detail} onPick={setDetail} />
+    </div>
+  );
+}
+function ToastBar() {
+  const toast = useUi((s) => s.toast);
+  return (
+    <div id="toast" role="status" hidden={!toast}>
+      <span>{toast?.text}</span>
+      {toast?.label && (
+        <Button
+          onClick={() => {
+            hideToast();
+            toast.run?.();
+          }}
+        >
+          {toast.label}
+        </Button>
+      )}
+    </div>
+  );
+}
+export function BoardMap({ inert }: { inert: boolean }) {
+  const stage = useRef<HTMLElement>(null);
+  useEffect(() => attach(stage.current!, handlers), []);
+  return (
+    <main id="stage" aria-label="Board canvas" ref={stage} inert={inert}>
+      <div id="grid" />
+      <World />
+      <Banner />
+      <DetailSwitch />
+      <ToastBar />
+    </main>
+  );
+}

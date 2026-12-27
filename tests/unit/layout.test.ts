@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { arrange, kidsOf, layout, randomColor, reflow, rootOf, within, wrap } from '../../src/layout';
-import { parse, STRUCTURES } from '../../src/formats';
-import { prepare } from '../../src/store';
-import { TEMPLATES } from '../../src/templates';
-import type { Content } from '../../src/types';
+import { arrange, kidsOf, layout, randomColor, reflow, rootOf, within, wrap } from '../../src/core/layout';
+import { parse, STRUCTURES } from '../../src/core/formats';
+import { prepare } from '../../src/core/store';
+import { TEMPLATES } from '../../src/core/templates';
+import type { Content } from '../../src/core/types';
 
 /** Pairs of neighbours that cover each other. */
 function overlaps(b: Content) {

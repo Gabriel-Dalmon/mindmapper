@@ -4,9 +4,13 @@ Read README.md first: it has the commands, the file map and the release steps.
 
 - `master` is the default branch but holds releases only: start topic branches from `main`, not from a fresh clone's checkout. Merge them into `main` with `--no-ff`. Release only when asked, with `git push origin main:master`. Never commit to `master` or `gh-pages`.
 - Run `npm run check` before merging.
-- Frontend only, no runtime dependencies, usable with one thumb on a phone. The toolbar stays at five buttons.
+- Frontend only, usable with one thumb on a phone. The only runtime dependencies are React and Zustand; add another only if it clearly earns its size. The toolbar stays at five buttons.
 - A feature belongs here if it makes data quicker to enter, easier to read or clearer to export.
 - Boards and backups from every earlier version must still open: keep the `blockplan.*` storage keys and let `clean()` handle anything unknown.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.
-- Touch handling in `src/canvas.ts` works around real browser faults. Read its comments, and run the touch tests after changing it.
+- Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in `src/state/actions.ts`.
+- Open panels with `openPanel()`. It draws before it returns, because a phone opens its keyboard only for a focus given during the tap itself.
+- Keep pan, zoom and other work done on every frame out of React (`src/map/camera.ts`). Do not turn on the React Compiler: it would cache reads of `S` and storage.
+- Colours, corners and fonts come from the theme's variables, never written into a stylesheet or component.
+- Touch handling in `src/map/gestures.ts` works around real browser faults. Read its comments, and run the touch tests after changing it.
 - The earlier version, a Claude artifact, is kept only as a backup and reference. Do not update it.

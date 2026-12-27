@@ -1,0 +1,53 @@
+import * as guard from './core/guard'; // first, so it sees whatever goes wrong below
+import './styles/app.css';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import { startBackup } from './core/backup';
+import { parse } from './core/formats';
+import * as store from './core/store';
+import { S } from './core/store';
+import { TEMPLATES } from './core/templates';
+import { $ } from './dom';
+import {
+  boardsChanged,
+  endWalk,
+  openPanel,
+  remeasure,
+  startFollowing,
+  startLook,
+  startWalk,
+  toast,
+} from './state/actions';
+import { startKeys } from './state/keys';
+import { closeViews, openViews } from './views/state';
+
+const last = store.get('blockplan.open');
+if (guard.unsafe) {
+  store.create({ name: 'New board' }); // the last board is still in Boards
+  guard.note('safe start');
+} else if (!(last && store.open(last))) {
+  const any = store.list()[0];
+  if (any) store.open(any.id);
+  else store.create(parse(TEMPLATES.Dungeon));
+}
+startLook();
+flushSync(() => createRoot($('root')).render(<App />));
+startFollowing();
+startKeys();
+guard.onBlank((id) => (id === 'walk' ? endWalk() : closeViews()));
+if (store.get('blockplan.walking') === S.board.id) startWalk();
+else if (store.get('blockplan.viewing') === S.board.id) openViews();
+
+document.fonts
+  ?.load('700 16px Figtree')
+  .then(() => document.fonts.ready)
+  .then(remeasure)
+  .catch(() => {});
+startBackup();
+setTimeout(boardsChanged, 400);
+setTimeout(guard.started, 100);
+const report = () => openPanel({ name: 'problem' });
+if (guard.unsafe)
+  toast('Your last board would not open, so this is an empty one. Yours is still in Boards.', 'Report', report, 20000);
+else if (guard.stopped) toast('The app stopped responding last time.', 'Report', report, 20000);
