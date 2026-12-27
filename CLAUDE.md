@@ -2,7 +2,7 @@
 
 Read README.md first: it has the commands, the file map and the release steps.
 
-- Work on topic branches and merge them into `main` with `--no-ff`. Release only when asked, with `git push origin main:master`. Never commit to `master` or `gh-pages`.
+- `master` is the default branch but holds releases only: start topic branches from `main`, not from a fresh clone's checkout. Merge them into `main` with `--no-ff`. Release only when asked, with `git push origin main:master`. Never commit to `master` or `gh-pages`.
 - Run `npm run check` before merging.
 - Frontend only, no runtime dependencies, usable with one thumb on a phone. The toolbar stays at five buttons.
 - A feature belongs here if it makes data quicker to enter, easier to read or clearer to export.

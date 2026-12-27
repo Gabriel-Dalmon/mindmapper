@@ -48,7 +48,9 @@ The storage keys start with `blockplan.`, the app's first name. Changing them, o
 
 ## Branches and releases
 
-1. Work on a topic branch (`feat/…`, `fix/…`, `docs/…`). Every push is checked.
+`master` is the default branch and holds what is released, so a fresh clone starts there. New work starts from `main`.
+
+1. Work on a topic branch made from `main` (`git switch -c feat/… origin/main`; also `fix/…`, `docs/…`). Every push is checked.
 2. Merge it into `main`.
 3. When `main` is ready to release, push it to `master`:
 
