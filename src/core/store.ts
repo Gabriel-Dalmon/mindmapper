@@ -2,6 +2,7 @@
 import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
 import { layout, reflow, arrange, kidsOf } from './layout';
+import { HERE, repoint } from './refs';
 const KEY = 'blockplan.board.',
   mem = new Map<string, string>();
 export let ok = true;
@@ -69,6 +70,12 @@ export const list = () =>
     .map((k) => load(k.slice(KEY.length)))
     .filter((b) => b !== null)
     .sort((a, b) => b.updated - a.updated);
+/** The saved boards that pass a test on their stored text, so that the others need not be read. */
+export const some = (test: (id: string, raw: string) => boolean) =>
+  dump()
+    .filter((d) => d.raw && test(d.id, d.raw))
+    .map((d) => load(d.id))
+    .filter((b) => b !== null);
 export let saved = true; // whether the open board's latest state reached storage; `ok` only tells about the last write of any kind
 const save = (board: Board) => {
   S.board = settled({ ...board, updated: Date.now() });
@@ -137,9 +144,11 @@ export function open(id: string) {
   tell();
   return true;
 }
+/** Saves a new board and opens it. When `data` is a board already here, refs to itself follow the copy. */
 export function create(data: Loose) {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     b = prepare<Board>({ ...clean(data), id, updated: Date.now() });
+  repoint(b, b.blocks, (r) => (r.board === HERE || r.board === data.id ? { ...r, board: id } : null));
   put(KEY + id, JSON.stringify(b));
   open(id);
   return id;

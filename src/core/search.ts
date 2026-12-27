@@ -96,6 +96,15 @@ function inBoard(board: Board, words: string[]): Hit[] {
   });
   return hits.sort((a, b) => a.rank - b.rank);
 }
+/** Only what a block may point to: boards and blocks, apart from the block itself and the board it is on. */
+export const targets = (found: Found[], board: string, block: string): Found[] =>
+  found
+    .map((f) => ({
+      board: f.board,
+      named: f.named && f.board.id !== board,
+      hits: f.hits.filter((h) => h.what === 'block' && !(h.id === block && f.board.id === board)),
+    }))
+    .filter((f) => f.named || f.hits.length);
 /** Boards with something in them that matches: the best matches first, and the open board before equals. */
 export function search(boards: Board[], query: string, open: string): Found[] {
   const words = wordsOf(query);
