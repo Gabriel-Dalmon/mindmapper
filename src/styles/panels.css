@@ -352,3 +352,24 @@
 .theme[aria-pressed='true'] {
   font-weight: 700;
 }
+/* Search results. */
+#f-search {
+  margin: 6px 0;
+}
+.found h3 button {
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.found h3 small {
+  color: var(--soft);
+  font-weight: 500;
+}
+.found small {
+  overflow-wrap: anywhere;
+}
+.found mark {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 3px;
+}

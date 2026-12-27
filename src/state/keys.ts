@@ -48,6 +48,7 @@ function key(e: KeyboardEvent) {
   if (sel && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlock(sel);
   else if (e.key === 'w') run = () => startWalk(sel);
   else if (e.key === 'c') run = () => openPanel({ name: 'capture' });
+  else if (e.key === '/') run = () => openPanel({ name: 'boards', find: true });
   else if (e.key === 'n') run = () => createAt(middle());
   else if (sel && nudge)
     run = () =>

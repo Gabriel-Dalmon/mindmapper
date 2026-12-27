@@ -47,6 +47,14 @@ npm run dev
 
 An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React.
 
+### Addresses
+
+`src/state/route.ts` keeps the address in step with what is open, and puts it back on Back, Forward and reload:
+
+`#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table]`
+
+Addresses work only in the browser that holds the board. Opening something adds a step to the history; selecting does not.
+
 ### Adding a theme
 
 Copy one of the objects in `src/themes/themes.ts`, change its values and add it to `THEMES`. It then shows up under **Boards → Look**. TypeScript tells you if a value is missing, and `npm test` if a text would be hard to read in light or dark mode.
