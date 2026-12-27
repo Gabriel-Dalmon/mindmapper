@@ -208,7 +208,8 @@ addEventListener('storage', (e) => {
     }
   }
 });
-/** Lets the edit going on under `key` stay one undo step, however long it takes. */
+/** Lets the edit going on under `key` stay one undo step, however long it takes. False when something else came after it. */
 export const keepStep = (key: string) => {
   if (S.key === key) S.at = Date.now();
+  return S.key === key;
 };

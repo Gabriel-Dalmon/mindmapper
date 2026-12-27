@@ -1,5 +1,6 @@
 // Compares an imported board with the open one, and applies the differences a person ticked. No interface in here.
-import type { Block, Board, Content, Field, Link, Loose, Parsed } from './types';
+import type { Block, Board, Content, Field, KindPattern, Link, Loose, Parsed } from './types';
+import { covers, patternOf, setPattern } from './kinds';
 import { find, must, within, reflow } from './layout';
 import { prepare, newId } from './store';
 const low = (s: unknown) =>
@@ -26,7 +27,8 @@ type What =
   | { what: 'block'; id?: string; from?: string; set?: Loose; move?: boolean }
   | { what: 'part'; id: string; drop?: 'kind' | 'note'; field?: string }
   | { what: 'link'; id?: string; link?: Link }
-  | { what: 'idea'; idea: string };
+  | { what: 'idea'; idea: string }
+  | { what: 'kind'; kind: KindPattern };
 /** One difference between the board and the import, as the review lists it. */
 export type Difference = Entry & What;
 export interface Plan {
@@ -95,6 +97,18 @@ export function compare(board: Board, inc: Parsed): Plan {
       add('changed', 'Structure', `${board.structure} → ${inc.structure}`, {
         what: 'board',
         set: { structure: inc.structure },
+      });
+  }
+  // Never listed as missing: most texts say nothing about what a kind starts with.
+  for (const p of inc.kinds ?? []) {
+    const a = patternOf(board, p.name),
+      says = (k: KindPattern) => k.fields.join(', ') || 'no fields',
+      kind = { ...p, ...(!p.color && a?.color ? { color: a.color } : {}) };
+    if (!a) add('added', `Fields of ${p.name}`, says(p), { what: 'kind', kind });
+    else if (!covers(a, p))
+      add('changed', `Fields of ${p.name}`, says(a) === says(p) ? 'colour' : `${says(a)} → ${says(p)}`, {
+        what: 'kind',
+        kind,
       });
   }
   for (const n of inc.blocks) {
@@ -239,6 +253,7 @@ export function apply(board: Board, plan: Plan) {
     delete b.y;
   }; // prepare() finds these a place without moving the others
   for (const i of is('changed', 'board')) Object.assign(board, i.set);
+  for (const i of [...is('added', 'kind'), ...is('changed', 'kind')]) setPattern(board, i.kind);
   const fresh: [Block, Block][] = [];
   for (const i of is('added', 'block')) {
     const n = news.get(i.from!)!,

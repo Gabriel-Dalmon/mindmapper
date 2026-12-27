@@ -179,7 +179,8 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       usual = board.detail || 'summary',
       level = b.full ? 'full' : usual,
       fields = b.fields || [],
-      set = fields.filter((f) => f.value);
+      set = fields.filter((f) => f.value),
+      empty = fields.filter((f) => !f.value).map((f) => f.name);
     const long = set.length
         ? set.length > 1
           ? set.map((f) => f.value).join(' · ')
@@ -192,7 +193,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
         : usual === 'summary' &&
           (line !== long ||
             set.length > 1 ||
-            set.length < fields.length ||
+            (b.full && empty.length > 0) || // nothing to open them for, but a way to close them
             (set.length ? !!b.note : (b.note || '').trim() !== long.trim()));
     const corner = b.graph ? 'enter' : ks.length ? (open ? 'open' : 'shut') : more ? (b.full ? 'open' : 'shut') : '';
     const title = wrap(b.title || 'Untitled', FONT.t, max - (corner ? 24 : 0));
@@ -203,7 +204,9 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const kind = info ? wrap(info, FONT.k, max) : [];
     const rows =
       level === 'full'
-        ? fields.flatMap((f) => wrap(`${f.name}: ${f.value}`.trimEnd(), FONT.f, max))
+        ? [...set.map((f) => `${f.name}: ${f.value}`), ...(empty.length ? [empty.join(', ') + ':'] : [])].flatMap((t) =>
+            wrap(t, FONT.f, max),
+          ) // names still waiting for a value share a line
         : level === 'summary' && set.length
           ? [line]
           : [];

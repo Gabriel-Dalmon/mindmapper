@@ -1,5 +1,6 @@
 // Adding a typed list of blocks and links to the open board.
 import { parse } from './formats';
+import { bringPatterns, followKind } from './kinds';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
 import { change, prepare, S } from './store';
 import type { Spot } from './types';
@@ -39,7 +40,14 @@ export function quickAdd(
   }
   got.blocks.forEach((n, i) => {
     if (!got.given.get(n.id)?.color) n.color = randomColor(i ? got.blocks.slice(0, i) : S.board.blocks);
-  }); // a colour written in the text wins
+  });
+  const kinds = { kinds: S.board.kinds };
+  bringPatterns(kinds, got);
+  for (const n of got.blocks) {
+    const { color } = n;
+    followKind(kinds, n);
+    if (got.given.get(n.id)?.color) n.color = color; // a colour written in the text wins
+  }
   got.structure = S.board.structure;
   got.detail = S.board.detail;
   prepare(got);
@@ -59,6 +67,7 @@ export function quickAdd(
       }
     }
     b.blocks.push(...got.blocks);
+    bringPatterns(b, got);
     let n = b.links.length;
     for (const l of got.links) {
       do n++;

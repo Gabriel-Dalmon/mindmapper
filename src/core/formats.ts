@@ -13,6 +13,7 @@ import type {
   Structure,
 } from './types';
 import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, within } from './layout';
+import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
 const one = (s: unknown) =>
   String(s ?? '')
     .replace(/\s+/g, ' ')
@@ -76,6 +77,7 @@ export function part(board: Content, id: string | null): Part {
         const o = must(board, inner.has(l.from) ? l.to : l.from);
         return { ...l, other: o.id, title: one(o.title) || 'Untitled' };
       }),
+    kinds: board.kinds?.filter((p) => board.blocks.some((b) => inner.has(b.id) && patternOf({ kinds: [p] }, b.kind))),
   };
 }
 const kidMap = (board: Content) => {
@@ -101,6 +103,7 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
     help = ['- [id] title (kind)' + (layout ? ' {colour} @x,y =WxH' : '')];
   if (has((b) => b.parent)) help.push('an indented block is inside the one above it');
   if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
+  if (board.kinds?.length) help.push('"Fields of" a kind are what a new block of that kind starts with');
   if (has((b) => b.note)) help.push('> is a note');
   if (hidden && has((b) => b.detail)) help.push('>> is a hidden note, shown only when the card is opened');
   if (has((b) => b.graph)) help.push('[subgraph] marks a block whose contents have their own canvas');
@@ -117,6 +120,7 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
   if (board.partOf) out.push(`Part of: ${board.partOf}`);
+  out.push(...(board.kinds ?? []).map((p) => writePattern(p, layout)));
   out.push('', `<!-- ${help.join('; ')}. -->`, '', '## Blocks');
   const kids = kidMap(board),
     walk = (parent: string | null, ind: string) => {
@@ -241,10 +245,20 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
     version: 2,
     about:
       'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
+      (board.kinds?.length ? ' kinds: the fields a new block of that kind starts with.' : '') +
       (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : ''),
     name: board.name,
     ...(board.partOf ? { partOf: board.partOf } : {}),
     structure: board.structure || 'free',
+    ...(board.kinds?.length
+      ? {
+          kinds: board.kinds.map(({ name, fields, color }) => ({
+            name,
+            fields,
+            ...(layout && color ? { color } : {}),
+          })),
+        }
+      : {}),
     blocks: board.blocks.map((b) => {
       const fs = b.fields || [],
         o: Loose = {
@@ -465,6 +479,7 @@ export function clean(raw: Loose): Content {
         dir: ARROWS.includes(l.dir) ? l.dir : '->',
         label: one(l.label),
       });
+  const kinds = cleanKinds(raw?.kinds);
   return {
     structure: STRUCTURES.includes(raw?.structure) ? raw.structure : 'free',
     detail: DETAILS.includes(raw?.detail) ? raw.detail : 'summary',
@@ -475,6 +490,7 @@ export function clean(raw: Loose): Content {
       .filter((t) => typeof t === 'string')
       .map(one)
       .filter(Boolean),
+    ...(kinds.length ? { kinds } : {}),
   };
 }
 
@@ -497,6 +513,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
     detail: string | undefined,
     isPart = false;
   const inbox: string[] = [],
+    kinds: Loose[] = [],
     stack: { ind: number; id: string }[] = [],
     given = new Map<string, Given>();
   const fresh = () => {
@@ -545,6 +562,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
         if (/^s/i.test(top[1])) structure = v;
         else if (/^d/i.test(top[1])) detail = v;
         else isPart = true;
+        continue;
+      }
+      const kind = readPattern(line);
+      if (kind) {
+        kinds.push(kind);
         continue;
       }
     }
@@ -606,7 +628,12 @@ export function parse(text: string, taken: string[] = []): Parsed {
     return dir === '<-' ? { from: B, to: A, dir: '->', label } : { from: A, to: B, dir, label };
   });
   // `given` tells an import what was really written, so silence never overwrites what a board already has.
-  return { ...clean({ name, blocks, links, inbox, structure, detail }), given, hasStructure: !!structure, isPart };
+  return {
+    ...clean({ name, blocks, links, inbox, structure, detail, kinds }),
+    given,
+    hasStructure: !!structure,
+    isPart,
+  };
 }
 
 export function toPNG(board: Content, root: string | null = null): Promise<Blob | null> {
