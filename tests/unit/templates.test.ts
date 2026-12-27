@@ -152,3 +152,42 @@ describe('Backups', () => {
     vi.useRealTimers();
   });
 });
+
+describe('refs in templates', () => {
+  const refsOf = (blocks: { id: string; refs?: unknown }[]) => blocks.find((b) => b.id === 'a')!.refs;
+  beforeEach(() => {
+    store.change((b) => {
+      b.blocks.find((x) => x.id === 'a')!.refs = [
+        { board: b.id, block: 'c', title: 'Plan / Review' },
+        { board: 'elsewhere', title: 'World' },
+      ];
+    });
+  });
+  test('those within the board follow each board started from it, the others stay', () => {
+    const first = store.S.board.id;
+    saveTemplate(store.S.board, 't1');
+    expect(refsOf(store.S.board.blocks)).toMatchObject([{ board: first }, { board: 'elsewhere' }]);
+    const id = store.create(templates()[0]);
+    expect(id).not.toBe(first);
+    expect(refsOf(store.S.board.blocks)).toMatchObject([{ board: id, block: 'c' }, { board: 'elsewhere' }]);
+  });
+  test('the structure alone keeps only those within the board', () => {
+    saveTemplate(bare(store.S.board), 't1');
+    const id = store.create(templates()[0]);
+    expect(refsOf(store.S.board.blocks)).toMatchObject([{ board: id, block: 'c' }]);
+    expect(refsOf(store.S.board.blocks)).toHaveLength(1);
+  });
+  test('a restored template keeps them, whatever id it gets', () => {
+    saveTemplate(store.S.board, 't1');
+    const { text } = makeBackup();
+    saveTemplate({ ...templates()[0], name: 'Changed' }, 't1');
+    restoreBoards(
+      open(text)
+        .items.filter((i) => i.template)
+        .map((i) => ({ ...i, on: true, how: 'both' as const })),
+    );
+    expect(templates()).toHaveLength(2);
+    const id = store.create(templates().find((t) => t.name.includes('restored'))!);
+    expect(refsOf(store.S.board.blocks)).toMatchObject([{ board: id, block: 'c' }, { board: 'elsewhere' }]);
+  });
+});

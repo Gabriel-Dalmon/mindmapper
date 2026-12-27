@@ -2,6 +2,7 @@
 import { parse } from './formats';
 import { bringPatterns, followKind } from './kinds';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
+import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
 import type { Spot } from './types';
 
@@ -68,6 +69,7 @@ export function quickAdd(
     }
     b.blocks.push(...got.blocks);
     bringPatterns(b, got);
+    repoint(b, got.blocks, (r) => (r.board === HERE ? { ...r, board: b.id } : null));
     let n = b.links.length;
     for (const l of got.links) {
       do n++;

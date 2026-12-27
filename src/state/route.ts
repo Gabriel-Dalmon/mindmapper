@@ -4,7 +4,7 @@
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { find, nameOf, rootOf } from '../core/layout';
 import { dump, onChange, open, put, S } from '../core/store';
-import { centre } from '../map/camera';
+import { centre, inSight } from '../map/camera';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
 import { editBlock, endWalk, enter, go, select, startWalk, tapLink, toast, walkBack } from './actions';
 import { ui } from './ui';
@@ -109,7 +109,10 @@ function follow() {
     goingT = setTimeout(arrived, 1000);
     return history.back();
   }
-  const moved = next.canvas !== at.canvas || (next.over && next.over !== at.over);
+  const { sel } = ui.getState(),
+    moved =
+      next.canvas !== at.canvas ||
+      (next.over ? next.over !== at.over : sel && at.over.startsWith('block ') && at.over !== 'block ' + sel); // from a card straight to another block
   record(next, moved && at.over !== '!' ? 'push' : 'replace');
 }
 function arrived() {
@@ -158,7 +161,10 @@ export function apply(r: Route, fresh: boolean) {
     if (fresh) {
       go(block);
       centre(block);
-    } else select(block);
+    } else {
+      select(block);
+      if (was.sel !== block && !inSight(block)) centre(block);
+    }
     if (r.edit) editBlock(block);
   } else if (link) {
     if (r.edit) tapLink(link);

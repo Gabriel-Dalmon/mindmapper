@@ -152,6 +152,8 @@ export function rootOf(board: Pick<Content, 'blocks'>, id: string) {
   return null;
 }
 
+/** The mark of a card with refs: an arrow leaving it, 9 px square. */
+export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 // `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
 export function layout(board: Drawable, root: string | null = null): RectMap {
   const kids = new Map<string | null, Block[]>(),
@@ -221,13 +223,16 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const kindY = 12 + title.length * 20,
       rowsY = kindY + kind.length * 18 + 5,
       noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
-    const marks = level === 'names' ? [more ? 'more' : '', b.detail ? 'hidden' : ''].filter(Boolean) : [];
+    const names = level === 'names',
+      marks = [names && more && 'more', b.refs?.length && 'refs', names && b.detail && 'hidden'].filter(
+        (m) => !!m,
+      ) as string[];
     const end = note.length
         ? noteY + note.length * 19
         : rows.length
           ? rowsY + rows.length * 19
           : kindY + kind.length * 18,
-      head = end + (marks.length ? 16 : 12),
+      head = end + (b.refs?.length ? 20 : marks.length ? 16 : 12),
       marksY = end + 4;
     let mini: Rect['mini'] = null;
     if (b.graph && inner.length) {

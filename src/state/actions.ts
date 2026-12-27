@@ -19,9 +19,10 @@ import {
   WIDTH,
 } from '../core/layout';
 import { bringPatterns } from '../core/kinds';
-import type { Block, Board, Content, Detail, Direction, Link, Spot, Structure } from '../core/types';
+import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
+import { repoint } from '../core/refs';
 import { centre, fit, middle, restore } from '../map/camera';
 import { applyTheme } from '../themes/apply';
 import type { Mode } from '../themes/theme';
@@ -72,7 +73,7 @@ function clean(board: Board) {
   let root = was;
   while (root && !find(board, root)?.graph) root = rootOf(board, root);
   const gone =
-    (panel?.name === 'block' && !find(board, panel.id)) ||
+    ((panel?.name === 'block' || panel?.name === 'point') && !find(board, panel.id)) ||
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);
@@ -119,6 +120,18 @@ export function enter(root: string | null) {
   if (sorting) fit();
   else restore();
 }
+const GONE = 'What this points to is no longer there.';
+/** Goes to where a ref points. A subgraph is entered, unless its own block is wanted; any other block is shown on the map. */
+export function visit({ board, block }: Pick<Ref, 'board' | 'block'>, inside = true) {
+  if (board !== S.board.id && !store.open(board)) return toast(GONE);
+  if (!block) return closePanel();
+  const b = find(S.board, block);
+  if (!b) return toast(GONE);
+  if (b.graph && inside) return enter(block);
+  closePanel();
+  go(block);
+  centre(block);
+}
 export const startLink = (id: string) => set({ sel: id, link: null, linking: id, panel: null });
 export function tapLink(id: string, focus = false) {
   set({ link: id, sel: null });
@@ -138,7 +151,7 @@ export function startWalk(id?: string | null) {
   } catch {}
   const at = id || old.at(-1) || S.board.links[0]?.from || S.board.blocks[0]?.id;
   if (!at) return toast('Add a block first, then walk through the board');
-  set({ linking: null, panel: null, toast: null, been: new Set(), jot: '' });
+  set({ linking: null, panel: null, toast: null, been: new Set(), over: [], jot: '' });
   setWalk(old.at(-1) === at ? old : [at]);
   store.put('blockplan.walking', S.board.id);
 }
@@ -159,10 +172,33 @@ export function walkBack(to: number) {
   keepJot();
   setWalk((now().walk ?? []).slice(0, to + 1));
 }
+/** Follows a ref while walking: the walk goes on over there. */
+export function walkOver({ board, block }: Pick<Ref, 'board' | 'block'>) {
+  const { walk, over } = now(),
+    from = { board: S.board.id, block: walk!.at(-1)! };
+  keepJot();
+  set({ walk: null }); // its ids mean nothing on the other board
+  if (!store.open(board)) {
+    set({ walk });
+    return toast(GONE);
+  }
+  store.put('blockplan.walking', '');
+  startWalk(find(S.board, block)?.id); // an empty board has nowhere to walk, so that ends on its map
+  if (now().walk) set({ over: [...over, from] });
+}
+/** Back, to the board the walk came from if it has only just arrived. */
+export function walkReturn() {
+  const { walk, over } = now(),
+    from = over.at(-1);
+  if (walk!.length > 1) return walkBack(walk!.length - 2);
+  if (!from) return;
+  walkOver(from);
+  set({ over: over.slice(0, -1) });
+}
 export function endWalk(then: 'map' | 'edit' | 'link' = 'map') {
   keepJot();
   const id = now().walk?.at(-1);
-  set({ walk: null });
+  set({ walk: null, over: [] });
   store.put('blockplan.walking', '');
   if (!id || !find(S.board, id)) return;
   if (then === 'edit') return jump(id);
@@ -231,8 +267,10 @@ export function duplicate(id: string) {
     for (const s of src) {
       const n = newId(b);
       ids.set(s.id, n);
-      b.blocks.push({ ...s, id: n });
+      b.blocks.push({ ...structuredClone(s), id: n });
     }
+    const copies = src.map((s) => must(b, ids.get(s.id)!));
+    repoint(b, copies, (r) => (r.board === b.id && ids.has(r.block!) ? { ...r, block: ids.get(r.block!) } : null));
     for (const s of src) if (s.id !== id) must(b, ids.get(s.id)!).parent = ids.get(s.parent!)!;
     for (const l of links.filter((l) => ids.has(l.from) && ids.has(l.to)))
       Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
@@ -306,6 +344,9 @@ export function insertBoard(src: Board, into: string | null) {
     for (const s of src.blocks) must(b, ids.get(s.id)!).parent = (s.parent && ids.get(s.parent)) || id;
     for (const l of src.links)
       Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
+    const copies = src.blocks.map((s) => must(b, ids.get(s.id)!));
+    // what the board says about itself is now about its copy, down to the board as a whole
+    repoint(b, copies, (r) => (r.board === src.id ? { board: b.id, block: r.block ? ids.get(r.block)! : id } : null));
     reflow(b, id);
   });
   set({ sel: id, panel: null });

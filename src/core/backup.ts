@@ -2,6 +2,7 @@
 import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
 import { templates } from './own';
+import { repoint } from './refs';
 import * as store from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
@@ -198,7 +199,8 @@ function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad
 export function restoreBoards(chosen: Item[]) {
   const ids = (what: 'boards' | 'templates') => new Set(store.dump(KEYS[what]).map((d) => d.id)),
     all = { boards: ids('boards'), templates: ids('templates') };
-  const entries = chosen.map((i) => {
+  const copies = new Map<string, string>(); // boards that come back under a new id
+  const placed = chosen.map((i) => {
     const what = i.template ? 'templates' : 'boards',
       used = all[what];
     const fresh = () => {
@@ -211,17 +213,19 @@ export function restoreBoards(chosen: Item[]) {
       replace = taken && i.mine && i.how === 'replace',
       id = i.id && (replace || !taken) ? i.id : fresh();
     used.add(id);
+    if (!i.template && i.id && id !== i.id) copies.set(i.id, id);
+    const name = taken && !replace ? i.board.name + ' (restored)' : i.board.name;
     return {
-      id,
-      template: i.template,
       key: KEYS[what] + id,
-      raw: JSON.stringify({
-        ...i.board,
-        name: taken && !replace ? i.board.name + ' (restored)' : i.board.name,
-        id,
-        updated: i.updated,
-      }),
+      template: i.template,
+      copy: id !== i.id,
+      board: { ...structuredClone(i.board), name, id, updated: i.updated },
     };
+  });
+  // Copies kept beside the originals point at each other. Everything else keeps pointing where it did.
+  const entries = placed.map(({ key, template, copy, board }) => {
+    if (copy) repoint(board, board.blocks, (r) => (copies.has(r.board) ? { ...r, board: copies.get(r.board)! } : null));
+    return { key, template, id: board.id, raw: JSON.stringify(board) };
   });
   const back = store.writeAll(entries);
   return back && { ids: entries.filter((e) => !e.template).map((e) => e.id), back };

@@ -92,11 +92,13 @@ export const ListRow = (p: {
   title: string;
   sub?: string;
   current?: boolean;
+  /** Leads nowhere. */
+  off?: boolean;
   onPick: () => void;
   children?: ReactNode;
 }) => (
   <li className={p.current ? 'cur' : undefined}>
-    <Button className="go" onClick={p.onPick}>
+    <Button className="go" disabled={p.off} onClick={p.onPick}>
       {p.title}
       {p.sub && <small>{p.sub}</small>}
     </Button>

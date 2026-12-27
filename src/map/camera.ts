@@ -76,6 +76,14 @@ export function restore() {
   } catch {}
   fit();
 }
+/** Whether any of a block shows. */
+export function inSight(id: string) {
+  const r = scene().get(id),
+    a = area(),
+    x = r && r.x * camera.z + camera.x,
+    y = r && r.y * camera.z + camera.y;
+  return !!r && x! < a.w && x! + r.w * camera.z > 0 && y! < a.y + a.h && y! + r.h * camera.z > a.y;
+}
 export function centre(id: string) {
   const r = scene().get(id),
     a = area();

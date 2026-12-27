@@ -7,6 +7,13 @@ export interface Field {
   name: string;
   value: string;
 }
+/** Points to another board, or to one block on any board. Not a Link: those join blocks on one canvas. */
+export interface Ref {
+  board: string;
+  block?: string;
+  /** What it was called when it was made, for when the target cannot be found. */
+  title: string;
+}
 export interface Block {
   id: string;
   title: string;
@@ -28,6 +35,8 @@ export interface Block {
   graph?: boolean;
   /** Shown in full whatever the board's detail level. */
   full?: true;
+  /** Left out when there are none. */
+  refs?: Ref[];
 }
 export interface Link {
   id: string;
@@ -63,6 +72,7 @@ export interface OutsideLink extends Link {
   title: string;
 }
 export interface Part extends Content {
+  id?: string;
   partOf?: string;
   outside?: OutsideLink[];
 }

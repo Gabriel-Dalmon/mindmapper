@@ -142,6 +142,10 @@ li .go {
   padding: 8px 4px;
   overflow-wrap: anywhere;
 }
+li .go:disabled {
+  opacity: 1;
+  color: var(--soft);
+}
 li small {
   display: block;
   color: var(--soft);

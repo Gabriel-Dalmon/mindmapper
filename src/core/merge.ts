@@ -1,7 +1,8 @@
 // Compares an imported board with the open one, and applies the differences a person ticked. No interface in here.
-import type { Block, Board, Content, Field, KindPattern, Link, Loose, Parsed } from './types';
+import type { Block, Board, Content, Field, KindPattern, Link, Loose, Parsed, Ref } from './types';
 import { covers, patternOf, setPattern } from './kinds';
 import { find, must, within, reflow } from './layout';
+import { HERE, keyOf, repoint, setRefs, targetOf } from './refs';
 import { prepare, newId } from './store';
 const low = (s: unknown) =>
     String(s ?? '')
@@ -25,7 +26,7 @@ interface Entry {
 type What =
   | { what: 'board'; set: Partial<Content> }
   | { what: 'block'; id?: string; from?: string; set?: Loose; move?: boolean }
-  | { what: 'part'; id: string; drop?: 'kind' | 'note'; field?: string }
+  | { what: 'part'; id: string; drop?: 'kind' | 'note'; field?: string; ref?: string }
   | { what: 'link'; id?: string; link?: Link }
   | { what: 'idea'; idea: string }
   | { what: 'kind'; kind: KindPattern };
@@ -124,7 +125,7 @@ export function compare(board: Board, inc: Parsed): Plan {
     if (mentioned(inc, n)) continue;
     const set: Loose = {},
       says: string[] = [],
-      lose = (sub: string, data: { drop?: 'kind' | 'note'; field?: string }) =>
+      lose = (sub: string, data: { drop?: 'kind' | 'note'; field?: string; ref?: string }) =>
         add('removed', `${name(a)}: ${sub}`, '', { what: 'part', id: a.id, ...data });
     if (low(name(n)) !== low(name(a)) || (n.title !== a.title && n.title !== 'Untitled')) {
       set.title = n.title;
@@ -157,6 +158,21 @@ export function compare(board: Board, inc: Parsed): Plan {
       }
     }
     for (const [k, f] of mine) if (!theirs.has(k)) lose(f.name, { field: k });
+    // Two texts may remember a target by different names, so only where a ref leads counts.
+    const now = (r: Ref) => {
+      if (r.board !== HERE) return keyOf(r);
+      const block = r.block && (map.get(r.block) ?? (news.has(r.block) ? '\0' + r.block : r.block));
+      return keyOf({ board: board.id, block });
+    };
+    const has = new Set(a.refs?.map(keyOf)),
+      kept = new Set(n.refs?.map(now)),
+      refs = n.refs?.filter((r) => !has.has(now(r))) ?? [];
+    if (refs.length) {
+      set.refs = refs;
+      for (const r of refs) says.push(`points to ${r.title}`);
+    }
+    for (const r of a.refs ?? [])
+      if (!kept.has(keyOf(r))) lose(`pointer to ${targetOf([board], r)?.b?.title || r.title}`, { ref: keyOf(r) });
     if (n.graph && !a.graph) {
       set.graph = true;
       says.push('becomes a subgraph');
@@ -254,11 +270,13 @@ export function apply(board: Board, plan: Plan) {
   }; // prepare() finds these a place without moving the others
   for (const i of is('changed', 'board')) Object.assign(board, i.set);
   for (const i of [...is('added', 'kind'), ...is('changed', 'kind')]) setPattern(board, i.kind);
-  const fresh: [Block, Block][] = [];
+  const fresh: [Block, Block][] = [],
+    pointing: Block[] = []; // refs of theirs may name blocks by the ids of the import
   for (const i of is('added', 'block')) {
     const n = news.get(i.from!)!,
       id = find(board, n.id) || inc.given.get(n.id)?.id === false ? newId(board) : n.id,
       b: Block = { ...n, id, parent: null };
+    pointing.push(b);
     ids.set(n.id, id);
     board.blocks.push(b);
     fresh.push([b, n]);
@@ -279,8 +297,12 @@ export function apply(board: Board, plan: Plan) {
   }
   for (const i of is('changed', 'block')) {
     const b = must(board, i.id!),
-      { fields, ...set } = i.set!;
+      { fields, refs, ...set } = i.set!;
     Object.assign(b, set);
+    if (refs) {
+      b.refs = [...(b.refs ?? []), ...(refs as Ref[])];
+      pointing.push(b);
+    }
     touched.add(b.id);
     for (const f of (fields || []) as Field[]) {
       b.fields ||= [];
@@ -297,6 +319,7 @@ export function apply(board: Board, plan: Plan) {
   for (const i of is('removed', 'part')) {
     const b = must(board, i.id);
     if (i.drop) b[i.drop] = '';
+    else if (i.ref) setRefs(b, b.refs?.filter((r) => keyOf(r) !== i.ref) ?? []);
     else b.fields = b.fields.filter((f) => low(f.name) !== i.field);
     touched.add(b.id);
   }
@@ -339,6 +362,12 @@ export function apply(board: Board, plan: Plan) {
     const at = board.inbox.indexOf(i.idea);
     if (at >= 0) board.inbox.splice(at, 1);
   }
+  // like a link, a ref goes when the new block it leads to was not accepted
+  const nowhere = (r: Ref) => r.board === HERE && !!r.block && news.has(r.block) && !ids.has(r.block);
+  for (const b of pointing) setRefs(b, b.refs?.filter((r) => !nowhere(r)) ?? []);
+  repoint(board, pointing, (r) =>
+    r.board === HERE ? { board: board.id, block: r.block && (ids.get(r.block) ?? r.block) } : null,
+  );
   prepare(board);
   for (const id of touched) if (find(board, id)) reflow(board, id);
 }

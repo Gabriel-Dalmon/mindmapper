@@ -59,7 +59,7 @@ const KeepPicker = ({ value, onPick }: { value: Keep; onPick: (k: Keep) => void 
     <p>
       {value === 'all'
         ? 'Everything as it is now, notes and values included.'
-        : 'Blocks, kinds, field names, links, colours and layout. Notes, field values and the inbox start empty.'}
+        : 'Blocks, kinds, field names, links, colours and layout. Notes, field values, pointers to other boards and the inbox start empty.'}
     </p>
   </>
 );
