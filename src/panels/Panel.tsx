@@ -1,0 +1,85 @@
+import { useLayoutEffect, type ReactNode } from 'react';
+import { $ } from '../dom';
+import { closePanel } from '../state/actions';
+import { useUi, type Panel } from '../state/ui';
+import { Guarded } from '../ui/Guarded';
+import { AddBlocks } from './AddBlocks';
+import { CopyBackup, PickBoards, Restore } from './Backup';
+import { Boards } from './Boards';
+import { EditBlock } from './EditBlock';
+import { EditLink } from './EditLink';
+import { Export } from './Export';
+import { Capture, SendIdea, SortIdeas } from './Ideas';
+import { Import, Review } from './Import';
+import { InsertBoard } from './InsertBoard';
+import { NextBlocks } from './NextBlocks';
+import { Problem } from './Problem';
+
+function content(p: Panel): ReactNode {
+  switch (p.name) {
+    case 'block':
+      return <EditBlock id={p.id} focus={p.focus} />;
+    case 'link':
+      return <EditLink id={p.id} focus={p.focus} />;
+    case 'add':
+      return <AddBlocks parent={p.parent} />;
+    case 'next':
+      return <NextBlocks start={p.start} />;
+    case 'insert':
+      return <InsertBoard into={p.into} />;
+    case 'capture':
+      return <Capture />;
+    case 'sort':
+      return <SortIdeas at={p.at} said={p.said} />;
+    case 'send':
+      return <SendIdea at={p.at} />;
+    case 'boards':
+      return <Boards rename={p.rename} />;
+    case 'export':
+      return <Export />;
+    case 'import':
+      return <Import />;
+    case 'review':
+      return <Review inc={p.inc} />;
+    case 'copyBackup':
+      return <CopyBackup made={p.made} />;
+    case 'restore':
+      return <Restore text={p.text} />;
+    case 'found':
+      return <PickBoards found={p.found} />;
+    case 'problem':
+      return <Problem />;
+  }
+}
+/** Panels with the same key keep their scroll position and what was typed; another key starts afresh. */
+const keyOf = (p: Panel | null) => p && [p.name, 'id' in p && p.id, 'start' in p && p.start].filter(Boolean).join(' ');
+
+let tall = [0, 0];
+/** On phones the panel hangs from the top: the keyboard rises over the map, never over the fields. */
+function dock() {
+  if (tall[0] !== innerWidth) tall = [innerWidth, 0];
+  tall[1] = Math.max(tall[1], innerHeight); // the height without a keyboard
+  const top = $('stage').offsetTop,
+    wide = innerWidth >= 800,
+    { style } = $('sheet');
+  style.top = wide ? '' : top + 'px';
+  style.maxHeight = wide ? '' : Math.round((tall[1] - top - 65) * 0.64) + 'px';
+}
+export function PanelHost({ inert }: { inert: boolean }) {
+  const panel = useUi((s) => s.panel);
+  useUi((s) => s.root); // the subgraph path moves the map, and the panel with it
+  useLayoutEffect(dock);
+  useLayoutEffect(() => {
+    addEventListener('resize', dock);
+    return () => removeEventListener('resize', dock);
+  }, []);
+  return (
+    <section id="sheet" aria-label="Panel" key={keyOf(panel)} hidden={!panel} inert={inert}>
+      {panel && (
+        <Guarded part={panel.name} onClose={closePanel}>
+          {content(panel)}
+        </Guarded>
+      )}
+    </section>
+  );
+}

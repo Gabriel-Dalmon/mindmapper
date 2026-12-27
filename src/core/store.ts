@@ -40,17 +40,20 @@ const names = () => {
 };
 
 interface State {
-  /** The open board. Set before anything is drawn. */
+  /** The open board. Never changed in place: `change` replaces it, so whoever holds one may compare it by identity. */
   board: Board;
-  undo: string[];
-  redo: string[];
+  undo: Board[];
+  redo: Board[];
   /** Which edit came last and when, so that quick repeats undo as one. */
   key: string;
   at: number;
 }
 export const S: State = { board: null!, undo: [], redo: [], key: '', at: 0 };
-const listeners: (() => void)[] = [];
-export const onChange = (f: () => void) => listeners.push(f);
+const listeners = new Set<() => void>();
+export const onChange = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
 const tell = () => listeners.forEach((f) => f());
 const load = (id: string): Board | null => {
   try {
@@ -67,9 +70,15 @@ export const list = () =>
     .filter((b) => b !== null)
     .sort((a, b) => b.updated - a.updated);
 export let saved = true; // whether the open board's latest state reached storage; `ok` only tells about the last write of any kind
-export const save = () => {
-  S.board.updated = Date.now();
-  return (saved = put(KEY + S.board.id, JSON.stringify(S.board)));
+const save = (board: Board) => {
+  S.board = settled({ ...board, updated: Date.now() });
+  saved = put(KEY + S.board.id, JSON.stringify(S.board));
+};
+// While developing, writing to a board outside change() throws instead of going unnoticed.
+const settled = (board: Board) => {
+  if (import.meta.env.DEV)
+    for (const o of [board, board.blocks, board.links, board.inbox, ...board.blocks, ...board.links]) Object.freeze(o);
+  return board;
 };
 export const dump = () =>
   names()
@@ -123,7 +132,7 @@ export function prepare<T extends Content>(b: T): T {
 export function open(id: string) {
   const b = load(id);
   if (!b) return false;
-  Object.assign(S, { board: b, undo: [], redo: [], key: '' });
+  Object.assign(S, { board: settled(b), undo: [], redo: [], key: '' });
   put('blockplan.open', id);
   tell();
   return true;
@@ -148,33 +157,41 @@ export function remove(id: string) {
   return () => raw != null && put(KEY + id, raw);
 }
 
-// Every edit goes through change(); edits sharing a key in quick succession undo as one.
+/** Keeps the old object for every block and link that did not change, so only the cards that did are drawn again. */
+function share<T extends { id: string }>(was: T[], now: T[]) {
+  const old = new Map(was.map((x) => [x.id, x]));
+  return now.map((x) => {
+    const o = old.get(x.id);
+    return o && JSON.stringify(o) === JSON.stringify(x) ? o : x;
+  });
+}
+/** Every edit goes through here. `fn` edits a copy freely; edits sharing a key in quick succession undo as one. */
 export function change(fn: (board: Board) => void, key = '') {
-  const before = JSON.stringify(S.board);
-  fn(S.board);
-  if (JSON.stringify(S.board) === before) return;
-  const now = Date.now();
-  if (!key || key !== S.key || now - S.at > 2000) {
-    S.undo.push(before);
-    if (S.undo.length > 100) S.undo.shift();
+  const was = S.board,
+    now = structuredClone(was);
+  fn(now);
+  if (JSON.stringify(now) === JSON.stringify(was)) return;
+  const at = Date.now();
+  if (!key || key !== S.key || at - S.at > 2000) {
+    S.undo = [...S.undo, was].slice(-100);
   }
   S.key = key;
-  S.at = now;
+  S.at = at;
   S.redo = [];
-  save();
+  save({ ...now, blocks: share(was.blocks, now.blocks), links: share(was.links, now.links) });
   tell();
 }
-const step = (from: string[], to: string[]) => {
-  const was = from.pop();
-  if (was == null) return;
-  to.push(JSON.stringify(S.board));
-  S.board = JSON.parse(was);
+const step = (from: 'undo' | 'redo', to: 'undo' | 'redo') => {
+  const board = S[from].at(-1);
+  if (!board) return;
+  S[from] = S[from].slice(0, -1);
+  S[to] = [...S[to], S.board];
   S.key = '';
-  save();
+  save(board);
   tell();
 };
-export const undo = () => step(S.undo, S.redo),
-  redo = () => step(S.redo, S.undo);
+export const undo = () => step('undo', 'redo'),
+  redo = () => step('redo', 'undo');
 export const newId = (b: Pick<Content, 'blocks'>) => {
   let n = b.blocks.length + 1;
   while (b.blocks.some((x) => x.id === 'b' + n)) n++;
@@ -184,10 +201,14 @@ addEventListener('storage', (e) => {
   if (S.board && e.key === KEY + S.board.id && e.newValue) {
     const b = load(S.board.id);
     if (b) {
-      S.board = b;
+      S.board = settled(b);
       S.undo = [];
       S.redo = [];
       tell();
     }
   }
 });
+/** Lets the edit going on under `key` stay one undo step, however long it takes. */
+export const keepStep = (key: string) => {
+  if (S.key === key) S.at = Date.now();
+};

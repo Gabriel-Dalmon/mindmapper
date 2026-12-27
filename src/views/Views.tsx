@@ -1,0 +1,196 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { kidsOf } from '../core/layout';
+import { S } from '../core/store';
+import { foldAll, tidy } from '../state/actions';
+import { useBoard, useUi } from '../state/ui';
+import { Button, TextInput } from '../ui/controls';
+import { Guarded } from '../ui/Guarded';
+import { Outline } from './Outline';
+import {
+  addBelow,
+  addColumn,
+  askColumn,
+  closeViews,
+  forBoard,
+  hush,
+  PAGE,
+  show,
+  undoHere,
+  useView,
+  type Tab,
+} from './state';
+import { Table } from './Table';
+
+const TABS: [Tab, string][] = [
+  ['outline', 'Outline'],
+  ['table', 'Table'],
+];
+export function Views() {
+  const open = useUi((s) => s.views);
+  return (
+    <section id="views" role="dialog" aria-modal="true" aria-label="Views" hidden={!open}>
+      {open && (
+        <Guarded part="views" onClose={closeViews}>
+          <Content />
+        </Guarded>
+      )}
+    </section>
+  );
+}
+function Content() {
+  const { tab, tops } = useView(),
+    body = useRef<HTMLDivElement>(null);
+  useBoard();
+  useLayoutEffect(() => {
+    body.current!.scrollTo(0, 0);
+  }, [tops]);
+  return (
+    <>
+      <div className="vtop">
+        <div className="vtabs" role="tablist">
+          {TABS.map(([k, name]) => (
+            <Button key={k} id={'v-' + k} role="tab" aria-selected={k === tab} onClick={() => show({ tab: k })}>
+              {name}
+            </Button>
+          ))}
+        </div>
+        <Button disabled={!S.undo.length} onClick={() => undoHere()}>
+          Undo
+        </Button>
+        <Button look="fill" onClick={() => closeViews()}>
+          Map
+        </Button>
+      </div>
+      <Tools />
+      <div className={'vbody ' + tab} ref={body}>
+        {tab === 'outline' ? <Outline /> : <Table />}
+        <input id="v-keep" tabIndex={-1} aria-hidden="true" />
+      </div>
+      <Foot />
+      <Said />
+    </>
+  );
+}
+function Tools() {
+  const tab = useView((s) => s.tab),
+    adding = useView((s) => s.adding),
+    query = useView((s) => s.query);
+  return (
+    <div className="vtools">
+      <TextInput
+        id="f-find"
+        type="search"
+        value={query}
+        placeholder="Search names, kinds, notes, fields"
+        aria-label="Search"
+        onText={(query) => show({ query })}
+      />
+      {tab === 'outline' ? <OutlineTools /> : adding ? <NewColumn /> : <Kinds />}
+    </div>
+  );
+}
+function OutlineTools() {
+  const { blocks } = useBoard();
+  const foldList = () => show({ folded: new Set(blocks.filter((b) => kidsOf(S.board, b.id).length).map((b) => b.id)) });
+  const all: [string, () => void][] = [
+    ['Fold all on map', () => foldAll(false)],
+    ['Unfold all on map', () => foldAll(true)],
+    ['Tidy board', tidy],
+  ];
+  return (
+    <div className="row chips">
+      <Button onClick={foldList}>Fold list</Button>
+      <Button onClick={() => show({ folded: new Set() })}>Unfold list</Button>
+      {all.map(([text, run]) => (
+        <Button key={text} onClick={() => forBoard(text, run)}>
+          {text}
+        </Button>
+      ))}
+    </div>
+  );
+}
+function Kinds() {
+  const { blocks } = useBoard(),
+    kind = useView((s) => s.kind),
+    kinds = [...new Set(blocks.map((b) => b.kind).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return (
+    <div className="row chips" role="group" aria-label="Kind">
+      <Button onClick={() => askColumn(true)}>+ Field</Button>
+      {[null, ...kinds].map((k) => (
+        <Button key={k ?? ''} aria-pressed={k === kind} onClick={() => show({ kind: k })}>
+          {k ?? 'All kinds'}
+        </Button>
+      ))}
+    </div>
+  );
+}
+function NewColumn() {
+  const [name, setName] = useState(''),
+    el = useRef<HTMLInputElement>(null);
+  const add = () => {
+    if (!addColumn(name)) el.current!.focus();
+  };
+  return (
+    <div className="line">
+      <TextInput
+        id="f-column"
+        ref={el}
+        autoFocus
+        value={name}
+        placeholder="Field name, such as status"
+        aria-label="New field name"
+        onText={setName}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          add();
+        }}
+      />
+      <Button look="fill" onClick={add}>
+        Add field
+      </Button>
+    </div>
+  );
+}
+function Foot() {
+  const { blocks } = useBoard(),
+    { tab, order, page } = useView(),
+    table = tab === 'table',
+    pages = Math.ceil(order.length / PAGE);
+  return (
+    <div className="vfoot">
+      <Button look="fill" onClick={() => addBelow(null)}>
+        {table ? 'Add row' : 'Add block'}
+      </Button>
+      {table && pages > 1 ? (
+        <div className="vpage">
+          <Button aria-label="Previous rows" disabled={!page} onClick={() => show({ page: page - 1 })}>
+            ←
+          </Button>
+          <span>{`${page * PAGE + 1}–${Math.min(order.length, (page + 1) * PAGE)} of ${order.length}`}</span>
+          <Button aria-label="Next rows" disabled={page + 1 >= pages} onClick={() => show({ page: page + 1 })}>
+            →
+          </Button>
+        </div>
+      ) : (
+        <span className="vcount">{table ? order.length : blocks.length} blocks</span>
+      )}
+    </div>
+  );
+}
+function Said() {
+  const said = useView((s) => s.said);
+  return (
+    <div className="vsay" role="status" hidden={!said}>
+      <span>{said}</span>
+      <Button
+        onClick={() => {
+          hush();
+          undoHere();
+        }}
+      >
+        Undo
+      </Button>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import * as store from '../../src/store';
+import * as store from '../../src/core/store';
 
 const named = (name: string) => ({ name, blocks: [{ id: 'a', title: 'A', x: 0, y: 0 }] });
 

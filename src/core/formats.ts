@@ -51,9 +51,9 @@ Rules:
 - Data goes in "name: value" lines under the block, one per line, before its notes. Use the same field names for blocks of the same kind.
 - Structure is free, tree, flow or states. Leave the line out if unsure.
 - Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels.
-- Kind, fields, notes and link labels are optional. A colour can follow the kind: ${Object.keys(COLORS)
-  .map((c) => `{${c}}`)
-  .join(' ')} or a hex such as {#2f6f4e}.
+- Kind, fields, notes and link labels are optional. A colour can follow the kind: ${COLORS.map((c) => `{${c}}`).join(
+  ' ',
+)} or a hex such as {#2f6f4e}.
 - Do not write positions: the app arranges the blocks.
 Reply with the Markdown only.`;
 

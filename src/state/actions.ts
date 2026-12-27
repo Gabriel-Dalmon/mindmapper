@@ -1,0 +1,466 @@
+// What a person can do, whichever button, key or gesture it came from.
+import { flushSync } from 'react-dom';
+import * as store from '../core/store';
+import { change, newId, S } from '../core/store';
+import {
+  arrange,
+  find,
+  forgetText,
+  freeSpot,
+  kidsOf,
+  layout,
+  must,
+  nameOf,
+  randomColor,
+  reflow,
+  rootOf,
+  settle,
+  within,
+  WIDTH,
+} from '../core/layout';
+import type { Block, Board, Content, Detail, Direction, Link, Spot, Structure } from '../core/types';
+import { STRUCTURE_HINTS } from '../core/structures';
+import { status } from '../core/backup';
+import { centre, fit, middle, restore } from '../map/camera';
+import { applyTheme } from '../themes/apply';
+import type { Mode } from '../themes/theme';
+import { THEMES, type ThemeId } from '../themes/themes';
+import { ui, type Panel } from './ui';
+
+const set = ui.setState,
+  now = ui.getState;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const untitled = (b: { title: string }) => b.title || 'Untitled';
+
+/* Messages */
+let toastT: ReturnType<typeof setTimeout>;
+export function toast(text: string, label?: string, run?: () => unknown, ms = 5000) {
+  clearTimeout(toastT);
+  set({ toast: { text, label, run } });
+  toastT = setTimeout(hideToast, ms);
+}
+export const hideToast = () => set({ toast: null });
+export const undoToast = (text: string) => toast(text, 'Undo', store.undo);
+
+/* Panels. Drawn before the call returns, because a phone opens its keyboard only for a focus given during the tap itself. */
+export const openPanel = (panel: Panel) => flushSync(() => set({ panel }));
+export const closePanel = () => set({ panel: null });
+
+/* Keeping the screen true to the board: runs after every change to it, undo included. */
+function follow() {
+  const board = S.board;
+  if (now().board !== board.id) {
+    set({
+      board: board.id,
+      root: store.get('blockplan.root.' + board.id) || null,
+      sel: null,
+      link: null,
+      linking: null,
+      lift: null,
+    });
+    clean(board);
+    return restore();
+  }
+  if (clean(board)) restore();
+  if (!store.saved) toast('This browser is not saving. Export your board before you leave.');
+}
+/** Drops whatever points at something that is gone. True when the subgraph on screen was. */
+function clean(board: Board) {
+  const { root: was, sel, link, linking, panel, walk } = now(),
+    trail = walk?.filter((id) => find(board, id)).filter((id, i, all) => id !== all[i - 1]);
+  let root = was;
+  while (root && !find(board, root)?.graph) root = rootOf(board, root);
+  const gone =
+    (panel?.name === 'block' && !find(board, panel.id)) ||
+    (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
+    (panel?.name === 'next' && !find(board, panel.start)) ||
+    (panel?.name === 'sort' && !board.inbox.length);
+  if (walk && !trail?.length) store.put('blockplan.walking', '');
+  set({
+    root,
+    walk: trail?.length ? trail : null,
+    sel: sel && find(board, sel) && rootOf(board, sel) === root ? sel : null,
+    link: link && board.links.some((l) => l.id === link) ? link : null,
+    linking: linking && find(board, linking) ? linking : null,
+    ...(gone ? { panel: null } : {}),
+  });
+  return root !== was;
+}
+
+/* Moving around */
+export const select = (sel: string | null) => set({ sel, link: null });
+/** Shows a block on the map, opening whatever hides it. */
+export function go(id: string) {
+  set({ root: rootOf(S.board, id), sel: id, link: null });
+  change((b) => {
+    for (let p = find(b, must(b, id).parent); p && !p.graph; p = find(b, p.parent))
+      if (p.open === false) {
+        p.open = true;
+        reflow(b, p.id);
+      }
+  });
+}
+export function editBlock(id: string, focus = false) {
+  openPanel({ name: 'block', id, focus });
+  centre(id);
+}
+export function addNext(start: string) {
+  openPanel({ name: 'next', start });
+  centre(start);
+}
+export function jump(id: string) {
+  go(id);
+  editBlock(id);
+}
+export function enter(root: string | null) {
+  const sorting = now().panel?.name === 'sort';
+  set({ root, sel: null, link: null, toast: null, ...(sorting ? {} : { panel: null }) });
+  if (sorting) fit();
+  else restore();
+}
+export const startLink = (id: string) => set({ sel: id, link: null, linking: id, panel: null });
+export function tapLink(id: string, focus = false) {
+  set({ link: id, sel: null });
+  openPanel({ name: 'link', id, focus });
+}
+
+/* Walk mode: one block at a time, moving along its links */
+/** `walk` holds every step, for Back. */
+export function setWalk(walk: string[]) {
+  set({ walk, been: new Set([...now().been, ...walk]) });
+  store.put('blockplan.walk.' + S.board.id, JSON.stringify(walk));
+}
+export function startWalk(id?: string | null) {
+  let old: string[] = [];
+  try {
+    old = JSON.parse(store.get('blockplan.walk.' + S.board.id) ?? '[]').filter((x: string) => find(S.board, x));
+  } catch {}
+  const at = id || old.at(-1) || S.board.links[0]?.from || S.board.blocks[0]?.id;
+  if (!at) return toast('Add a block first, then walk through the board');
+  set({ linking: null, panel: null, toast: null, been: new Set(), jot: '' });
+  setWalk(old.at(-1) === at ? old : [at]);
+  store.put('blockplan.walking', S.board.id);
+}
+/** Words typed but not added yet still belong to the block being left. */
+export function keepJot() {
+  const { walk, jot } = now(),
+    id = walk?.at(-1),
+    text = jot.trim();
+  if (!id || !text || !find(S.board, id)) return;
+  set({ jot: '' });
+  change((b) => addNote(b, id, text));
+}
+export function walkTo(id: string) {
+  keepJot();
+  setWalk([...(now().walk ?? []), id].slice(-60));
+}
+export function walkBack(to: number) {
+  keepJot();
+  setWalk((now().walk ?? []).slice(0, to + 1));
+}
+export function endWalk(then: 'map' | 'edit' | 'link' = 'map') {
+  keepJot();
+  const id = now().walk?.at(-1);
+  set({ walk: null });
+  store.put('blockplan.walking', '');
+  if (!id || !find(S.board, id)) return;
+  if (then === 'edit') return jump(id);
+  go(id);
+  centre(id);
+  if (then === 'link') startLink(id);
+}
+
+/* Changing the board */
+export const blank = (id: string, b: Partial<Block>): Block => ({
+  id,
+  title: '',
+  kind: '',
+  note: '',
+  detail: '',
+  fields: [],
+  color: 'plain',
+  parent: null,
+  x: 0,
+  y: 0,
+  open: true,
+  ...b,
+});
+export const linkOf = (b: Content, id: string) => b.links.find((l) => l.id === id)!;
+export const ARROWS: [Direction, string][] = [
+  ['->', '→ One-way'],
+  ['--', '— Plain'],
+  ['<->', '↔ Two-way'],
+];
+/** Adds a link of the kind used last. */
+export function addLink(b: Content, from: string, to: string): Link {
+  let n = b.links.length + 1;
+  while (b.links.some((l) => l.id === 'l' + n)) n++;
+  const dir = ARROWS.find(([d]) => d === store.get('blockplan.dir'))?.[0] ?? '->';
+  b.links.push({ id: 'l' + n, from, to, dir, label: '' });
+  return b.links.at(-1)!;
+}
+export function createAt(p: Spot, from?: string | null) {
+  const id = newId(S.board);
+  change((b) => {
+    const at = { x: Math.round(p.x - WIDTH / 2), y: Math.round(p.y - 24) };
+    b.blocks.push(blank(id, { color: randomColor(b.blocks), parent: now().root, ...at }));
+    if (from) addLink(b, from, id);
+    reflow(b, id);
+  });
+  select(id);
+  editBlock(id, true);
+}
+export function removeBlock(id: string) {
+  const inside = (b: Content) => b.blocks.filter((x) => within(b, x.id, id)).map((x) => x.id),
+    n = inside(S.board).length;
+  change((b) => {
+    const gone = new Set(inside(b));
+    b.blocks = b.blocks.filter((x) => !gone.has(x.id));
+    b.links = b.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
+  });
+  set({ sel: null, panel: null });
+  undoToast(n > 1 ? `${n} blocks deleted` : 'Block deleted');
+}
+export function duplicate(id: string) {
+  let fresh = id;
+  change((b) => {
+    const src = b.blocks.filter((x) => within(b, x.id, id)),
+      ids = new Map<string, string>(),
+      links = b.links;
+    for (const s of src) {
+      const n = newId(b);
+      ids.set(s.id, n);
+      b.blocks.push({ ...s, id: n });
+    }
+    for (const s of src) if (s.id !== id) must(b, ids.get(s.id)!).parent = ids.get(s.parent!)!;
+    for (const l of links.filter((l) => ids.has(l.from) && ids.has(l.to)))
+      Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
+    fresh = ids.get(id)!;
+    must(b, fresh).x += layout(b).get(fresh)!.w + 14;
+    reflow(b, fresh);
+  });
+  jump(fresh);
+}
+/** Puts a block into another, or on the board itself, in a free place. */
+export function moveInto(id: string, parent: string | null) {
+  change((b) => {
+    const it = must(b, id),
+      m = layout(b).get(id)!,
+      from = parent ? { x: 0, y: 0 } : { x: m.x, y: m.y };
+    Object.assign(it, freeSpot({ ...b, blocks: b.blocks.filter((k) => k !== it) }, parent, m.w, m.h, from.x, from.y));
+    it.parent = parent;
+    reflow(b, id);
+  });
+  jump(id);
+}
+export function makeSubgraph(id: string) {
+  change((b) => {
+    must(b, id).graph = true;
+    reflow(b, id);
+  });
+  enter(id);
+}
+/** Turns a subgraph back into an ordinary block that shows its contents in place. */
+export function flatten(id: string) {
+  change((b) => {
+    const it = must(b, id),
+      ks = kidsOf(b, id);
+    it.graph = false;
+    it.open = true;
+    if (ks.length) {
+      const x = Math.min(...ks.map((k) => k.x)),
+        y = Math.min(...ks.map((k) => k.y));
+      for (const k of ks) {
+        k.x -= x;
+        k.y -= y;
+      }
+    }
+    reflow(b, id);
+  });
+  jump(id);
+}
+/** Copies a saved board in as a subgraph: into a block, or into a new one. */
+export function insertBoard(src: Board, into: string | null) {
+  const id = into ?? newId(S.board);
+  change((b) => {
+    if (!into) {
+      const c = middle(),
+        at = { x: Math.round(c.x - WIDTH / 2), y: Math.round(c.y - 40) };
+      b.blocks.push(blank(id, { title: src.name, color: randomColor(b.blocks), parent: now().root, ...at }));
+    }
+    const it = must(b, id),
+      old = kidsOf(b, id),
+      m = layout(b),
+      ids = new Map<string, string>();
+    it.graph = true;
+    it.title ||= src.name;
+    const low = Math.max(...old.map((k) => k.y + m.get(k.id)!.h)) + 40,
+      dy = old.length ? low - Math.min(...kidsOf(src, null).map((k) => k.y)) : 0;
+    for (const s of src.blocks) {
+      const n = newId(b);
+      ids.set(s.id, n);
+      b.blocks.push({ ...s, id: n, y: s.y + (s.parent ? 0 : dy) });
+    }
+    for (const s of src.blocks) must(b, ids.get(s.id)!).parent = (s.parent && ids.get(s.parent)) || id;
+    for (const l of src.links)
+      Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
+    reflow(b, id);
+  });
+  set({ sel: id, panel: null });
+  centre(id);
+  undoToast(`${src.name} is now inside ${nameOf(S.board, id)}`);
+}
+export function tidy() {
+  change((b) => arrange(b, now().root));
+  fit();
+}
+export function foldAll(open: boolean) {
+  change((b) => {
+    for (const x of b.blocks) if (!x.graph && kidsOf(b, x.id).length) x.open = open;
+    if (open) for (const x of b.blocks) if (!kidsOf(b, x.id).length) reflow(b, x.id);
+  });
+  fit();
+}
+/** Arranges the board once, as one undo. Later edits are never rearranged. */
+export function setStructure(structure: Structure) {
+  if (structure === S.board.structure) return;
+  change((b) => {
+    b.structure = structure;
+    arrange(b);
+  });
+  fit();
+  undoToast(`Arranged as ${STRUCTURE_HINTS[structure].label.toLowerCase()}`);
+}
+
+type Place = [id: string, parent: string | null, x: number, y: number];
+const places = (b: Board) => b.blocks.map((x): Place => [x.id, x.parent, x.x, x.y]),
+  same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// Where blocks stood at each level of detail, valid while nobody moves them.
+let memory: { board?: string; left?: Place[]; at: Partial<Record<Detail, Place[]>> } = { at: {} };
+export function setDetail(level: Detail) {
+  const was = S.board;
+  if (was.detail === level) return;
+  if (memory.board !== was.id || !same(memory.left, places(was))) memory = { board: was.id, at: {} };
+  memory.at[was.detail] = places(was);
+  const back = new Map(memory.at[level]?.map((p) => [p[0], p]));
+  change((b) => {
+    b.detail = level;
+    for (const x of b.blocks) {
+      const p = back.get(x.id);
+      if (p && p[1] === x.parent) [, , x.x, x.y] = p;
+    }
+    settle(b); // bigger cards push their neighbours aside
+  });
+  memory.left = places(S.board);
+  fit();
+}
+/** Gives an idea from the inbox a place: in a block, in its note, or at a point on the map. */
+export function placeIdea(at: number, as: 'block' | 'note', id: string | null, p?: Spot) {
+  const text = (S.board.inbox[at] || '').trim();
+  if (!text) return toast('Write something first');
+  if (!id && as === 'note') return toast('Tap a block to add this to its note');
+  change((b) => {
+    b.inbox.splice(at, 1);
+    if (id && as === 'note') {
+      addNote(b, id, text);
+      return;
+    }
+    const nb = blank(newId(b), { title: text, color: randomColor(b.blocks), parent: id || now().root }),
+      m = layout({ detail: b.detail, blocks: [{ ...nb, parent: null }], links: [] }).get(nb.id)!,
+      c = id || !p ? { x: 0, y: 0 } : { x: p.x - m.w / 2, y: p.y - m.h / 2 };
+    Object.assign(nb, freeSpot(b, nb.parent, m.w, m.h, c.x, c.y));
+    b.blocks.push(nb);
+    reflow(b, nb.id);
+  });
+  nextIdea(
+    at,
+    id ? `${as === 'note' ? 'Added to the note of' : 'Put inside'} ${nameOf(S.board, id)}` : 'Placed on the board',
+  );
+}
+export function addNote(b: Board, id: string, text: string) {
+  const it = must(b, id);
+  it.note = it.note ? it.note + '\n' + text : text;
+  reflow(b, id);
+}
+/** On to the next idea; `said` reports the last one in the panel, so no message covers the map tapped next. */
+export function nextIdea(at: number, said: string) {
+  const n = S.board.inbox.length;
+  if (n) return openPanel({ name: 'sort', at: at >= n ? 0 : at, said });
+  closePanel();
+  undoToast(said + '. Inbox is empty');
+}
+export function sortIdeas(at: number) {
+  set({ sel: null, link: null, linking: null });
+  openPanel({ name: 'sort', at });
+  fit();
+}
+
+/* Boards and files */
+/** For what changes boards other than the open one. */
+export const boardsChanged = () => set({ boards: now().boards + 1, due: status().due });
+/** After the open board was removed: the most recent one, or a new one. */
+export function openAny() {
+  const first = store.list()[0];
+  if (first) store.open(first.id);
+  else store.create({ name: 'New board' });
+}
+export async function copyText(text: string, box?: HTMLTextAreaElement | null) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Copied');
+  } catch {
+    box?.focus();
+    box?.select();
+    toast(box ? 'Copy was blocked. The text is selected, so copy it by hand.' : 'Copy was blocked by the browser.');
+  }
+}
+/** True only if the file was handed over. */
+export async function download(ext: string, data: string | Blob | null | Promise<Blob | null>, name = S.board.name) {
+  try {
+    const file = (name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'board') + '.' + ext,
+      made = await data;
+    if (made === null) throw new Error('nothing to save');
+    const a = document.createElement('a');
+    a.download = file;
+    a.href = URL.createObjectURL(new Blob([made]));
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('File ready');
+    return true;
+  } catch {
+    toast('The file could not be made. Use Copy.');
+    return false;
+  }
+}
+
+/* The look */
+const isTheme = (id: string | null): id is ThemeId => !!id && Object.hasOwn(THEMES, id),
+  isMode = (m: string | null): m is Mode => m === 'auto' || m === 'light' || m === 'dark';
+export function setLookTo(look: { theme?: ThemeId; mode?: Mode }) {
+  const { theme, mode, looks } = { ...now(), ...look };
+  applyTheme(THEMES[theme], mode);
+  store.put('blockplan.theme', theme);
+  store.put('blockplan.mode', mode);
+  set({ theme, mode, looks: looks + 1 });
+}
+export function startLook() {
+  const theme = store.get('blockplan.theme'),
+    mode = store.get('blockplan.mode');
+  const look = { theme: isTheme(theme) ? theme : ('classic' as const), mode: isMode(mode) ? mode : ('auto' as const) };
+  applyTheme(THEMES[look.theme], look.mode);
+  set(look);
+}
+/** Text was measured with another font until now. */
+export function remeasure() {
+  forgetText();
+  set({ looks: now().looks + 1 });
+}
+
+/** Call once, when the map is on the page. */
+export function startFollowing() {
+  store.onChange(follow);
+  ui.subscribe((s, was) => {
+    if (s.root !== was.root && s.board === was.board) store.put('blockplan.root.' + s.board, s.root || '');
+  });
+  follow();
+}

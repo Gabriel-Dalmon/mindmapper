@@ -1,0 +1,134 @@
+import { useRef, useState } from 'react';
+import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
+import { get, put } from '../core/store';
+import type { Part } from '../core/types';
+import { copyText, download, openPanel, plural } from '../state/actions';
+import { useBoard, useUi } from '../state/ui';
+import { Button, Check, Code, Row, Segmented } from '../ui/controls';
+import { Sheet } from './Sheet';
+
+type Format = 'ai' | 'json' | 'csv' | 'mermaid';
+const FORMATS: [Format, string][] = [
+  ['ai', 'For AI'],
+  ['json', 'JSON'],
+  ['csv', 'Tables'],
+  ['mermaid', 'Mermaid'],
+];
+const ABOUT: Record<Format, string> = {
+  ai: 'An outline people and AIs can read. An edited copy can be imported back.',
+  json: 'For other apps and backups. Content and layout are kept apart.',
+  csv: 'For spreadsheets: one row per block or link, one column per field.',
+  mermaid: 'For tools that draw Mermaid diagrams.',
+};
+interface Options {
+  format: Format;
+  aiLayout: boolean;
+  jsonLayout: boolean;
+  hidden: boolean;
+  table: 'blocks' | 'links';
+}
+const KEY = 'blockplan.export',
+  START: Options = { format: 'ai', aiLayout: false, jsonLayout: true, hidden: true, table: 'blocks' };
+function saved(): Options {
+  try {
+    const o: Options = { ...START, ...JSON.parse(get(KEY) ?? '{}') };
+    return Object.hasOwn(ABOUT, o.format) ? o : START;
+  } catch {
+    return START;
+  }
+}
+function write(b: Part, o: Options): [ext: string, text: string] {
+  switch (o.format) {
+    case 'ai':
+      return ['md', toMarkdown(b, { layout: o.aiLayout, hidden: o.hidden })];
+    case 'json':
+      return ['json', toJSON(b, { layout: o.jsonLayout, hidden: o.hidden })];
+    case 'mermaid':
+      return ['txt', toMermaid(b)];
+    case 'csv':
+      return o.table === 'links' ? ['links.csv', toLinksCSV(b)] : ['blocks.csv', toBlocksCSV(b, { hidden: o.hidden })];
+  }
+}
+let lastScope: string | null = null; // the whole board, or the id of one block
+
+export function Export() {
+  const whole = useBoard(),
+    { root, sel } = useUi(),
+    [o, setOptions] = useState(saved),
+    [picked, setScope] = useState(lastScope),
+    box = useRef<HTMLTextAreaElement>(null);
+  const set = (patch: Partial<Options>) => {
+    const next = { ...o, ...patch };
+    setOptions(next);
+    put(KEY, JSON.stringify(next));
+  };
+  const parts: [string | null, string][] = [[null, 'Whole board']];
+  if (root) parts.push([root, 'This subgraph']);
+  if (sel && sel !== root) parts.push([sel, 'Selected block']);
+  const scope = parts.some(([k]) => k === picked) ? picked : null,
+    board = part(whole, scope),
+    [ext, text] = write(board, o),
+    csv = o.format === 'csv',
+    key = o.format === 'ai' ? 'aiLayout' : 'jsonLayout';
+  return (
+    <Sheet title="Export">
+      <Segmented label="Format" options={FORMATS} value={o.format} onPick={(format) => set({ format })} />
+      <p>{ABOUT[o.format]}</p>
+      {parts.length > 1 && (
+        <Segmented
+          label="What to export"
+          options={parts}
+          value={scope}
+          onPick={(k) => {
+            lastScope = k;
+            setScope(k);
+          }}
+        />
+      )}
+      {!!board.outside?.length && (
+        <p>
+          {plural(board.outside.length, 'link')} to the rest of the board{' '}
+          {o.format === 'mermaid' ? 'not included' : 'listed for context'}.
+        </p>
+      )}
+      {csv && (
+        <Segmented
+          label="Table"
+          options={
+            [
+              ['blocks', 'Blocks'],
+              ['links', 'Links'],
+            ] as const
+          }
+          value={o.table}
+          onPick={(table) => set({ table })}
+        />
+      )}
+      {(o.format === 'ai' || o.format === 'json') && (
+        <Check id="f-layout" checked={o[key]} onPick={(on) => set({ [key]: on })}>
+          Include layout (positions, sizes, colours)
+        </Check>
+      )}
+      {o.format !== 'mermaid' && !(csv && o.table === 'links') && board.blocks.some((b) => b.detail) && (
+        <Check id="f-hidden" checked={o.hidden} onPick={(hidden) => set({ hidden })}>
+          Include hidden notes
+        </Check>
+      )}
+      <Code id="f-out" ref={box} value={text} aria-label="Exported text" />
+      <Row>
+        <Button look="fill" onClick={() => copyText(text, box.current)}>
+          Copy
+        </Button>
+        <Button onClick={() => download(ext, csv ? '\ufeff' + text : text)}>
+          {csv ? 'Save table' : `Save .${ext}`}
+        </Button>
+        {whole.blocks.length > 0 && (
+          <Button onClick={() => download('png', toPNG(whole, root))}>
+            {root ? 'Save picture of this subgraph' : 'Save picture'}
+          </Button>
+        )}
+        <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>
+      </Row>
+    </Sheet>
+  );
+}

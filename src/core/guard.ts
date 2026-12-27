@@ -1,7 +1,7 @@
 // Notices when the app stops answering, repairs what it can, and keeps a short report that can be copied after a reload.
 // The report holds which kind of control was used and technical details, never what is written on a board.
 import type { Board } from './types';
-import { $ } from './dom';
+import { $ } from '../dom';
 const KEY = 'blockplan.log',
   BUSY = 'blockplan.busy',
   START = 'blockplan.starting';
@@ -68,6 +68,10 @@ const nameOf = (target: EventTarget | null) => {
   );
 };
 
+let close: ((id: string) => void) | undefined;
+/** How to close a full-screen view that came up empty. */
+export const onBlank = (f: (id: string) => void) => (close = f);
+
 function repair(why: string) {
   // puts back whatever could leave the page deaf
   const off = [...document.querySelectorAll<HTMLElement>('[inert]')],
@@ -75,7 +79,7 @@ function repair(why: string) {
   let did = '';
   const blank = ['walk', 'views'].find((id) => open(id) && !$(id).querySelector('button'));
   if (blank) {
-    $(blank).hidden = true;
+    close?.(blank);
     did += ' closed empty ' + blank;
   }
   if (off.length && (!full || blank)) {

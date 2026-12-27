@@ -1,0 +1,24 @@
+const PATHS = {
+  menu: 'M4 7h16M4 12h16M4 17h10',
+  undo: 'M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3',
+  redo: 'm15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3',
+  next: 'M4 4h10v6H4zM9 10v7h5M14 14h6v6h-6z',
+  walk: 'M6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M18 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7',
+  idea: 'M4 13v6h16v-6M4 13l3-8h10l3 8M4 13h5l1 3h4l1-3h5',
+  swap: 'M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4',
+  into: 'M9 5H5v14h14v-4M13 5h6v6M19 5l-8 8',
+  fold: 'm5 9 7 7 7-7',
+  move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  add: 'M12 5v14M5 12h14',
+  views: 'M4 6h16M8 12h12M8 18h12',
+  fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  edit: 'm4 20 1-5L16 4l4 4L9 19z',
+  link: 'M6 18 18 6M10 6h8v8',
+  close: 'M6 6l12 12M18 6 6 18',
+};
+export type IconName = keyof typeof PATHS;
+export const Icon = ({ name }: { name: IconName }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={PATHS[name]} />
+  </svg>
+);

@@ -1,0 +1,165 @@
+/* Walk mode. */
+#walk {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.trail {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  overflow-x: auto;
+  padding: 0 12px;
+  background: var(--bar);
+  color: var(--on-bar);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.trail > * {
+  flex: none;
+  padding: 0 6px;
+  max-width: min(38vw, 240px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trail > span {
+  max-width: min(56vw, 340px);
+}
+.trail i {
+  padding: 0 2px;
+  font-style: normal;
+  opacity: 0.6;
+}
+.trail button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.trail span {
+  font-weight: 700;
+}
+.page {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.here {
+  background: var(--c);
+  color: var(--t);
+  padding: 22px max(18px, calc(50% - 340px)) 24px;
+}
+.here h2 {
+  margin: 2px 0 0;
+  font-size: 36px;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.here small {
+  font-size: 15px;
+  font-weight: 500;
+}
+.here p {
+  margin: 12px 0 0;
+  font-size: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.here summary {
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.here details p {
+  margin: 0;
+}
+.ways {
+  padding: 12px max(18px, calc(50% - 340px)) 28px;
+}
+.ways h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+.ways textarea {
+  flex: 1;
+  min-height: 46px;
+  margin: 0;
+  field-sizing: content;
+  max-height: 160px;
+}
+.ways > p {
+  color: var(--soft);
+}
+.doors {
+  display: grid;
+  gap: 10px;
+}
+.door {
+  position: relative;
+  min-height: 64px;
+  padding: 10px 16px;
+  text-align: left;
+  background: var(--c);
+  color: var(--t);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 -4px 0 var(--edge);
+}
+.door b {
+  display: block;
+  font-size: 19px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.door small {
+  font-size: 14px;
+  font-weight: 500;
+}
+.door .been {
+  position: absolute;
+  right: 14px;
+  top: 10px;
+}
+.foot {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.foot button {
+  flex: 1;
+  min-height: 50px;
+  background: var(--field);
+  font-weight: 500;
+}
+.foot .fill {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.here dl {
+  margin: 14px 0 0;
+  font-size: 17px;
+}
+.here dl div {
+  display: flex;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.here dt {
+  flex: 0 0 34%;
+  overflow-wrap: anywhere;
+}
+.here dd {
+  flex: 1;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

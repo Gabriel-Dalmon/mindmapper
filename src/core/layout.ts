@@ -4,7 +4,10 @@ import { place } from './arrange';
 export const PAD = 14,
   GAP = 14,
   WIDTH = 168;
-export const COLORS: Record<string, string> = {
+export const COLORS = ['plain', 'yellow', 'coral', 'blue', 'green', 'lilac'] as const;
+export type ColorName = (typeof COLORS)[number];
+export type Palette = Record<ColorName, string>;
+let palette: Palette = {
   plain: '#e9e6f0',
   yellow: '#ffd84d',
   coral: '#ff9f8a',
@@ -12,15 +15,16 @@ export const COLORS: Record<string, string> = {
   green: '#8edcae',
   lilac: '#ceb9ff',
 };
+const named = (c: string): c is ColorName => (COLORS as readonly string[]).includes(c);
 // A block colour is one of the names above or a custom "#rrggbb".
-export const isColor = (c: string) => Object.hasOwn(COLORS, c) || /^#[0-9a-f]{6}$/.test(c);
+export const isColor = (c: string) => named(c) || /^#[0-9a-f]{6}$/.test(c);
 // The colour a new block starts with: any default except plain, and never the same as the block added just before it.
 export const randomColor = (blocks: Block[]) => {
   const last = blocks.at(-1)?.color,
-    some = Object.keys(COLORS).filter((c) => c !== 'plain' && c !== last);
+    some = COLORS.filter((c) => c !== 'plain' && c !== last);
   return some[Math.floor(Math.random() * some.length)];
 };
-export const hexOf = (c: string) => COLORS[c] || (isColor(c) ? c : COLORS.plain);
+export const hexOf = (c: string) => (named(c) ? palette[c] : isColor(c) ? c : palette.plain);
 export function inkOn(c: string) {
   // dark or white text, whichever contrasts more
   const [r, g, b] = [1, 3, 5]
@@ -29,12 +33,13 @@ export function inkOn(c: string) {
   const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return (l + 0.05) / 0.0637 >= 1.05 / (l + 0.05) ? '#211d2e' : '#ffffff';
 }
-export const FONT = {
-  t: '700 16px Figtree, system-ui, sans-serif',
-  k: '500 13px Figtree, system-ui, sans-serif',
-  n: '400 14px Figtree, system-ui, sans-serif',
-  f: '500 14px Figtree, system-ui, sans-serif',
-};
+const fonts = (family: string) => ({
+  t: `700 16px ${family}`,
+  k: `500 13px ${family}`,
+  n: `400 14px ${family}`,
+  f: `500 14px ${family}`,
+});
+export const FONT = fonts('Figtree, system-ui, sans-serif');
 const ctx = document.createElement('canvas').getContext('2d')!;
 
 const wrapped = new Map<string, string[]>(),
@@ -43,6 +48,12 @@ export const forgetText = () => {
   wrapped.clear();
   shortened.clear();
 }; // call when the font arrives
+/** The look of cards that is needed outside CSS: for measuring text, and for pictures. */
+export function setLook(colors: Palette, family: string) {
+  palette = colors;
+  Object.assign(FONT, fonts(family));
+  forgetText();
+}
 export function wrap(text: string, font: string, max: number) {
   const key = font + max + '|' + text;
   let r = wrapped.get(key);
@@ -116,6 +127,13 @@ export const kidsOf = (board: Pick<Content, 'blocks'>, id: string | null) =>
   board.blocks.filter((b) => (b.parent || null) === (id || null));
 export const find = (board: Pick<Content, 'blocks'>, id: string | null | undefined): Block | undefined =>
   board.blocks.find((b) => b.id === id);
+export const nameOf = (board: Pick<Content, 'blocks'>, id: string | null) => find(board, id)?.title || 'Untitled';
+/** The names of everything a block sits in, outermost first. */
+export function pathOf(board: Pick<Content, 'blocks'>, b: Block) {
+  const p: string[] = [];
+  for (let x = find(board, b.parent); x; x = find(board, x.parent)) p.unshift(x.title || 'Untitled');
+  return p.join(' / ');
+}
 /** For ids that are known to be on the board. */
 export function must(board: Pick<Content, 'blocks'>, id: string): Block {
   const b = find(board, id);

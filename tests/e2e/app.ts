@@ -1,6 +1,6 @@
 // Helpers for driving the built app the way a finger does. What was saved is read back from the browser's storage.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import type { Board, Loose } from '../../src/types';
+import type { Board, Loose } from '../../src/core/types';
 
 type XY = [x: number, y: number];
 export class App {
@@ -87,6 +87,7 @@ export const test = base.extend<{ app: App }>({
   app: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text())); // where React reports a part that failed
     await use(await App.open(page));
     expect(errors, 'errors on the page').toEqual([]);
   },
