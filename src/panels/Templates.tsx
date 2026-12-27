@@ -2,9 +2,11 @@
 import { useMemo, useState } from 'react';
 import { touched } from '../core/backup';
 import { bare, removeTemplate, saveTemplate, templates } from '../core/own';
-import { create, S } from '../core/store';
+import { withPatterns } from '../core/projects';
+import { S } from '../core/store';
 import type { Board, Content } from '../core/types';
 import { boardsChanged, closePanel, openPanel, plural, toast } from '../state/actions';
+import { startBoard } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { Sheet } from './Sheet';
@@ -36,7 +38,7 @@ export function OwnStarters() {
             key={t.id}
             onClick={() => {
               closePanel();
-              create(t);
+              startBoard(t);
             }}
           >
             {t.name}
@@ -52,7 +54,10 @@ const KEEP = [
   ['bare', 'Only the structure'],
 ] as const;
 type Keep = (typeof KEEP)[number][0];
-const taken = (how: Keep, name: string): Content => ({ ...(how === 'bare' ? bare(S.board) : S.board), name });
+const taken = (how: Keep, name: string): Content => {
+  const board = withPatterns(S.board);
+  return { ...(how === 'bare' ? bare(board) : board), name };
+};
 const KeepPicker = ({ value, onPick }: { value: Keep; onPick: (k: Keep) => void }) => (
   <>
     <Segmented label="What to keep" options={KEEP} value={value} onPick={onPick} />

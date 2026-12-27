@@ -3,9 +3,10 @@ import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
 import { layout, reflow, arrange, kidsOf } from './layout';
 import { HERE, repoint } from './refs';
-/** Where boards are kept, and the templates people made, each under a key of its own. */
+/** Where boards, the templates people made and projects are kept, each under a key of its own. */
 export const BOARD = 'blockplan.board.',
-  TEMPLATE = 'blockplan.template.';
+  TEMPLATE = 'blockplan.template.',
+  PROJECT = 'blockplan.project.';
 const mem = new Map<string, string>();
 export let ok = true;
 export const get = (k: string): string | null => {
@@ -148,21 +149,26 @@ export function open(id: string) {
 }
 export const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Saves a new board and opens it. When `data` is a board already here, refs to itself follow the copy. */
-export function create(data: Loose) {
-  const id = makeId(),
-    b = prepare<Board>({ ...clean(data), id, updated: Date.now() });
+export function create(data: Loose, id = makeId()) {
+  const b = prepare<Board>({ ...clean(data), id, updated: Date.now() });
   repoint(b, b.blocks, (r) => (r.board === HERE || r.board === data.id ? { ...r, board: id } : null));
   put(BOARD + id, JSON.stringify(b));
   open(id);
   return id;
 }
-export function giveIdea(id: string, text: string) {
+/** Edits a board whether it is open or not. `look` only reads it. */
+export function edit(id: string, fn: (b: Board) => void, look = false) {
+  if (id === S.board?.id) {
+    if (look) fn(S.board);
+    else change(fn);
+    return true;
+  }
   const b = load(id);
   if (!b) return false;
-  b.inbox.push(text);
-  b.updated = Date.now();
-  return put(BOARD + id, JSON.stringify(b));
+  fn(b);
+  return look || put(BOARD + id, JSON.stringify({ ...b, updated: Date.now() }));
 }
+export const giveIdea = (id: string, text: string) => edit(id, (b) => b.inbox.push(text));
 export function remove(id: string, at = BOARD) {
   const raw = get(at + id);
   del(at + id);

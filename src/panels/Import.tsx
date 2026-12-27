@@ -2,9 +2,13 @@ import { useState, type ChangeEvent } from 'react';
 import { isBackup, readBackup } from '../core/backup';
 import { GUIDE, parse } from '../core/formats';
 import { apply, compare, type Difference } from '../core/merge';
-import { change, create } from '../core/store';
+import { setPattern } from '../core/kinds';
+import { withPatterns } from '../core/projects';
+import { readProject, type ProjectText } from '../core/projecttext';
+import { change } from '../core/store';
 import type { Parsed } from '../core/types';
 import { closePanel, copyText, openPanel, toast, undoToast } from '../state/actions';
+import { currentProject, saveProject, startBoard } from '../state/projects';
 import { ui, useBoard } from '../state/ui';
 import { Button, Check, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
@@ -24,6 +28,11 @@ export function Import() {
       openPanel('error' in got ? { name: 'restore', text } : { name: 'found', found: got });
       return;
     }
+    const whole = readProject(text);
+    if (whole) {
+      openPanel({ name: 'importProject', got: whole });
+      return;
+    }
     try {
       const d = parse(text);
       if (d.blocks.length || d.inbox.length) return d;
@@ -36,12 +45,12 @@ export function Import() {
     if (!d) return;
     draft = '';
     closePanel();
-    create(d);
+    startBoard(d);
   };
   const update = () => {
     const inc = read();
     if (!inc) return;
-    if (compare(board, inc).items.length) openPanel({ name: 'review', inc });
+    if (compare(withPatterns(board), inc).items.length) openPanel({ name: 'review', inc });
     else toast('Nothing differs from this board');
   };
   const file = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -84,18 +93,25 @@ const GROUPS: [Group, string, string?][] = [
   ['removed', 'Missing from the import', 'Kept unless you tick them. Ticked items are deleted.'],
 ];
 /** Every difference between the board and an import, each to accept or not. */
-export function Review({ inc }: { inc: Parsed }) {
+export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {
   const board = useBoard(),
-    [seen, setSeen] = useState(() => ({ board, plan: compare(board, inc) }));
-  if (seen.board !== board) setSeen({ board, plan: compare(board, inc) }); // the board changed underneath, by an undo for example
+    [seen, setSeen] = useState(() => ({ board, plan: compare(withPatterns(board), inc) }));
+  if (seen.board !== board) setSeen({ board, plan: compare(withPatterns(board), inc) }); // the board changed underneath, by an undo for example
   const { plan } = seen,
     n = plan.items.filter((i) => i.on).length;
   const tick = (which: (i: Difference) => boolean, on: boolean) =>
     setSeen({ board, plan: { ...plan, items: plan.items.map((i) => (which(i) ? { ...i, on } : i)) } });
   const accept = () => {
-    draft = '';
+    if (!from) draft = '';
     ui.setState({ panel: null, link: null });
     change((b) => apply(b, plan));
+    const home = currentProject(),
+      kinds = plan.items.flatMap((i) => (i.on && i.what === 'kind' ? [i.kind] : []));
+    if (home && kinds.length) {
+      for (const k of kinds) setPattern(home, k);
+      saveProject(home);
+    }
+    if (from) openPanel({ name: 'importProject', got: from });
     undoToast('Board updated');
   };
   return (
@@ -104,7 +120,9 @@ export function Review({ inc }: { inc: Parsed }) {
         <Button look="fill" disabled={!n} onClick={accept}>
           Accept {n} change{n === 1 ? '' : 's'}
         </Button>
-        <Button onClick={() => openPanel({ name: 'import' })}>Back</Button>
+        <Button onClick={() => openPanel(from ? { name: 'importProject', got: from } : { name: 'import' })}>
+          Back
+        </Button>
       </Row>
       {GROUPS.map(([key, title, about]) => {
         const list = plan.items.filter((i) => i.group === key),

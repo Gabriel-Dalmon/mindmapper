@@ -8,7 +8,6 @@ import {
   createAt,
   editBlock,
   enter,
-  hideToast,
   placeIdea,
   select,
   setDetail,
@@ -16,11 +15,12 @@ import {
   undoToast,
 } from '../state/actions';
 import { ui, useBoard, useUi, type Ui } from '../state/ui';
-import { Button, Segmented } from '../ui/controls';
+import { Segmented } from '../ui/controls';
 import { BlockCard } from './BlockCard';
 import { scene } from './camera';
 import { attach, type Handlers } from './gestures';
 import { LinkLabel, LinkLine, type Tone } from './Links';
+import { ToastBar } from './Tools';
 
 const now = ui.getState;
 /** While ideas are sorted, a tap on the map files the one on show. */
@@ -83,8 +83,8 @@ function World() {
     link === e.link.id || (sel && (e.a === sel || e.b === sel)) ? 'on' : sel || link ? 'dim' : '';
   return (
     <>
-      <div id="world">
-        <svg id="lines" aria-hidden="true">
+      <div id="world" className="world">
+        <svg id="lines" className="lines" aria-hidden="true">
           {lines.map((e) => (
             <LinkLine key={e.link.id} id={e.link.id} tone={tone(e)} d={e.d} />
           ))}
@@ -144,26 +144,9 @@ function DetailSwitch() {
     </div>
   );
 }
-function ToastBar() {
-  const toast = useUi((s) => s.toast);
-  return (
-    <div id="toast" role="status" hidden={!toast}>
-      <span>{toast?.text}</span>
-      {toast?.label && (
-        <Button
-          onClick={() => {
-            hideToast();
-            toast.run?.();
-          }}
-        >
-          {toast.label}
-        </Button>
-      )}
-    </div>
-  );
-}
 export function BoardMap({ inert }: { inert: boolean }) {
-  const stage = useRef<HTMLElement>(null);
+  const stage = useRef<HTMLElement>(null),
+    atlas = useUi((s) => s.atlas); // it shows the messages while it is open
   useEffect(() => attach(stage.current!, handlers), []);
   return (
     <main id="stage" aria-label="Board canvas" ref={stage} inert={inert}>
@@ -171,7 +154,7 @@ export function BoardMap({ inert }: { inert: boolean }) {
       <World />
       <Banner />
       <DetailSwitch />
-      <ToastBar />
+      {!atlas && <ToastBar />}
     </main>
   );
 }

@@ -19,6 +19,7 @@ import {
   startWalk,
   toast,
 } from './state/actions';
+import { closeAtlas } from './state/projects';
 import { startKeys } from './state/keys';
 import { apply, isHere, parse as parseAddress, startRoutes } from './state/route';
 import { closeViews, openViews } from './views/state';
@@ -37,7 +38,7 @@ startLook();
 flushSync(() => createRoot($('root')).render(<App />));
 startFollowing();
 startKeys();
-guard.onBlank((id) => (id === 'walk' ? endWalk() : closeViews()));
+guard.onBlank((id) => (id === 'walk' ? endWalk() : id === 'atlas' ? closeAtlas() : closeViews()));
 if (asked) apply(asked, !history.state);
 else if (store.get('blockplan.walking') === S.board.id) startWalk();
 else if (store.get('blockplan.viewing') === S.board.id) openViews();

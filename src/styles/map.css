@@ -15,7 +15,7 @@
   pointer-events: none;
   background: radial-gradient(var(--dot) 1.2px, transparent 1.5px);
 }
-#world {
+.world {
   position: absolute;
   left: 0;
   top: 0;
@@ -23,7 +23,7 @@
   width: 0;
   height: 0;
 }
-#lines {
+.lines {
   position: absolute;
   left: 0;
   top: 0;
@@ -33,21 +33,21 @@
   z-index: 500;
   pointer-events: none;
 }
-#lines .l {
+.lines .l {
   stroke: var(--ink);
   stroke-width: var(--line-width);
 }
-#lines .hit {
+.lines .hit {
   stroke: transparent;
   stroke-width: 26;
   pointer-events: stroke;
   cursor: pointer;
 }
-#lines .on .l {
+.lines .on .l {
   stroke: var(--hot);
   stroke-width: 4;
 }
-#lines .dim {
+.lines .dim {
   opacity: 0.25;
 }
 .lab {
@@ -240,7 +240,8 @@
   stroke: var(--t);
   stroke-width: 1;
 }
-#empty {
+#empty,
+.none {
   position: absolute;
   inset: 0;
   display: grid;
@@ -250,10 +251,12 @@
   padding: 30px;
   pointer-events: none;
 }
-#empty b {
+#empty b,
+.none b {
   font-size: 24px;
 }
-#empty span {
+#empty span,
+.none span {
   max-width: 30ch;
   color: var(--soft);
 }
@@ -311,9 +314,34 @@
   padding: 0 12px;
   font-size: 14px;
 }
-body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden])) #detail {
+body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #atlas:not([hidden])) #detail {
   display: none;
 }
 #detail:not([hidden]) ~ #toast {
   bottom: 70px;
+}
+
+/* A project's map lies over the board's, below the panels. */
+#atlas {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.astage {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  background: radial-gradient(var(--dot) 1.2px, transparent 1.5px) 0 0/24px 24px;
+}
+.astage .lines .hit,
+.astage .lab {
+  pointer-events: none;
 }

@@ -1,14 +1,17 @@
 import { useLayoutEffect, useRef } from 'react';
 import { find, nameOf, rootOf } from './core/layout';
 import { redo, S, undo } from './core/store';
+import { Atlas } from './map/Atlas';
 import { BoardMap } from './map/BoardMap';
 import { fit } from './map/camera';
+import { Tool, type ToolProps } from './map/Tools';
 import { PanelHost } from './panels/Panel';
-import { addNext, editBlock, enter, openPanel, plural, select, startLink, startWalk } from './state/actions';
+import { addNext, editBlock, enter, openPanel, select, startLink, startWalk } from './state/actions';
+import { openAtlas, useProject } from './state/projects';
 import { ui, useBoard, useUi } from './state/ui';
 import { Button } from './ui/controls';
 import { Guarded } from './ui/Guarded';
-import { Icon, type IconName } from './ui/Icon';
+import { Icon } from './ui/Icon';
 import { openViews } from './views/state';
 import { Views } from './views/Views';
 import { Walk } from './walk/Walk';
@@ -39,10 +42,12 @@ function Header({ inert }: { inert: boolean }) {
     </header>
   );
 }
-/** The way back up from a subgraph. */
+/** The way back up: from a subgraph to its board, and from a board to its project. */
 function Crumbs({ inert }: { inert: boolean }) {
   const board = useBoard(),
     root = useUi((s) => s.root),
+    atlas = useUi((s) => s.atlas),
+    home = useProject(),
     el = useRef<HTMLDivElement>(null),
     path: string[] = [];
   for (let r = root; r; r = rootOf(board, r)) path.unshift(r);
@@ -56,7 +61,15 @@ function Crumbs({ inert }: { inert: boolean }) {
     if (!linking && from && panel?.name !== 'sort') select(from);
   };
   return (
-    <div id="crumbs" role="navigation" aria-label="Subgraph path" hidden={!path.length} inert={inert} ref={el}>
+    <div
+      id="crumbs"
+      role="navigation"
+      aria-label="Path"
+      hidden={!!atlas || !(home || path.length)}
+      inert={inert}
+      ref={el}
+    >
+      {home && <Button onClick={() => openAtlas(home.id)}>{home.name}</Button>}
       {[null, ...path].map((r) => (
         <Button key={r ?? ''} disabled={r === root} aria-current={r === root ? 'page' : false} onClick={() => goTo(r)}>
           {r ? nameOf(board, r) : board.name}
@@ -66,28 +79,6 @@ function Crumbs({ inert }: { inert: boolean }) {
   );
 }
 
-interface ToolProps {
-  icon: IconName;
-  text: string;
-  onPick: () => void;
-  main?: boolean;
-  count?: number;
-}
-const Tool = ({ icon, text, onPick, main, count }: ToolProps) => (
-  <Button
-    look={main ? 'fill' : 'plain'}
-    aria-label={count ? `${text}, ${plural(count, 'idea')} waiting` : undefined}
-    onClick={onPick}
-  >
-    <Icon name={icon} />
-    {text}
-    {!!count && (
-      <span className="count" aria-hidden="true">
-        {count}
-      </span>
-    )}
-  </Button>
-);
 /** Five tools at most, so each is wide enough for a thumb. */
 function Toolbar({ inert }: { inert: boolean }) {
   const board = useBoard(),
@@ -122,14 +113,16 @@ function Toolbar({ inert }: { inert: boolean }) {
   );
 }
 export function App() {
-  const covered = useUi((s) => s.views || !!s.walk); // by a full-screen view: nothing behind it can be reached
+  const full = useUi((s) => s.views || !!s.walk), // a full-screen view: nothing behind it can be reached
+    covered = useUi((s) => !!s.atlas) || full; // panels open over a project's map
   return (
     <Guarded part="app">
       <Header inert={covered} />
       <Crumbs inert={covered} />
       <BoardMap inert={covered} />
       <Toolbar inert={covered} />
-      <PanelHost inert={covered} />
+      <Atlas />
+      <PanelHost inert={full} />
       <Walk />
       <Views />
     </Guarded>

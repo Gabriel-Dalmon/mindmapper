@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
+import type { ProjectText } from '../core/projecttext';
 import type { Parsed, RectMap } from '../core/types';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
@@ -22,7 +23,10 @@ export type Panel =
   | { name: 'templates'; id?: string }
   | { name: 'export' }
   | { name: 'import' }
-  | { name: 'review'; inc: Parsed }
+  | { name: 'review'; inc: Parsed; from?: ProjectText }
+  | { name: 'project'; id: string; focus?: boolean }
+  | { name: 'exportProject'; id: string }
+  | { name: 'importProject'; got: ProjectText }
   | { name: 'copyBackup'; made: Made }
   | { name: 'restore'; text: string }
   | { name: 'found'; found: Found }
@@ -65,6 +69,8 @@ export interface Ui {
   /** Everywhere this walk has been, and what is typed but not in the note yet. */
   been: Set<string>;
   jot: string;
+  /** The project whose map is open, over the board's. */
+  atlas: string | null;
   /** Outline and table are open. */
   views: boolean;
   toast: Toast | null;
@@ -89,6 +95,7 @@ export const useUi = create<Ui>()(() => ({
   over: [],
   been: new Set(),
   jot: '',
+  atlas: null,
   views: false,
   toast: null,
   due: false,

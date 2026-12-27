@@ -79,7 +79,7 @@ describe('Backups', () => {
     saveTemplate({ ...store.S.board, name: 'Mine' }, 't1');
     const made = makeBackup(),
       data = JSON.parse(made.text);
-    expect([made.boards, made.templates]).toEqual([1, 1]);
+    expect([made.count.boards, made.count.templates]).toEqual([1, 1]);
     expect(data).toMatchObject({ format: 'mindmapper-backup', version: 1 });
     expect(data.boards.map((b: { name: string }) => b.name)).toEqual(['Plan']);
 

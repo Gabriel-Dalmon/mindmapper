@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
+import { withPatterns } from '../core/projects';
 import { get, put } from '../core/store';
 import type { Part } from '../core/types';
 import { copyText, download, openPanel, plural } from '../state/actions';
@@ -52,7 +53,7 @@ function write(b: Part, o: Options): [ext: string, text: string] {
 let lastScope: string | null = null; // the whole board, or the id of one block
 
 export function Export() {
-  const whole = useBoard(),
+  const whole = withPatterns(useBoard()),
     { root, sel } = useUi(),
     [o, setOptions] = useState(saved),
     [picked, setScope] = useState(lastScope),

@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { parse, STRUCTURES } from '../core/formats';
-import { change, create, open, remove, S } from '../core/store';
+import { boardsIn, projectOf, projects } from '../core/projects';
+import { change, open, remove, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { STARTERS, TEMPLATES } from '../core/templates';
-import type { Board } from '../core/types';
+import type { Board, Project } from '../core/types';
 import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, toast } from '../state/actions';
-import { useBoard } from '../state/ui';
+import { newProject, openAtlas, showBoard, startBoard, useProject } from '../state/projects';
+import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
+import { ProjectList } from './Projects';
 import { BoardPointers } from './Refs';
 import { Results, useBoards } from './Search';
 import { Sheet } from './Sheet';
@@ -15,7 +18,10 @@ import { OwnStarters } from './Templates';
 import { ThemePicker } from './ThemePicker';
 
 export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(''),
+    [near, setNear] = useState(false),
+    home = useProject(),
+    only = near ? home?.boards.map((b) => b.id).join(' ') : undefined;
   return (
     <Sheet title="Boards">
       <TextInput
@@ -29,16 +35,35 @@ export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
         onText={setQuery}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-      {query.trim() ? <Results query={query} /> : <Overview rename={rename} />}
+      {query.trim() ? (
+        <>
+          {home && (
+            <Segmented
+              label="Where to search"
+              options={
+                [
+                  ['all', 'Everywhere'],
+                  ['near', home.name],
+                ] as const
+              }
+              value={near ? 'near' : 'all'}
+              onPick={(k) => setNear(k === 'near')}
+            />
+          )}
+          <Results query={query} only={only} />
+        </>
+      ) : (
+        <Overview rename={rename} home={home} />
+      )}
     </Sheet>
   );
 }
-function Overview({ rename }: { rename?: boolean }) {
+/** The name and shape of the open board. */
+function ThisBoard({ rename }: { rename?: boolean }) {
   const board = useBoard(),
     [typed, setTyped] = useState({ text: '', saved: '' }); // spaces at the end, or nothing yet, are not saved
   return (
     <>
-      <BackupReminder />
       <Field label="Name of this board">
         <TextInput
           id="f-board"
@@ -56,12 +81,25 @@ function Overview({ rename }: { rename?: boolean }) {
       </Field>
       <StructurePicker />
       <BoardPointers />
-      <h3>Start a new board</h3>
+    </>
+  );
+}
+function Overview({ rename, home }: { rename?: boolean; home: Project | null }) {
+  const atlas = useUi((s) => s.atlas),
+    all = useBoards(),
+    some = projects().length > 0,
+    mine = home ? boardsIn(home, all) : [],
+    loose = some ? all.filter((b) => !projectOf(b.id)) : all;
+  return (
+    <>
+      <BackupReminder />
+      {!atlas && <ThisBoard rename={rename} />}
+      <h3>{home ? `Start a new board in ${home.name}` : 'Start a new board'}</h3>
       <Row>
         <Button
           look="fill"
           onClick={() => {
-            create({ name: 'New board' });
+            startBoard({ name: 'New board' });
             openPanel({ name: 'boards', rename: true });
           }}
         >
@@ -73,8 +111,31 @@ function Overview({ rename }: { rename?: boolean }) {
       <Row>
         <Button onClick={() => openPanel({ name: 'templates' })}>Save or edit templates…</Button>
       </Row>
-      <h3>Your boards</h3>
-      <BoardList />
+      {home && (
+        <>
+          <div className="grp">
+            <h3>{home.name}</h3>
+            {!atlas && <Button onClick={() => openAtlas(home.id)}>Open project</Button>}
+            <Button onClick={() => openPanel({ name: 'project', id: home.id })}>Edit</Button>
+          </div>
+          <BoardList all={mine} />
+        </>
+      )}
+      {loose.length > 0 && (
+        <>
+          <h3>{some ? 'Boards in no project' : 'Your boards'}</h3>
+          <BoardList all={loose} />
+        </>
+      )}
+      {(home ? projects().length > 1 : some) && (
+        <>
+          <h3>{home ? 'Other projects' : 'Projects'}</h3>
+          <ProjectList but={home?.id} />
+        </>
+      )}
+      <Row>
+        <Button onClick={newProject}>New project…</Button>
+      </Row>
       <ThemePicker />
       <BackupSection />
       <Row>
@@ -112,7 +173,7 @@ const Starters = () => (
               key={n}
               onClick={() => {
                 closePanel();
-                create(parse(TEMPLATES[n]));
+                startBoard(parse(TEMPLATES[n]));
               }}
             >
               {n}
@@ -123,9 +184,9 @@ const Starters = () => (
     ))}
   </div>
 );
-function BoardList() {
+function BoardList({ all }: { all: Board[] }) {
   const board = useBoard(),
-    all = useBoards();
+    atlas = useUi((s) => s.atlas);
   const discard = (b: Board) => {
     const back = remove(b.id),
       current = b.id === S.board.id;
@@ -139,8 +200,8 @@ function BoardList() {
   };
   const about = (b: Board) =>
     [
-      `${b.blocks.length} blocks`,
-      `${b.links.length} links`,
+      plural(b.blocks.length, 'block'),
+      plural(b.links.length, 'link'),
       b.inbox.length && plural(b.inbox.length, 'idea'),
       new Date(b.updated).toLocaleDateString(),
     ]
@@ -153,13 +214,10 @@ function BoardList() {
           key={b.id}
           title={b.name}
           sub={about(b)}
-          current={b.id === board.id}
-          onPick={() => {
-            closePanel();
-            open(b.id);
-          }}
+          current={!atlas && b.id === board.id}
+          onPick={() => showBoard(b.id)}
         >
-          <Button look="act" onClick={() => create({ ...b, name: b.name + ' copy' })}>
+          <Button look="act" onClick={() => startBoard({ ...b, name: b.name + ' copy' }, projectOf(b.id)?.id ?? null)}>
             Copy
           </Button>
           <Button look="act" onClick={() => discard(b)}>
