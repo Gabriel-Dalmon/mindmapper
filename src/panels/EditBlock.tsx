@@ -21,9 +21,10 @@ import { useBoard } from '../state/ui';
 import { Button, Chips, Field, ListRow, Row, TextArea, TextInput } from '../ui/controls';
 import { ColorPicker } from './ColorPicker';
 import { FieldsEditor } from './FieldsEditor';
+import { Refs } from './Refs';
 import { Sheet } from './Sheet';
 
-export function EditBlock({ id, focus }: { id: string; focus?: boolean }) {
+export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; refs?: boolean }) {
   const board = useBoard(),
     b = find(board, id);
   if (!b) return null;
@@ -74,6 +75,7 @@ export function EditBlock({ id, focus }: { id: string; focus?: boolean }) {
       <Row>
         <Button onClick={() => startLink(id)}>Link to…</Button>
       </Row>
+      <Refs id={id} show={refs} />
       {kids.length > 0 && (
         <>
           <h3>Inside</h3>

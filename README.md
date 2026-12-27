@@ -1,6 +1,6 @@
 # Mindmapper
 
-A touch-first board editor for structuring what you know: plans, app flows, state charts, family trees and maps. Blocks nest, carry fields and notes, and link to each other. Boards export as Markdown an AI can read and edit, JSON, tables, Mermaid or a picture.
+A touch-first board editor for structuring what you know: plans, app flows, state charts, family trees and maps. Blocks nest, carry fields and notes, link to each other, and can point to other boards or blocks on them. Boards export as Markdown an AI can read and edit, JSON, tables, Mermaid or a picture.
 
 **Open it: <https://gabriel-dalmon.github.io/mindmapper/>**
 
@@ -46,6 +46,14 @@ npm run dev
 | `src/styles` | One stylesheet per part, each in its own cascade layer                                 |
 
 An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React.
+
+### Links and refs
+
+A link joins two blocks on one board and is drawn. A ref (`Block.refs`, `src/core/refs.ts`) points to another board, or to a block on any board, and may outlive its target. In exported Markdown it is a line under the block:
+
+`=> <board>[/<block>] Name`
+
+The board is `this` for what is in the same text, since a text gets its board id only when it is opened.
 
 ### Addresses
 

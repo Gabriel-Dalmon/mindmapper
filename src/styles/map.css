@@ -116,7 +116,7 @@
 .b .f {
   font-weight: 500;
 }
-/* names only: three dots for details, a ring for a hidden note */
+/* an arrow for refs; on names only, also three dots for details and a ring for a hidden note */
 .marks {
   position: absolute;
   left: 14px;
@@ -134,6 +134,12 @@
   width: 16px;
   height: 4px;
   background: radial-gradient(circle 2px at 2px 2px, currentColor 98%, #0000) 0 0/6px 4px;
+}
+.marks svg {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  stroke-width: 1.5;
 }
 .marks.hidden::after {
   content: '';

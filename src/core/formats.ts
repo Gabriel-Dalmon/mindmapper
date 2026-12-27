@@ -12,7 +12,8 @@ import type {
   Rect,
   Structure,
 } from './types';
-import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, within } from './layout';
+import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, REF_MARK, within } from './layout';
+import { cleanRefs, HERE, refsOut } from './refs';
 const one = (s: unknown) =>
   String(s ?? '')
     .replace(/\s+/g, ' ')
@@ -54,6 +55,7 @@ Rules:
 - Kind, fields, notes and link labels are optional. A colour can follow the kind: ${COLORS.map((c) => `{${c}}`).join(
   ' ',
 )} or a hex such as {#2f6f4e}.
+- A line starting with => points to another board of mine. Keep it exactly as it is, under the same block, and do not add new ones.
 - Do not write positions: the app arranges the blocks.
 Reply with the Markdown only.`;
 
@@ -103,6 +105,8 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
   if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
   if (has((b) => b.note)) help.push('> is a note');
   if (hidden && has((b) => b.detail)) help.push('>> is a hidden note, shown only when the card is opened');
+  if (has((b) => b.refs))
+    help.push(`=> points to a board or a board/block (${HERE} is this board): keep these lines as they are`);
   if (has((b) => b.graph)) help.push('[subgraph] marks a block whose contents have their own canvas');
   if (dirs.size)
     help.push(
@@ -132,7 +136,9 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
         );
         // A backslash keeps a field name that looks like other markup a field.
         for (const f of b.fields || [])
-          out.push(`${ind}  ${/^([-*] |>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${f.value}`.trimEnd());
+          out.push(`${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${f.value}`.trimEnd());
+        for (const r of refsOut(board, b))
+          out.push(`${ind}  => ${r.board}${r.block ? '/' + r.block : ''} ${one(r.title)}`);
         if (b.note) for (const l of b.note.split('\n')) out.push(`${ind}  >${l && ' ' + l}`);
         if (hidden && b.detail) for (const l of b.detail.split('\n')) out.push(`${ind}  >>${l && ' ' + l}`);
         walk(b.id, ind + '  ');
@@ -241,7 +247,10 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
     version: 2,
     about:
       'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
-      (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : ''),
+      (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : '') +
+      (board.blocks.some((b) => b.refs)
+        ? ` refs: other boards, or blocks on them, that a block points to; board "${HERE}" is this one.`
+        : ''),
     name: board.name,
     ...(board.partOf ? { partOf: board.partOf } : {}),
     structure: board.structure || 'free',
@@ -258,6 +267,7 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
       o.note = b.note;
       if (hidden && b.detail) o.hiddenNote = b.detail;
       if (b.graph) o.subgraph = true;
+      if (b.refs) o.refs = refsOut(board, b);
       return o;
     }),
     links: board.links.map(link),
@@ -306,6 +316,8 @@ function fromJSON(raw: Loose): Parsed {
       }
       b.detail = r.detail ?? r.hiddenNote;
       b.graph = r.graph === true || r.subgraph === true;
+      if (Array.isArray(r.refs) && raw.id != null)
+        b.refs = r.refs.map((x) => (x?.board === raw.id ? { ...x, board: HERE } : x)); // a board as it is stored
       for (const [to, from] of [
         ['x', 'x'],
         ['y', 'y'],
@@ -347,13 +359,18 @@ const cell = (v: unknown) => {
   return /[",;\n\r\t]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
 const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
-export function toBlocksCSV(board: Content, { hidden = true }: Want = {}) {
+export function toBlocksCSV(board: Part, { hidden = true }: Want = {}) {
   const by = new Map(board.blocks.map((b) => [b.id, b])),
     names = new Map<string, string>(),
-    more = hidden && board.blocks.some((b) => b.detail);
+    more = hidden && board.blocks.some((b) => b.detail),
+    refs = board.blocks.some((b) => b.refs);
   for (const b of board.blocks)
     for (const f of b.fields || []) if (!names.has(f.name.toLowerCase())) names.set(f.name.toLowerCase(), f.name);
-  const fixed = ['id', 'title', 'kind', 'parent', 'path', 'note', ...(more ? ['hidden note'] : [])];
+  const fixed = [
+    ...['id', 'title', 'kind', 'parent', 'path', 'note'],
+    ...(more ? ['hidden note'] : []),
+    ...(refs ? ['points to'] : []),
+  ];
   const path = (b: Block) => {
     const p: string[] = [];
     for (let x = by.get(b.parent ?? ''); x; x = by.get(x.parent ?? '')) p.unshift(one(x.title) || 'Untitled');
@@ -371,6 +388,13 @@ export function toBlocksCSV(board: Content, { hidden = true }: Want = {}) {
         path(b),
         b.note,
         ...(more ? [b.detail] : []),
+        ...(refs
+          ? [
+              refsOut(board, b)
+                .map((r) => r.title)
+                .join('; '),
+            ]
+          : []),
         ...[...names.keys()].map((k) => mine.get(k)),
       ];
     }),
@@ -439,6 +463,8 @@ export function clean(raw: Loose): Content {
     const w = num(r.w) ?? 0,
       h = num(r.h) ?? 0;
     if (w > 0) b.w = w;
+    const refs = cleanRefs(r.refs);
+    if (refs.length) b.refs = refs;
     if (h > 0) b.h = h;
     blocks.push(b);
   }
@@ -558,6 +584,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
       if (last) last.note = last.note == null ? note[1] : last.note + '\n' + note[1];
       continue;
     }
+    const ref = bullets && !inLinks && line.match(/^\s*=>\s+([\w-]+)(?:\/([\w-]+))?(?:\s+(.*))?$/);
+    if (ref) {
+      if (last) (last.refs ||= []).push({ board: ref[1], block: ref[2], title: ref[3] });
+      continue;
+    }
     const m = line.match(/^(\s*)(?:([-*])\s+)?(.*)$/)!;
     if (bullets && !m[2]) {
       const f = last && !inLinks && line.match(/^\s+\\?([^:]+):(?:\s+(.*))?$/);
@@ -605,6 +636,8 @@ export function parse(text: string, taken: string[] = []): Parsed {
       B = get(b);
     return dir === '<-' ? { from: B, to: A, dir: '->', label } : { from: A, to: B, dir, label };
   });
+  for (const b of blocks)
+    for (const r of (b.refs ?? []) as Loose[]) if (r.board === HERE) r.block = rename.get(r.block) ?? r.block;
   // `given` tells an import what was really written, so silence never overwrites what a board already has.
   return { ...clean({ name, blocks, links, inbox, structure, detail }), given, hasStructure: !!structure, isPart };
 }
@@ -661,12 +694,19 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
           g.arc(x + 2, y, 2, 0, 7);
           g.fill();
         }
+      g.strokeStyle = g.fillStyle;
+      g.lineWidth = 1.5;
+      if (r.marks.includes('refs')) {
+        if (r.marks.includes('more')) x += 4;
+        const mark = new Path2D();
+        mark.addPath(new Path2D(REF_MARK), { e: x, f: y - 4.5 });
+        g.stroke(mark);
+        x += 9;
+      }
       if (r.marks.includes('hidden')) {
         if (r.marks.length > 1) x += 4;
         g.beginPath();
         g.arc(x + 3, y, 2.5, 0, 7);
-        g.strokeStyle = g.fillStyle;
-        g.lineWidth = 1.5;
         g.stroke();
       }
     }

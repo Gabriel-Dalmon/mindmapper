@@ -1,6 +1,7 @@
 // Backing up and restoring every board, with a quiet reminder. Boards live in one browser, so this is the way back.
 import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
+import { repoint } from './refs';
 import * as store from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
@@ -171,20 +172,20 @@ export function restoreBoards(chosen: Item[]) {
     used.add(id);
     return id;
   };
-  const entries = chosen.map((i) => {
+  const copies = new Map<string, string>(); // boards that come back under a new id
+  const placed = chosen.map((i) => {
     const taken = i.id && used.has(i.id),
       replace = taken && i.mine && i.how === 'replace',
       id = i.id && (replace || !taken) ? i.id : fresh();
     used.add(id);
-    return {
-      id,
-      raw: JSON.stringify({
-        ...i.board,
-        name: taken && !replace ? i.board.name + ' (restored)' : i.board.name,
-        id,
-        updated: i.updated,
-      }),
-    };
+    if (i.id && id !== i.id) copies.set(i.id, id);
+    const name = taken && !replace ? i.board.name + ' (restored)' : i.board.name;
+    return { copy: id !== i.id, board: { ...structuredClone(i.board), name, id, updated: i.updated } };
+  });
+  // Copies kept beside the originals point at each other. Everything else keeps pointing where it did.
+  const entries = placed.map(({ copy, board }) => {
+    if (copy) repoint(board, board.blocks, (r) => (copies.has(r.board) ? { ...r, board: copies.get(r.board)! } : null));
+    return { id: board.id, raw: JSON.stringify(board) };
   });
   const back = store.writeAll(entries);
   return back && { ids: entries.map((e) => e.id), back };

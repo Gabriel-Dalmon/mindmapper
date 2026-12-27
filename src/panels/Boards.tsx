@@ -8,6 +8,7 @@ import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, to
 import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
+import { BoardPointers } from './Refs';
 import { Results, useBoards } from './Search';
 import { Sheet } from './Sheet';
 import { ThemePicker } from './ThemePicker';
@@ -53,6 +54,7 @@ function Overview({ rename }: { rename?: boolean }) {
         />
       </Field>
       <StructurePicker />
+      <BoardPointers />
       <h3>Start a new board</h3>
       <Row>
         <Button

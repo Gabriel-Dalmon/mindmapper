@@ -14,17 +14,20 @@ import { Import, Review } from './Import';
 import { InsertBoard } from './InsertBoard';
 import { NextBlocks } from './NextBlocks';
 import { Problem } from './Problem';
+import { PointTo } from './Refs';
 
 function content(p: Panel): ReactNode {
   switch (p.name) {
     case 'block':
-      return <EditBlock id={p.id} focus={p.focus} />;
+      return <EditBlock id={p.id} focus={p.focus} refs={p.refs} />;
     case 'link':
       return <EditLink id={p.id} focus={p.focus} />;
     case 'add':
       return <AddBlocks parent={p.parent} />;
     case 'next':
       return <NextBlocks start={p.start} />;
+    case 'point':
+      return <PointTo id={p.id} />;
     case 'insert':
       return <InsertBoard into={p.into} />;
     case 'capture':

@@ -1,6 +1,7 @@
 // Adding a typed list of blocks and links to the open board.
 import { parse } from './formats';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
+import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
 import type { Spot } from './types';
 
@@ -59,6 +60,7 @@ export function quickAdd(
       }
     }
     b.blocks.push(...got.blocks);
+    repoint(b, got.blocks, (r) => (r.board === HERE ? { ...r, board: b.id } : null));
     let n = b.links.length;
     for (const l of got.links) {
       do n++;

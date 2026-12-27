@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { marked, search, wordsOf, type Found, type Hit } from '../core/search';
+import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
 import { list, open, S } from '../core/store';
 import type { Board } from '../core/types';
 import { centre } from '../map/camera';
@@ -27,11 +27,21 @@ function show(board: Board, hit?: Hit) {
 const Marked = ({ text, words }: { text: string; words: string[] }) =>
   marked(text, words).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text));
 
-export function Results({ query }: { query: string }) {
+/** Picks a target for the block `id` instead of going to what was found. */
+interface Pick {
+  id: string;
+  onPick: (board: Board, block?: string) => void;
+}
+export function Results({ query, pick }: { query: string; pick?: Pick }) {
   const boards = useBoards(),
     here = useBoard().id,
     words = wordsOf(query),
-    found = useMemo(() => search(boards, query, here), [boards, query, here]),
+    from = pick?.id,
+    found = useMemo(() => {
+      const all = search(boards, query, here);
+      return from ? targets(all, here, from) : all;
+    }, [boards, query, here, from]),
+    go = pick ? (board: Board, hit?: Hit) => pick.onPick(board, hit?.id) : show,
     n = found.reduce((sum, f) => sum + f.hits.length + +f.named, 0);
   return (
     <div className="found">
@@ -39,19 +49,24 @@ export function Results({ query }: { query: string }) {
         {n ? `${plural(n, 'result')} on ${plural(found.length, 'board')}` : 'Nothing found on any board.'}
       </p>
       {found.map((f) => (
-        <OnBoard key={f.board.id} {...f} words={words} here={f.board.id === here} />
+        <OnBoard key={f.board.id} {...f} words={words} here={f.board.id === here} onPick={go} />
       ))}
     </div>
   );
 }
-function OnBoard({ board, named, hits, words, here }: Found & { words: string[]; here: boolean }) {
+interface OnBoardProps extends Found {
+  words: string[];
+  here: boolean;
+  onPick: (board: Board, hit?: Hit) => void;
+}
+function OnBoard({ board, named, hits, words, here, onPick }: OnBoardProps) {
   const [all, setAll] = useState(false),
     more = hits.length - FEW;
   return (
     <section aria-label={board.name}>
       <h3>
         {named ? (
-          <Button onClick={() => show(board)}>
+          <Button onClick={() => onPick(board)}>
             <Marked text={board.name.normalize('NFC')} words={words} />
           </Button>
         ) : (
@@ -62,7 +77,7 @@ function OnBoard({ board, named, hits, words, here }: Found & { words: string[];
       <ul>
         {(all ? hits : hits.slice(0, FEW)).map((h) => (
           <li key={h.what + h.id}>
-            <Button className="go" onClick={() => show(board, h)}>
+            <Button className="go" onClick={() => onPick(board, h)}>
               <Marked text={h.title} words={words} />
               {h.path && <small>in {h.path}</small>}
               {h.text && (
