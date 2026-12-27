@@ -1,7 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { arrange, COLORS, find, hexOf, kidsOf, nameOf, pathOf, reflow, rootOf, within, must } from '../core/layout';
 import { change, keepStep } from '../core/store';
-import { kindHints } from '../core/structures';
 import type { Block, Link } from '../core/types';
 import {
   closePanel,
@@ -18,9 +17,10 @@ import {
   untitled,
 } from '../state/actions';
 import { useBoard } from '../state/ui';
-import { Button, Chips, Field, ListRow, Row, TextArea, TextInput } from '../ui/controls';
+import { Button, Field, ListRow, Row, TextArea, TextInput } from '../ui/controls';
 import { ColorPicker } from './ColorPicker';
 import { FieldsEditor } from './FieldsEditor';
+import { KindField, KindPattern } from './Kind';
 import { Refs } from './Refs';
 import { Sheet } from './Sheet';
 
@@ -28,14 +28,12 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
   const board = useBoard(),
     b = find(board, id);
   if (!b) return null;
-  const set = (k: 'title' | 'kind' | 'note' | 'detail', v: string) =>
+  const set = (k: 'title' | 'note' | 'detail', v: string) =>
     change((x) => {
       must(x, id)[k] = v;
       reflow(x, id);
     }, k + id);
-  const used = [...new Set(board.blocks.map((x) => x.kind))].filter((k) => k && k !== b.kind).slice(0, 12),
-    kinds = [...used, ...kindHints(board).filter((k) => k !== b.kind && !used.includes(k))],
-    kids = kidsOf(board, id);
+  const kids = kidsOf(board, id);
   return (
     <Sheet title="Edit block">
       <Field label="Name">
@@ -48,16 +46,9 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
           onKeyDown={(e) => e.key === 'Enter' && closePanel()}
         />
       </Field>
-      <Field label="Kind">
-        <TextInput
-          id="f-kind"
-          value={b.kind}
-          placeholder="room, person, street…"
-          onText={(t) => set('kind', t.replace(/[()]/g, ''))}
-        />
-      </Field>
-      <Chips items={kinds} onPick={(k) => set('kind', k)} />
+      <KindField b={b} />
       <FieldsEditor id={id} />
+      <KindPattern b={b} />
       <Field label="Note">
         <TextArea id="f-note" value={b.note} placeholder="Anything worth remembering" onText={(t) => set('note', t)} />
       </Field>

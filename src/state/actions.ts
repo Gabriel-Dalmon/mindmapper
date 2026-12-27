@@ -18,6 +18,7 @@ import {
   within,
   WIDTH,
 } from '../core/layout';
+import { bringPatterns } from '../core/kinds';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
@@ -339,6 +340,7 @@ export function insertBoard(src: Board, into: string | null) {
       ids.set(s.id, n);
       b.blocks.push({ ...s, id: n, y: s.y + (s.parent ? 0 : dy) });
     }
+    bringPatterns(b, src);
     for (const s of src.blocks) must(b, ids.get(s.id)!).parent = (s.parent && ids.get(s.parent)) || id;
     for (const l of src.links)
       Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });

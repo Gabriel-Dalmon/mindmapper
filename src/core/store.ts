@@ -3,8 +3,10 @@ import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
 import { layout, reflow, arrange, kidsOf } from './layout';
 import { HERE, repoint } from './refs';
-const KEY = 'blockplan.board.',
-  mem = new Map<string, string>();
+/** Where boards are kept, and the templates people made, each under a key of its own. */
+export const BOARD = 'blockplan.board.',
+  TEMPLATE = 'blockplan.template.';
+const mem = new Map<string, string>();
 export let ok = true;
 export const get = (k: string): string | null => {
   try {
@@ -56,18 +58,18 @@ export const onChange = (f: () => void) => {
   return () => void listeners.delete(f);
 };
 const tell = () => listeners.forEach((f) => f());
-const load = (id: string): Board | null => {
+const load = (id: string, at = BOARD): Board | null => {
   try {
-    const raw = JSON.parse(get(KEY + id) ?? 'null');
+    const raw = JSON.parse(get(at + id) ?? 'null');
     return raw && prepare<Board>({ ...clean(raw), id, updated: raw.updated || 0 });
   } catch {
     return null;
   }
 };
-export const list = () =>
+export const list = (at = BOARD) =>
   names()
-    .filter((k) => k.startsWith(KEY))
-    .map((k) => load(k.slice(KEY.length)))
+    .filter((k) => k.startsWith(at))
+    .map((k) => load(k.slice(at.length), at))
     .filter((b) => b !== null)
     .sort((a, b) => b.updated - a.updated);
 /** The saved boards that pass a test on their stored text, so that the others need not be read. */
@@ -79,7 +81,7 @@ export const some = (test: (id: string, raw: string) => boolean) =>
 export let saved = true; // whether the open board's latest state reached storage; `ok` only tells about the last write of any kind
 const save = (board: Board) => {
   S.board = settled({ ...board, updated: Date.now() });
-  saved = put(KEY + S.board.id, JSON.stringify(S.board));
+  saved = put(BOARD + S.board.id, JSON.stringify(S.board));
 };
 // While developing, writing to a board outside change() throws instead of going unnoticed.
 const settled = (board: Board) => {
@@ -87,21 +89,21 @@ const settled = (board: Board) => {
     for (const o of [board, board.blocks, board.links, board.inbox, ...board.blocks, ...board.links]) Object.freeze(o);
   return board;
 };
-export const dump = () =>
+export const dump = (at = BOARD) =>
   names()
-    .filter((k) => k.startsWith(KEY))
-    .map((k) => ({ id: k.slice(KEY.length), raw: get(k) }));
-// Writes several boards or none. Returns a function that puts the earlier state back, or null if storage refused.
-export function writeAll(entries: { id: string; raw: string }[]) {
-  const old = entries.map((e) => ({ id: e.id, raw: get(KEY + e.id) }));
+    .filter((k) => k.startsWith(at))
+    .map((k) => ({ id: k.slice(at.length), raw: get(k) }));
+// Writes several boards and templates, or none. Returns a function that puts the earlier state back, or null if storage refused.
+export function writeAll(entries: { key: string; raw: string }[]) {
+  const old = entries.map(({ key }) => ({ key, raw: get(key) }));
   const back = () => {
-    for (const o of old) if (o.raw == null) del(KEY + o.id);
+    for (const o of old) if (o.raw == null) del(o.key);
     let fine = true;
-    for (const o of old) if (o.raw != null && !put(KEY + o.id, o.raw)) fine = false;
+    for (const o of old) if (o.raw != null && !put(o.key, o.raw)) fine = false;
     return fine;
   };
   for (const e of entries)
-    if (!put(KEY + e.id, e.raw)) {
+    if (!put(e.key, e.raw)) {
       back();
       return null;
     }
@@ -144,12 +146,13 @@ export function open(id: string) {
   tell();
   return true;
 }
+export const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Saves a new board and opens it. When `data` is a board already here, refs to itself follow the copy. */
 export function create(data: Loose) {
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+  const id = makeId(),
     b = prepare<Board>({ ...clean(data), id, updated: Date.now() });
   repoint(b, b.blocks, (r) => (r.board === HERE || r.board === data.id ? { ...r, board: id } : null));
-  put(KEY + id, JSON.stringify(b));
+  put(BOARD + id, JSON.stringify(b));
   open(id);
   return id;
 }
@@ -158,12 +161,12 @@ export function giveIdea(id: string, text: string) {
   if (!b) return false;
   b.inbox.push(text);
   b.updated = Date.now();
-  return put(KEY + id, JSON.stringify(b));
+  return put(BOARD + id, JSON.stringify(b));
 }
-export function remove(id: string) {
-  const raw = get(KEY + id);
-  del(KEY + id);
-  return () => raw != null && put(KEY + id, raw);
+export function remove(id: string, at = BOARD) {
+  const raw = get(at + id);
+  del(at + id);
+  return () => raw != null && put(at + id, raw);
 }
 
 /** Keeps the old object for every block and link that did not change, so only the cards that did are drawn again. */
@@ -207,7 +210,7 @@ export const newId = (b: Pick<Content, 'blocks'>) => {
   return 'b' + n;
 };
 addEventListener('storage', (e) => {
-  if (S.board && e.key === KEY + S.board.id && e.newValue) {
+  if (S.board && e.key === BOARD + S.board.id && e.newValue) {
     const b = load(S.board.id);
     if (b) {
       S.board = settled(b);
@@ -217,7 +220,8 @@ addEventListener('storage', (e) => {
     }
   }
 });
-/** Lets the edit going on under `key` stay one undo step, however long it takes. */
+/** Lets the edit going on under `key` stay one undo step, however long it takes. False when something else came after it. */
 export const keepStep = (key: string) => {
   if (S.key === key) S.at = Date.now();
+  return S.key === key;
 };

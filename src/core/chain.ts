@@ -1,5 +1,6 @@
 // Typing a chain: a new block related to the last one, in a clear place next to it.
 import { change, newId, S } from './store';
+import { followKind } from './kinds';
 import { GAP, kidsOf, layout, must, randomColor, reflow, WIDTH } from './layout';
 import type { Block, Content, Link } from './types';
 
@@ -61,6 +62,7 @@ export function addRelated(
       y: 0,
       open: true,
     };
+    followKind(b, nb); // before it is measured
     const map = layout(b),
       r = map.get(at)!,
       size = layout({ blocks: [{ ...nb, parent: null }], links: [] }).get(id)!,

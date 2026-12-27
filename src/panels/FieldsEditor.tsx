@@ -53,7 +53,8 @@ export function FieldsEditor({ id }: { id: string }) {
     [active, setActive] = useState<Spot | null>(null),
     aim = useRef<Spot | null>(null);
   // The board moved on without this editor, by an undo for example.
-  const current = same(rows, saved) ? rows : firstRows(slot, saved);
+  // A row just opened stays, because it may be the one being typed in.
+  const current = same(rows, saved) ? rows : [...firstRows(slot, saved), ...rows.filter((r) => !r.name && !r.value)];
   if (current !== rows) setRows(current);
 
   // Runs before the tap or key press is over, so a phone keeps its keyboard open.

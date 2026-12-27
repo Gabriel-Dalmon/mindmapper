@@ -3,6 +3,7 @@
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { fieldName } from '../core/formats';
+import { followKind } from '../core/kinds';
 import { find, freeSpot, GAP, kidsOf, layout, must, randomColor, reflow, within } from '../core/layout';
 import * as store from '../core/store';
 import { S } from '../core/store';
@@ -254,16 +255,16 @@ export function endEdit() {
       return;
     }
   }
-  change(
-    (b) => {
-      const x = must(b, id),
-        v = valueOf(b, x, col).replace(/\s+/g, ' ').trim();
-      setValue(x, col, v);
-      if (col.startsWith('f:') && !v && !had) x.fields = x.fields.filter((f) => low(f.name) !== low(col.slice(2)));
-      reflow(b, id);
-    },
-    'cell' + id + col,
-  );
+  const key = 'cell' + id + col,
+    kindTyped = col === 'kind' && store.keepStep(key);
+  change((b) => {
+    const x = must(b, id),
+      v = valueOf(b, x, col).replace(/\s+/g, ' ').trim();
+    setValue(x, col, v);
+    if (kindTyped) followKind(b, x);
+    if (col.startsWith('f:') && !v && !had) x.fields = x.fields.filter((f) => low(f.name) !== low(col.slice(2)));
+    reflow(b, id);
+  }, key);
 }
 export function startEdit(id: string, col: Column, page = now().page) {
   endEdit();
@@ -359,6 +360,7 @@ export function addBelow(id: string | null) {
     const r = ref && find(b, ref.id),
       c = r ? { x: r.x, y: r.y + layout(b).get(r.id)!.h + GAP } : middle(),
       it = makeBlock(n, { kind: (tab === 'table' && kind) || '', color: randomColor(b.blocks) });
+    followKind(b, it);
     b.blocks.push(it);
     place(b, n, r ? r.parent : ui.getState().root, Math.round(c.x), Math.round(c.y));
     if (r) after(b, it, r);

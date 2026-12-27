@@ -157,7 +157,7 @@ describe('Copies point at themselves', () => {
       name: 'Town',
       blocks: [{ id: 'm', title: 'Mill', refs: [{ board: 'house', title: 'House' }] }],
     });
-    store.writeAll([house(), town].map((b) => ({ id: b.id, raw: JSON.stringify(b) })));
+    store.writeAll([house(), town].map((b) => ({ key: store.BOARD + b.id, raw: JSON.stringify(b) })));
     store.open('house');
     const { text } = makeBackup();
     for (const how of ['both', 'replace'] as const) {

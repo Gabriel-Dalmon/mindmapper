@@ -1,13 +1,18 @@
-// Backing up and restoring every board, with a quiet reminder. Boards live in one browser, so this is the way back.
+// Backing up and restoring every board and template, with a quiet reminder. Boards live in one browser, so this is the way back.
 import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
+import { templates } from './own';
 import { repoint } from './refs';
 import * as store from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
   STATE = 'blockplan.backup',
-  SEVERAL = 3;
+  SEVERAL = 3,
+  KEYS = { boards: store.BOARD, templates: store.TEMPLATE };
 export const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+/** "2 boards and 1 template", leaving out what there is none of. */
+export const counted = (boards: number, own: number, how = '') =>
+  [boards && many(boards, how + 'board'), own && many(own, how + 'template')].filter(Boolean).join(' and ');
 export const when = (t: number) => new Date(t).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 export const isTime = (t: unknown): t is number => typeof t === 'number' && Number.isFinite(t) && t > 0;
 
@@ -24,8 +29,10 @@ interface Kept {
 }
 export interface Made {
   at: number;
-  damaged: number;
-  count: number;
+  /** How many of each are in it, and how many could not be. */
+  boards: number;
+  templates: number;
+  damaged: { boards: number; templates: number };
   text: string;
 }
 const read = (): Kept => {
@@ -43,9 +50,12 @@ export function status() {
   const st = read(),
     boards = store.list().filter((b) => b.blocks.length || b.inbox.length),
     now = Date.now();
-  const changed = st.at ? boards.filter((b) => b.updated > st.at!).length : boards.length;
-  const overdue = (changed > 0 && isTime(st.first) && now - st.first > WEEK) || (!st.at && boards.length >= SEVERAL);
-  return { ...st, changed, due: overdue && !((st.quiet ?? 0) > now) };
+  const since = (all: Board[]) => (st.at ? all.filter((b) => b.updated > st.at!) : all).length,
+    changed = since(boards),
+    own = since(templates());
+  const overdue =
+    (changed + own > 0 && isTime(st.first) && now - st.first > WEEK) || (!st.at && boards.length >= SEVERAL);
+  return { ...st, changed: counted(changed, own), due: overdue && !((st.quiet ?? 0) > now) };
 }
 
 // A copied or half-copied backup is still recognised, so it can be explained rather than read as an outline.
@@ -53,22 +63,35 @@ export const isBackup = (text: string) => /^\s*\{\s*"format"\s*:\s*"mindmapper-b
 
 export function makeBackup(): Made {
   const at = Date.now(),
-    boards: Loose[] = [];
-  let damaged = 0;
-  for (const { id, raw } of store.dump()) {
-    try {
-      const b = id === store.S.board.id ? store.S.board : JSON.parse(raw ?? '');
-      if (!b || !Array.isArray(b.blocks)) throw new Error('not a board');
-      boards.push({ ...b, id });
-    } catch {
-      damaged++;
+    damaged = { boards: 0, templates: 0 };
+  const collect = (what: 'boards' | 'templates') => {
+    const out: Loose[] = [];
+    for (const { id, raw } of store.dump(KEYS[what])) {
+      try {
+        const b = what === 'boards' && id === store.S.board.id ? store.S.board : JSON.parse(raw ?? '');
+        if (!b || !Array.isArray(b.blocks)) throw new Error('not a board');
+        out.push({ ...b, id });
+      } catch {
+        damaged[what]++;
+      }
     }
-  }
+    return out;
+  };
+  // Templates sit apart, so versions that do not know them restore the boards and pass over the rest.
+  const boards = collect('boards'),
+    own = collect('templates');
   return {
     at,
     damaged,
-    count: boards.length,
-    text: JSON.stringify({ format: FORMAT, version: 1, created: new Date(at).toISOString(), boards }),
+    boards: boards.length,
+    templates: own.length,
+    text: JSON.stringify({
+      format: FORMAT,
+      version: 1,
+      created: new Date(at).toISOString(),
+      boards,
+      ...(own.length ? { templates: own } : {}),
+    }),
   };
 }
 export function fileName(t: number) {
@@ -77,19 +100,23 @@ export function fileName(t: number) {
   return `mindmapper-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 export function done(made: Made) {
-  const later = store.list().some((b) => b.updated > made.at); // edited while the save prompt was open
+  const later = [...store.list(), ...templates()].some((b) => b.updated > made.at); // edited while the save prompt was open
   write({ at: made.at, first: later ? made.at : null, quiet: 0 });
   known = later;
 }
 export const damagedNote = (made: Made) =>
-  made.damaged ? `. ${many(made.damaged, 'damaged board')} could not be included` : '';
+  made.damaged.boards + made.damaged.templates
+    ? `. ${counted(made.damaged.boards, made.damaged.templates, 'damaged ')} could not be included`
+    : '';
 
 /* Restore */
 export interface Item {
+  /** A template, not a board. */
+  template: boolean;
   board: Content;
   id: string | null;
   updated: number;
-  /** The board of the same id already here. */
+  /** The board or template of the same id already here. */
   mine: Board | null;
   same: boolean;
   newer: boolean;
@@ -100,7 +127,8 @@ export interface Item {
 }
 export interface Found {
   items: Item[];
-  bad: number;
+  /** How many of each could not be read. */
+  bad: { boards: number; templates: number };
   created: number;
 }
 export function readBackup(text: string): Found | { error: string } {
@@ -121,14 +149,25 @@ export function readBackup(text: string): Found | { error: string } {
         : 'This is not a backup. Nothing was changed.',
     };
   if (!Array.isArray(data.boards)) return { error: 'This backup holds no boards. Nothing was changed.' };
-  const here = new Map(store.list().map((b) => [b.id, b])),
+  const items: Item[] = [],
+    bad = { boards: 0, templates: 0 };
+  readItems(data, 'boards', items, bad);
+  readItems(data, 'templates', items, bad);
+  if (!items.length)
+    return {
+      error: bad.boards
+        ? 'None of the boards in this backup can be read. Nothing was changed.'
+        : 'This backup holds no boards. Nothing was changed.',
+    };
+  return { items, bad, created: Date.parse(data.created) };
+}
+function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad: Found['bad']) {
+  const here = new Map(store.list(KEYS[what]).map((b) => [b.id, b])),
     seen = new Set<string>(),
-    items: Item[] = [];
-  let bad = 0;
-  const core = (b: Loose) => JSON.stringify(clean(b));
-  for (const raw of data.boards) {
+    core = (b: Loose) => JSON.stringify(clean(b));
+  for (const raw of Array.isArray(data[what]) ? data[what] : []) {
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.blocks)) {
-      bad++;
+      bad[what]++;
       continue;
     }
     const board = clean(raw),
@@ -143,6 +182,7 @@ export function readBackup(text: string): Found | { error: string } {
       same = !!mine && core(mine) === JSON.stringify(board),
       newer = !!mine && updated > mine.updated;
     items.push({
+      template: what === 'templates',
       board,
       id,
       updated,
@@ -154,51 +194,54 @@ export function readBackup(text: string): Found | { error: string } {
       how: newer ? 'replace' : 'both',
     });
   }
-  if (!items.length)
-    return {
-      error: bad
-        ? 'None of the boards in this backup can be read. Nothing was changed.'
-        : 'This backup holds no boards. Nothing was changed.',
-    };
-  return { items, bad, created: Date.parse(data.created) };
 }
-/** Writes the chosen boards, or none when storage is full. Returns what was written and a way back. */
+/** Writes the chosen boards and templates, or none when storage is full. Returns the boards' ids and a way back. */
 export function restoreBoards(chosen: Item[]) {
-  const used = new Set(store.dump().map((d) => d.id));
-  const fresh = () => {
-    let id: string;
-    do id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    while (used.has(id));
-    used.add(id);
-    return id;
-  };
+  const ids = (what: 'boards' | 'templates') => new Set(store.dump(KEYS[what]).map((d) => d.id)),
+    all = { boards: ids('boards'), templates: ids('templates') };
   const copies = new Map<string, string>(); // boards that come back under a new id
   const placed = chosen.map((i) => {
+    const what = i.template ? 'templates' : 'boards',
+      used = all[what];
+    const fresh = () => {
+      let id: string;
+      do id = store.makeId();
+      while (used.has(id));
+      return id;
+    };
     const taken = i.id && used.has(i.id),
       replace = taken && i.mine && i.how === 'replace',
       id = i.id && (replace || !taken) ? i.id : fresh();
     used.add(id);
-    if (i.id && id !== i.id) copies.set(i.id, id);
+    if (!i.template && i.id && id !== i.id) copies.set(i.id, id);
     const name = taken && !replace ? i.board.name + ' (restored)' : i.board.name;
-    return { copy: id !== i.id, board: { ...structuredClone(i.board), name, id, updated: i.updated } };
+    return {
+      key: KEYS[what] + id,
+      template: i.template,
+      copy: id !== i.id,
+      board: { ...structuredClone(i.board), name, id, updated: i.updated },
+    };
   });
   // Copies kept beside the originals point at each other. Everything else keeps pointing where it did.
-  const entries = placed.map(({ copy, board }) => {
+  const entries = placed.map(({ key, template, copy, board }) => {
     if (copy) repoint(board, board.blocks, (r) => (copies.has(r.board) ? { ...r, board: copies.get(r.board)! } : null));
-    return { id: board.id, raw: JSON.stringify(board) };
+    return { key, template, id: board.id, raw: JSON.stringify(board) };
   });
   const back = store.writeAll(entries);
-  return back && { ids: entries.map((e) => e.id), back };
+  return back && { ids: entries.filter((e) => !e.template).map((e) => e.id), back };
+}
+/** Something changed that is not in the last backup. Cheap, because it runs on every edit. */
+export function touched() {
+  if (known) return;
+  known = true;
+  write({ first: Date.now() });
 }
 export function startBackup() {
   const st = read();
   known = isTime(st.first);
   store.onChange(() => {
     if (!store.S.undo.length && !store.S.redo.length) return; // opening a board is not an edit
-    if (!known) {
-      known = true;
-      write({ first: Date.now() });
-    }
+    touched();
     if (!asked) {
       asked = true;
       if (!read().asked) {

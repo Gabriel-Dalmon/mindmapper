@@ -69,7 +69,16 @@ Copy one of the objects in `src/themes/themes.ts`, change its values and add it 
 
 Styles use only the theme's variables (`var(--accent)`, `var(--radius-card)`), never a colour of their own. A new variable goes into `Theme` in `src/themes/theme.ts`, and then every theme has to give it a value.
 
-The storage keys start with `blockplan.`, the app's first name. Changing them, or the shape of a saved board, would lose people's boards.
+### Templates
+
+The built-in starters are Markdown in `src/core/templates.ts`. People make their own on two levels:
+
+- **Boards.** Any board can be saved as a template, whole or only its structure (`src/core/own.ts`).
+- **Kinds.** A kind can carry a pattern, the fields and colour its new blocks start with (`src/core/kinds.ts`). Patterns are part of the board (`kinds`), so copies, templates and exports carry them. They fill only blocks without fields.
+
+### Storage
+
+Each board is saved under `blockplan.board.<id>`, and each template under `blockplan.template.<id>` in the same shape, so nothing that lists boards sees templates. Backups hold both. All storage keys start with `blockplan.`, the app's first name. Changing them, or the shape of a saved board, would lose people's boards.
 
 ## Branches and releases
 

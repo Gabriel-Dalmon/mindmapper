@@ -11,6 +11,7 @@ import { BackupReminder, BackupSection } from './Backup';
 import { BoardPointers } from './Refs';
 import { Results, useBoards } from './Search';
 import { Sheet } from './Sheet';
+import { OwnStarters } from './Templates';
 import { ThemePicker } from './ThemePicker';
 
 export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
@@ -69,6 +70,9 @@ function Overview({ rename }: { rename?: boolean }) {
         <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>
       </Row>
       <Starters />
+      <Row>
+        <Button onClick={() => openPanel({ name: 'templates' })}>Save or edit templates…</Button>
+      </Row>
       <h3>Your boards</h3>
       <BoardList />
       <ThemePicker />
@@ -98,6 +102,7 @@ function StructurePicker() {
 }
 const Starters = () => (
   <div className="starters">
+    <OwnStarters />
     {STARTERS.map(([purpose, names]) => (
       <div key={purpose} role="group" aria-label={purpose}>
         <span>{purpose}</span>

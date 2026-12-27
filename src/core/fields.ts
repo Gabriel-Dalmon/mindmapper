@@ -1,4 +1,5 @@
 // Suggestions for a block's fields, and rows that cannot be saved on the board yet.
+import { patternOf } from './kinds';
 import { find } from './layout';
 import { get, put } from './store';
 import type { Content, Field } from './types';
@@ -22,7 +23,13 @@ const ranked = (list: string[]) => {
 export function suggestNames(board: Content, id: string) {
   const kind = low(find(board, id)?.kind),
     others = board.blocks.filter((b) => b.id !== id && (!kind || low(b.kind) === kind));
-  return ranked(others.flatMap((b) => (b.fields || []).map((f) => f.name)));
+  // what the kind's pattern names comes first, in its order
+  const first = patternOf(board, kind)?.fields ?? [],
+    known = new Set(first.map(low));
+  return [
+    ...first,
+    ...ranked(others.flatMap((b) => (b.fields || []).map((f) => f.name))).filter((n) => !known.has(low(n))),
+  ];
 }
 export const suggestValues = (board: Content, id: string, name: string) =>
   ranked(

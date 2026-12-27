@@ -45,6 +45,12 @@ export interface Link {
   dir: Direction;
   label: string;
 }
+/** What new blocks of a kind start with. */
+export interface KindPattern {
+  name: string;
+  fields: string[];
+  color?: string;
+}
 /** What a board says, without its place in storage. */
 export interface Content {
   name: string;
@@ -53,6 +59,8 @@ export interface Content {
   blocks: Block[];
   links: Link[];
   inbox: string[];
+  /** Left out when there are none. */
+  kinds?: KindPattern[];
 }
 export interface Board extends Content {
   id: string;
