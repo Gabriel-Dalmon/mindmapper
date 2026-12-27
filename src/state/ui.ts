@@ -9,10 +9,11 @@ import type { ThemeId } from '../themes/themes';
 
 /** The panel that is open, with what it needs to know. */
 export type Panel =
-  | { name: 'block'; id: string; focus?: boolean }
+  | { name: 'block'; id: string; focus?: boolean; refs?: boolean }
   | { name: 'link'; id: string; focus?: boolean }
   | { name: 'add'; parent: string | null }
   | { name: 'next'; start: string }
+  | { name: 'point'; id: string }
   | { name: 'insert'; into: string | null }
   | { name: 'capture' }
   | { name: 'sort'; at: number; said?: string }
@@ -59,6 +60,8 @@ export interface Ui {
   /** The places walked through, oldest first, or null when not walking. */
   walk: string[] | null;
   /** Everywhere this walk has been, and what is typed but not in the note yet. */
+  /** The blocks on other boards this walk came from, latest last. */
+  over: { board: string; block: string }[];
   been: Set<string>;
   jot: string;
   /** Outline and table are open. */
@@ -82,6 +85,7 @@ export const useUi = create<Ui>()(() => ({
   panel: null,
   filing: 'block',
   walk: null,
+  over: [],
   been: new Set(),
   jot: '',
   views: false,

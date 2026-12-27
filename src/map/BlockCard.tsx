@@ -1,5 +1,5 @@
 import { memo, type CSSProperties } from 'react';
-import { hexOf, inkOn } from '../core/layout';
+import { hexOf, inkOn, REF_MARK } from '../core/layout';
 import type { Rect } from '../core/types';
 import { Icon } from '../ui/Icon';
 
@@ -25,7 +25,11 @@ const Text = ({ kind, lines, top }: { kind: string; lines: string[]; top: number
 function Card({ r, selected, near, lift, drop }: Props) {
   const { b, mini } = r,
     color = hexOf(b.color),
-    marks = [r.marks.includes('more') && 'has details', r.marks.includes('hidden') && 'has a hidden note'],
+    marks = [
+      r.marks.includes('more') && 'has details',
+      b.refs && 'points elsewhere',
+      r.marks.includes('hidden') && 'has a hidden note',
+    ],
     is = { box: r.box, graph: b.graph, shut: r.corner === 'shut', sel: selected, near: near && !selected, lift, drop };
   const style = {
     '--c': color,
@@ -53,7 +57,15 @@ function Card({ r, selected, near, lift, drop }: Props) {
       <Text kind="k" lines={r.kind} top={r.kindY} />
       <Text kind="f" lines={r.rows} top={r.rowsY} />
       <Text kind="n" lines={r.note} top={r.noteY} />
-      {r.marks.length > 0 && <div className={'marks ' + r.marks.join(' ')} style={{ top: r.marksY }} />}
+      {r.marks.length > 0 && (
+        <div className={'marks ' + r.marks.join(' ')} style={{ top: r.marksY }}>
+          {b.refs && (
+            <svg viewBox="0 0 9 9" aria-hidden="true">
+              <path d={REF_MARK} />
+            </svg>
+          )}
+        </div>
+      )}
       {mini && (
         <svg className="mini" style={{ top: mini.y, width: r.w - 28, height: mini.h + 1 }}>
           {mini.rects.map((m, i) => (

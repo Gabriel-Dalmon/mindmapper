@@ -8,6 +8,7 @@ Read README.md first: it has the commands, the file map and the release steps.
 - A feature belongs here if it makes data quicker to enter, easier to read or clearer to export.
 - Boards and backups from every earlier version must still open: keep the `blockplan.*` storage keys and let `clean()` handle anything unknown.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.
+- Whatever copies blocks or boards calls `repoint()` from `src/core/refs.ts`, so that refs to the original follow the copy.
 - Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in `src/state/actions.ts`.
 - Open panels with `openPanel()`. It draws before it returns, because a phone opens its keyboard only for a focus given during the tap itself.
 - A new place to be (a view, a mode) needs an address in `src/state/route.ts`, so Back and reload work there. Keep old addresses working.

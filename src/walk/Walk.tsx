@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { find, hexOf, inkOn, kidsOf, nameOf, pathOf } from '../core/layout';
-import type { Block, Board, Link } from '../core/types';
-import { endWalk, keepJot, untitled, walkBack, walkTo } from '../state/actions';
+import { keyOf, targetOf } from '../core/refs';
+import type { Block, Board, Link, Ref } from '../core/types';
+import { endWalk, keepJot, untitled, walkBack, walkOver, walkReturn, walkTo } from '../state/actions';
+import { useReach } from '../state/refs';
 import { ui, useBoard, useUi } from '../state/ui';
 import { Button, TextArea } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
 
-const colours = (b: Block) => ({ '--c': hexOf(b.color), '--t': inkOn(b.color) }) as CSSProperties;
+const colours = ({ color }: Pick<Block, 'color'> = { color: 'plain' }) =>
+  ({ '--c': hexOf(color), '--t': inkOn(color) }) as CSSProperties;
 
 /** The breadcrumb leaves out loops: returning to a place cuts what came after it. */
 function pathWalked(trail: string[]) {
@@ -53,6 +56,34 @@ function Door({ to, how }: { to: Block; how: string }) {
       <b>{untitled(to)}</b>
       {been && <small className="been">visited</small>}
     </Button>
+  );
+}
+/** The ways a block's refs lead: to blocks on this board, and to other boards. */
+function RefDoors({ refs, here }: { refs?: Ref[]; here: string }) {
+  const boards = useReach(refs),
+    [mine, others] = [true, false].map((same) => (refs ?? []).filter((r) => (r.board === here) === same));
+  const door = (r: Ref) => {
+    const to = targetOf(boards, r);
+    if (!to)
+      return (
+        <Button key={keyOf(r)} className="door" disabled>
+          <small>Missing</small>
+          <b>{r.title}</b>
+        </Button>
+      );
+    if (to.b && r.board === here) return <Door key={keyOf(r)} to={to.b} how={to.b.kind} />;
+    return (
+      <Button key={keyOf(r)} className="door" style={colours(to.b)} onClick={() => walkOver(r)}>
+        <small>{to.b ? to.board.name : 'Whole board'}</small>
+        <b>{to.b ? untitled(to.b) : to.board.name}</b>
+      </Button>
+    );
+  };
+  return (
+    <>
+      <Doors title="Points to">{mine.map(door)}</Doors>
+      <Doors title="On other boards">{others.map(door)}</Doors>
+    </>
   );
 }
 const Doors = ({ title, children }: { title: string; children: ReactNode[] }) =>
@@ -131,7 +162,8 @@ function Here({ board, b }: { board: Board; b: Block }) {
           ))}
         </Doors>
         {up && <Doors title="Step out">{[<Door key={up.id} to={up} how={up.kind} />]}</Doors>}
-        {!mine.length && <p>No links from here yet.</p>}
+        <RefDoors refs={b.refs} here={board.id} />
+        {!mine.length && !b.refs && <p>No links from here yet.</p>}
       </div>
     </div>
   );
@@ -140,6 +172,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
 export function Walk() {
   const board = useBoard(),
     trail = useUi((s) => s.walk),
+    over = useUi((s) => s.over.length > 0),
     b = find(board, trail?.at(-1) ?? null);
   useEffect(() => {
     addEventListener('pagehide', keepJot);
@@ -152,7 +185,7 @@ export function Walk() {
           <Trail board={board} trail={trail} />
           <Here key={trail.length + b.id} board={board} b={b} />
           <div className="foot">
-            <Button disabled={trail.length < 2} onClick={() => walkBack(trail.length - 2)}>
+            <Button disabled={trail.length < 2 && !over} onClick={walkReturn}>
               ← Back
             </Button>
             <Button onClick={() => endWalk('link')}>Link</Button>
