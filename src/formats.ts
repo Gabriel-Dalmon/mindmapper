@@ -1,0 +1,706 @@
+import type {
+  Block,
+  Content,
+  Detail,
+  Direction,
+  Field,
+  Given,
+  Link,
+  Loose,
+  Parsed,
+  Part,
+  Rect,
+  Structure,
+} from './types';
+import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, within } from './layout';
+const one = (s: unknown) =>
+  String(s ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+const DIRS: Record<Direction, string> = { '->': 'one-way', '<->': 'two-way', '--': 'plain' },
+  ARROWS: Direction[] = ['->', '<->', '--'];
+const TAIL =
+  /^(.*?)(?: \(([^()]*)\))?(?: \{(#?\w+)\})?(?: @(-?\d+),(-?\d+))?(?: =(\d+)x(\d+))?( \[closed\])?( \[full\])?( \[subgraph\])?$/;
+
+export const GUIDE = `Write or edit a plan in this Markdown format so I can import it into Mindmapper:
+
+# Name of the plan
+Structure: flow
+
+## Blocks
+- [b1] Title (kind)
+  status: in progress
+  owner: Sam
+  > A note about this block. Repeat ">" for more lines.
+  >> A hidden note, shown only when the card is opened.
+  - [b2] A block inside b1 (kind)
+- [b3] Name of a whole graph (kind) [subgraph]
+  - [b4] A block on that graph's own canvas
+
+## Links
+- b1 -> b2: one-way relation
+- b2 -- b3: plain connection
+- b3 <-> b4: two-way relation
+
+## Inbox
+- An idea that has no place on the plan yet
+
+Rules:
+- Indent 2 spaces to put a block inside another. Every block has a unique id.
+- When you edit a plan I gave you, keep the ids of existing blocks, give new blocks new ids, and return the whole plan.
+- Data goes in "name: value" lines under the block, one per line, before its notes. Use the same field names for blocks of the same kind.
+- Structure is free, tree, flow or states. Leave the line out if unsure.
+- Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels.
+- Kind, fields, notes and link labels are optional. A colour can follow the kind: ${Object.keys(COLORS)
+  .map((c) => `{${c}}`)
+  .join(' ')} or a hex such as {#2f6f4e}.
+- Do not write positions: the app arranges the blocks.
+Reply with the Markdown only.`;
+
+// One block with everything inside it, as a board of its own. Links that leave it are listed in `outside`.
+export function part(board: Content, id: string | null): Part {
+  const top = id && find(board, id);
+  if (!top) return board;
+  const inner = new Set(board.blocks.filter((b) => within(board, b.id, id)).map((b) => b.id)),
+    ends = (l: Link) => Number(inner.has(l.from)) + Number(inner.has(l.to));
+  return {
+    ...board,
+    name: one(top.title) || 'Untitled',
+    partOf: one(board.name),
+    inbox: [],
+    links: board.links.filter((l) => ends(l) === 2),
+    blocks: board.blocks.filter((b) => inner.has(b.id)).map((b) => (b.id === id ? { ...b, parent: null } : b)),
+    outside: board.links
+      .filter((l) => ends(l) === 1)
+      .map((l) => {
+        const o = must(board, inner.has(l.from) ? l.to : l.from);
+        return { ...l, other: o.id, title: one(o.title) || 'Untitled' };
+      }),
+  };
+}
+const kidMap = (board: Content) => {
+  const m = new Map<string | null, Block[]>();
+  for (const b of board.blocks) {
+    const p = b.parent || null;
+    const g = m.get(p);
+    if (g) g.push(b);
+    else m.set(p, [b]);
+  }
+  return (id: string | null) => m.get(id || null) || [];
+};
+
+/** What to leave out of an export. */
+export interface Want {
+  layout?: boolean;
+  hidden?: boolean;
+}
+// Content only by default. `layout` adds colours, positions, sizes and folding, which makes it lossless.
+export function toMarkdown(board: Part, { layout = false, hidden = true }: Want = {}) {
+  const has = (f: (b: Block) => unknown) => board.blocks.some(f),
+    dirs = new Set(board.links.map((l) => l.dir)),
+    help = ['- [id] title (kind)' + (layout ? ' {colour} @x,y =WxH' : '')];
+  if (has((b) => b.parent)) help.push('an indented block is inside the one above it');
+  if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
+  if (has((b) => b.note)) help.push('> is a note');
+  if (hidden && has((b) => b.detail)) help.push('>> is a hidden note, shown only when the card is opened');
+  if (has((b) => b.graph)) help.push('[subgraph] marks a block whose contents have their own canvas');
+  if (dirs.size)
+    help.push(
+      'links: ' +
+        ARROWS.filter((d) => dirs.has(d))
+          .map((d) => `${d} ${DIRS[d]}`)
+          .join(', '),
+    );
+  if (board.inbox?.length) help.push('Inbox lists ideas not placed yet');
+  if (layout) help.push('x grows right and y down, in pixels from the parent');
+  const out = [`# ${one(board.name)}`];
+  if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
+  if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
+  if (board.partOf) out.push(`Part of: ${board.partOf}`);
+  out.push('', `<!-- ${help.join('; ')}. -->`, '', '## Blocks');
+  const kids = kidMap(board),
+    walk = (parent: string | null, ind: string) => {
+      for (const b of kids(parent)) {
+        const title = one(b.title) || 'Untitled',
+          risky = title.match(TAIL)?.[1] !== title;
+        out.push(
+          `${ind}- [${b.id}] ${title}${b.kind || risky ? ` (${one(b.kind)})` : ''}` +
+            (layout
+              ? `${b.color && b.color !== 'plain' ? ` {${b.color}}` : ''} @${b.x},${b.y}${b.w || b.h ? ` =${b.w || 0}x${b.h || 0}` : ''}${b.open === false ? ' [closed]' : ''}${b.full ? ' [full]' : ''}`
+              : '') +
+            (b.graph ? ' [subgraph]' : ''),
+        );
+        // A backslash keeps a field name that looks like other markup a field.
+        for (const f of b.fields || [])
+          out.push(`${ind}  ${/^([-*] |>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${f.value}`.trimEnd());
+        if (b.note) for (const l of b.note.split('\n')) out.push(`${ind}  >${l && ' ' + l}`);
+        if (hidden && b.detail) for (const l of b.detail.split('\n')) out.push(`${ind}  >>${l && ' ' + l}`);
+        walk(b.id, ind + '  ');
+      }
+    };
+  walk(null, '');
+  if (board.links.length)
+    out.push(
+      '',
+      '## Links',
+      ...board.links.map((l) => `- ${l.from} ${l.dir} ${l.to}${l.label ? ': ' + one(l.label) : ''}`),
+    );
+  if (board.outside?.length)
+    out.push(
+      '',
+      '## Outside this part (for context only)',
+      ...board.outside.map(
+        (l) => `- ${l.from} ${l.dir} ${l.to}${l.label ? ': ' + one(l.label) : ''} (${l.other} is "${l.title}")`,
+      ),
+    );
+  if (board.inbox?.length) out.push('', '## Inbox', ...board.inbox.map((t) => '- ' + one(t)));
+  return out.join('\n') + '\n';
+}
+
+/* Mermaid */
+const code = (s: string) => one(s).replace(/[#&"<>`;{}|\\]/g, (c) => `#${c.charCodeAt(0)};`); // Mermaid's own escapes
+function safeIds(board: Content) {
+  // Mermaid reads dashes in ids as arrows
+  const used = new Set<string>(),
+    map = new Map<string, string>();
+  for (const b of board.blocks) {
+    const base = 'n_' + b.id.replace(/\W|-/g, '_');
+    let id = base,
+      n = 1;
+    while (used.has(id)) id = base + '_' + ++n;
+    used.add(id);
+    map.set(b.id, id);
+  }
+  return map;
+}
+const labelOf = (b: Block) => code((one(b.title) || 'Untitled') + (b.kind ? ` (${one(b.kind)})` : ''));
+export function toMermaid(board: Content) {
+  if (board.structure === 'states') return toStates(board);
+  const ids = safeIds(board),
+    kids = kidMap(board),
+    out = ['flowchart TD'];
+  const walk = (p: string | null, ind: string) => {
+    for (const b of kids(p)) {
+      if (kids(b.id).length) {
+        out.push(`${ind}subgraph ${ids.get(b.id)}["${labelOf(b)}"]`);
+        walk(b.id, ind + '  ');
+        out.push(ind + 'end');
+      } else out.push(`${ind}${ids.get(b.id)}["${labelOf(b)}"]`);
+    }
+  };
+  walk(null, '  ');
+  for (const l of board.links) {
+    const inside = within(board, l.from, l.to) || within(board, l.to, l.from); // Mermaid cannot link a box to its own contents
+    out.push(
+      `  ${inside ? '%% ' : ''}${ids.get(l.from)} ${{ '->': '-->', '<->': '<-->', '--': '---' }[l.dir]}${l.label ? `|"${code(l.label)}"|` : ''} ${ids.get(l.to)}`,
+    );
+  }
+  return out.join('\n') + '\n';
+}
+function toStates(board: Content) {
+  const ids = safeIds(board),
+    kids = kidMap(board),
+    out = ['stateDiagram-v2'],
+    parent = new Map(board.blocks.map((b) => [b.id, b.parent || null]));
+  const arrow = (l: Link) => {
+    const t = l.label ? ' : ' + code(l.label).replace(/:/g, '#58;') : '',
+      a = ids.get(l.from),
+      b = ids.get(l.to);
+    return l.dir === '<->' ? [`${a} --> ${b}${t}`, `${b} --> ${a}${t}`] : [`${a} --> ${b}${t}`];
+  };
+  const walk = (p: string | null, ind: string) => {
+    for (const b of kids(p)) {
+      const id = ids.get(b.id);
+      out.push(`${ind}state "${labelOf(b)}" as ${id}`);
+      if (kids(b.id).length) {
+        out.push(`${ind}state ${id} {`);
+        walk(b.id, ind + '  ');
+        out.push(ind + '}');
+      }
+      if (/^(start|initial)( state)?$/i.test(b.kind)) out.push(`${ind}[*] --> ${id}`);
+      if (/^(end|final)( state)?$/i.test(b.kind)) out.push(`${ind}${id} --> [*]`);
+    }
+    for (const l of board.links)
+      if (parent.get(l.from) === p && parent.get(l.to) === p) out.push(...arrow(l).map((t) => ind + t));
+  };
+  walk(null, '  ');
+  const cross = board.links.filter((l) => parent.get(l.from) !== parent.get(l.to));
+  if (cross.length)
+    out.push(
+      '  %% Mermaid cannot draw these transitions between levels:',
+      ...cross.flatMap(arrow).map((t) => '  %% ' + t),
+    );
+  return out.join('\n') + '\n';
+}
+
+/* JSON: content first, for other programs; everything about looks sits apart in `layout`. */
+export function toJSON(board: Part, { layout = true, hidden = true }: Want = {}) {
+  const link = (l: Link) => ({ from: l.from, to: l.to, type: l.label, direction: DIRS[l.dir] });
+  const doc: Loose = {
+    format: 'mindmapper',
+    version: 2,
+    about:
+      'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
+      (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : ''),
+    name: board.name,
+    ...(board.partOf ? { partOf: board.partOf } : {}),
+    structure: board.structure || 'free',
+    blocks: board.blocks.map((b) => {
+      const fs = b.fields || [],
+        o: Loose = {
+          id: b.id,
+          title: b.title,
+          kind: b.kind,
+          parent: b.parent || null,
+          fields: Object.fromEntries(fs.map((f) => [f.name, f.value])),
+        };
+      if (fs.some((f) => /^\d+$/.test(f.name))) o.fieldOrder = fs.map((f) => f.name); // JavaScript moves number-like keys to the front
+      o.note = b.note;
+      if (hidden && b.detail) o.hiddenNote = b.detail;
+      if (b.graph) o.subgraph = true;
+      return o;
+    }),
+    links: board.links.map(link),
+    inbox: board.inbox || [],
+  };
+  if (board.outside?.length) doc.outsideLinks = board.outside.map((l) => ({ ...link(l), otherTitle: l.title }));
+  if (layout)
+    doc.layout = {
+      detail: board.detail || 'summary',
+      blocks: Object.fromEntries(
+        board.blocks.map((b) => [
+          b.id,
+          {
+            x: b.x,
+            y: b.y,
+            ...(b.w ? { width: b.w } : {}),
+            ...(b.h ? { height: b.h } : {}),
+            color: b.color || 'plain',
+            ...(b.open === false ? { folded: true } : {}),
+            ...(b.full ? { full: true } : {}),
+          },
+        ]),
+      ),
+    };
+  return JSON.stringify(doc, null, 2);
+}
+// Accepts the format above, version 1 exports and the flat shape kept in local storage.
+function fromJSON(raw: Loose): Parsed {
+  const own = (o: Loose | undefined, k: string) =>
+      o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined,
+    given = new Map<string, Given>(),
+    looks = own(raw?.layout, 'blocks');
+  const blocks = (Array.isArray(raw?.blocks) ? (raw.blocks as Loose[]) : [])
+    .filter((r) => r && typeof r === 'object')
+    .map((r) => {
+      const l = own(looks, String(r.id)) || {},
+        b: Loose = { ...r },
+        f = r.fields;
+      if (f && typeof f === 'object' && !Array.isArray(f)) {
+        const order = [
+          ...new Set([...(Array.isArray(r.fieldOrder) ? r.fieldOrder.map(String) : []), ...Object.keys(f)]),
+        ];
+        b.fields = order
+          .filter((k) => Object.hasOwn(f, k))
+          .map((k) => ({ name: k, value: f[k] !== null && typeof f[k] === 'object' ? JSON.stringify(f[k]) : f[k] }));
+      }
+      b.detail = r.detail ?? r.hiddenNote;
+      b.graph = r.graph === true || r.subgraph === true;
+      for (const [to, from] of [
+        ['x', 'x'],
+        ['y', 'y'],
+        ['w', 'width'],
+        ['h', 'height'],
+        ['color', 'color'],
+        ['full', 'full'],
+      ])
+        b[to] ??= l[from];
+      if (l.folded === true) b.open = false;
+      given.set(String(r.id), {
+        id: true,
+        color: b.color != null,
+        pos: b.x != null && b.y != null,
+        size: b.w != null || b.h != null,
+      });
+      return b;
+    });
+  const links = (Array.isArray(raw?.links) ? (raw.links as Loose[]) : []).filter(Boolean).map((l) => ({
+    ...l,
+    from: String(l.from),
+    to: String(l.to),
+    label: l.label ?? l.type,
+    dir: l.dir ?? ARROWS.find((k) => DIRS[k] === l.direction),
+  }));
+  return {
+    ...clean({ ...raw, blocks, links, detail: raw?.detail ?? own(raw?.layout, 'detail') }),
+    given,
+    hasStructure: raw?.structure != null,
+    isPart: raw?.partOf != null,
+  };
+}
+
+/* Tables for spreadsheets */
+const cell = (v: unknown) => {
+  // text a spreadsheet would run as a formula gets a leading apostrophe; plain numbers stay numbers
+  let s = String(v ?? '');
+  if (/^\s*[=+\-@]|^[\t\r]/.test(s) && !/^[-+]?\d+([.,]\d+)?%?$/.test(s)) s = "'" + s;
+  return /[",;\n\r\t]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+export function toBlocksCSV(board: Content, { hidden = true }: Want = {}) {
+  const by = new Map(board.blocks.map((b) => [b.id, b])),
+    names = new Map<string, string>(),
+    more = hidden && board.blocks.some((b) => b.detail);
+  for (const b of board.blocks)
+    for (const f of b.fields || []) if (!names.has(f.name.toLowerCase())) names.set(f.name.toLowerCase(), f.name);
+  const fixed = ['id', 'title', 'kind', 'parent', 'path', 'note', ...(more ? ['hidden note'] : [])];
+  const path = (b: Block) => {
+    const p: string[] = [];
+    for (let x = by.get(b.parent ?? ''); x; x = by.get(x.parent ?? '')) p.unshift(one(x.title) || 'Untitled');
+    return p.join(' / ');
+  };
+  return csv([
+    [...fixed, ...[...names].map(([k, n]) => (fixed.includes(k) ? `${n} (field)` : n))],
+    ...board.blocks.map((b) => {
+      const mine = new Map((b.fields || []).map((f) => [f.name.toLowerCase(), f.value]));
+      return [
+        b.id,
+        b.title,
+        b.kind,
+        b.parent,
+        path(b),
+        b.note,
+        ...(more ? [b.detail] : []),
+        ...[...names.keys()].map((k) => mine.get(k)),
+      ];
+    }),
+  ]);
+}
+export function toLinksCSV(board: Part) {
+  const by = new Map(board.blocks.map((b) => [b.id, b.title]));
+  for (const l of board.outside || []) by.set(l.other, l.title);
+  return csv([
+    ['from', 'from title', 'type', 'to', 'to title', 'direction'],
+    ...[...board.links, ...(board.outside || [])].map((l) => [
+      l.from,
+      by.get(l.from),
+      l.label,
+      l.to,
+      by.get(l.to),
+      DIRS[l.dir],
+    ]),
+  ]);
+}
+
+const num = (v: unknown) =>
+  Number.isFinite(Number(v)) && v !== null && v !== ''
+    ? Math.round(Math.max(-1e6, Math.min(1e6, Number(v))))
+    : undefined;
+// Everything loaded from text, files or storage goes through here.
+export const DETAILS: Detail[] = ['names', 'summary', 'full'],
+  STRUCTURES: Structure[] = ['free', 'tree', 'flow', 'states'];
+export const fieldName = (s: unknown) => one(s).replace(/:/g, '').trim();
+// Fields are ordered [{ name, value }] rows; names are unique within a block, ignoring case.
+export function cleanFields(list: unknown): Field[] {
+  const seen = new Set<string>(),
+    out: Field[] = [];
+  for (const f of Array.isArray(list) ? list : []) {
+    const name = fieldName(f?.name),
+      key = name.toLowerCase();
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, value: one(f.value) });
+  }
+  return out;
+}
+export function clean(raw: Loose): Content {
+  const ids = new Set<string>(),
+    blocks: Block[] = [],
+    links: Link[] = [];
+  for (const r of (Array.isArray(raw?.blocks) ? raw.blocks : []) as Loose[]) {
+    const id = String(r?.id ?? '');
+    if (!/^[\w-]+$/.test(id) || ids.has(id)) continue;
+    ids.add(id);
+    const b: Block = {
+      id,
+      title: one(r.title),
+      kind: one(r.kind).replace(/[()]/g, ''),
+      note: String(r.note ?? ''),
+      detail: String(r.detail ?? ''),
+      fields: cleanFields(r.fields),
+      color: isColor(String(r.color).toLowerCase()) ? String(r.color).toLowerCase() : 'plain',
+      parent: r.parent == null ? null : String(r.parent),
+      x: num(r.x)!, // still missing here when it was not given; store.prepare() then finds a place
+      y: num(r.y)!,
+      open: r.open !== false,
+    };
+    if (r.graph === true) b.graph = true;
+    if (r.full === true) b.full = true; // shown in full whatever the board's detail level
+    const w = num(r.w) ?? 0,
+      h = num(r.h) ?? 0;
+    if (w > 0) b.w = w;
+    if (h > 0) b.h = h;
+    blocks.push(b);
+  }
+  const by = new Map(blocks.map((b) => [b.id, b]));
+  for (const b of blocks) {
+    // drop missing parents and loops
+    if (!by.has(b.parent ?? '')) b.parent = null;
+    const seen = new Set([b.id]);
+    for (let p = by.get(b.parent ?? ''); p; p = by.get(p.parent ?? '')) {
+      if (seen.has(p.id)) {
+        b.parent = null;
+        break;
+      }
+      seen.add(p.id);
+    }
+  }
+  let n = 0;
+  for (const l of Array.isArray(raw?.links) ? raw.links : [])
+    if (l && by.has(l.from) && by.has(l.to) && l.from !== l.to)
+      links.push({
+        id: 'l' + ++n,
+        from: l.from,
+        to: l.to,
+        dir: ARROWS.includes(l.dir) ? l.dir : '->',
+        label: one(l.label),
+      });
+  return {
+    structure: STRUCTURES.includes(raw?.structure) ? raw.structure : 'free',
+    detail: DETAILS.includes(raw?.detail) ? raw.detail : 'summary',
+    name: one(raw?.name) || 'Untitled board',
+    blocks,
+    links,
+    inbox: ((Array.isArray(raw?.inbox) ? raw.inbox : []) as unknown[])
+      .filter((t) => typeof t === 'string')
+      .map(one)
+      .filter(Boolean),
+  };
+}
+
+export function parse(text: string, taken: string[] = []): Parsed {
+  text = text.trim();
+  const fence = text.match(/^```\w*[ \t]*\r?\n([\s\S]*?)\r?\n```[ \t]*$/m); // an AI often wraps its answer, with words around it
+  if (fence) text = fence[1].trim();
+  if (text.startsWith('{')) return fromJSON(JSON.parse(text));
+  const used = new Set(taken),
+    blocks: Loose[] = [],
+    pending: RegExpMatchArray[] = [],
+    rename = new Map<string, string>();
+  let n = 0,
+    name = '',
+    inLinks = false,
+    inInbox = false,
+    last: Loose | null = null,
+    skip = false,
+    structure: string | undefined,
+    detail: string | undefined,
+    isPart = false;
+  const inbox: string[] = [],
+    stack: { ind: number; id: string }[] = [],
+    given = new Map<string, Given>();
+  const fresh = () => {
+    do n++;
+    while (used.has('b' + n));
+    return 'b' + n;
+  };
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/^\s+/, (w) => w.replace(/\t/g, '  '))),
+    bullets = lines.some((l) => /^\s*[-*] /.test(l));
+  // Reserve written ids first, so generated ones never take them.
+  for (const l of lines) {
+    const m = l.match(/^\s*[-*] \[([\w-]+)\] /);
+    if (m && !taken.includes(m[1])) used.add(m[1]);
+  }
+  const claimed = new Set(taken);
+  const add = (title: string, extra: Loose = {}) => {
+    const b: Loose = { id: fresh(), title, parent: null, ...extra };
+    used.add(b.id);
+    claimed.add(b.id);
+    blocks.push(b);
+    return b;
+  };
+  for (const line of lines) {
+    if (!line.trim() || /^\s*(<!--|```)/.test(line)) continue;
+    const h = line.match(/^(#+)\s+(.*)/);
+    if (h) {
+      if (h[1] === '#' && !name) {
+        name = h[2];
+        continue;
+      }
+      skip = /^outside\b/i.test(h[2]);
+      inLinks = /^links|^relations|^connections/i.test(h[2]);
+      inInbox = /^inbox\b/i.test(h[2]);
+      continue;
+    }
+    if (skip) continue;
+    if (inInbox) {
+      inbox.push(line.replace(/^\s*[-*] /, ''));
+      continue;
+    }
+    if (!last && (bullets || name)) {
+      // lines under the title
+      const top = line.match(/^(structure|detail|part of):\s*(.*)$/i),
+        v = top?.[2].trim().toLowerCase();
+      if (top) {
+        if (/^s/i.test(top[1])) structure = v;
+        else if (/^d/i.test(top[1])) detail = v;
+        else isPart = true;
+        continue;
+      }
+    }
+    const deep = line.match(/^\s*>> ?(.*)$/);
+    if (deep) {
+      if (last) last.detail = last.detail == null ? deep[1] : last.detail + '\n' + deep[1];
+      continue;
+    }
+    const note = line.match(/^\s*> ?(.*)$/);
+    if (note) {
+      if (last) last.note = last.note == null ? note[1] : last.note + '\n' + note[1];
+      continue;
+    }
+    const m = line.match(/^(\s*)(?:([-*])\s+)?(.*)$/)!;
+    if (bullets && !m[2]) {
+      const f = last && !inLinks && line.match(/^\s+\\?([^:]+):(?:\s+(.*))?$/);
+      if (f) (last!.fields ||= []).push({ name: f[1], value: f[2] || '' });
+      continue;
+    }
+    const tag = !inLinks && m[3].match(/^\[([\w-]+)\]\s+(.*)$/),
+      link = !tag && m[3].match(/^(.+?)\s+(<->|->|<-|--)\s+(.+?)(?:\s*:\s*(.*))?$/);
+    if (link) {
+      pending.push(link);
+      continue;
+    }
+    if (inLinks) continue;
+    const t = (tag ? tag[2] : m[3]).trimEnd().match(TAIL)!,
+      ind = m[1].length;
+    while (stack.length && stack.at(-1)!.ind >= ind) stack.pop();
+    last = add(t[1], {
+      kind: t[2],
+      color: t[3],
+      x: t[4],
+      y: t[5],
+      w: t[6],
+      h: t[7],
+      open: !t[8],
+      full: !!t[9],
+      graph: !!t[10],
+      parent: stack.at(-1)?.id ?? null,
+    });
+    if (tag) {
+      if (!claimed.has(tag[1])) {
+        last.id = tag[1];
+        claimed.add(tag[1]);
+      }
+      rename.set(tag[1], last.id);
+    }
+    given.set(last.id, { id: !!tag, color: !!t[3], pos: !!t[4], size: !!t[6] });
+    stack.push({ ind, id: last.id });
+  }
+  const links = pending.map(([, a, dir, b, label]) => {
+    const get = (s: string): string => {
+      s = s.replace(/^\[(.*)\]$|^"(.*)"$/, '$1$2').trim();
+      return rename.get(s) || (blocks.find((x) => x.title.toLowerCase() === s.toLowerCase()) || add(s)).id;
+    };
+    const A = get(a),
+      B = get(b);
+    return dir === '<-' ? { from: B, to: A, dir: '->', label } : { from: A, to: B, dir, label };
+  });
+  // `given` tells an import what was really written, so silence never overwrites what a board already has.
+  return { ...clean({ name, blocks, links, inbox, structure, detail }), given, hasStructure: !!structure, isPart };
+}
+
+export function toPNG(board: Content, root: string | null = null): Promise<Blob | null> {
+  const map = layout(board, root),
+    box = bounds(map);
+  if (!box) return Promise.resolve(null);
+  const W = box.w + 64,
+    H = box.h + 64,
+    z = Math.min(2, 6000 / Math.max(W, H)),
+    c = document.createElement('canvas'),
+    g = c.getContext('2d')!;
+  c.width = W * z;
+  c.height = H * z;
+  g.scale(z, z);
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, W, H);
+  g.translate(32 - box.x, 32 - box.y);
+  g.textBaseline = 'middle';
+  const text = (r: Rect, ls: string[], y: number, lh: number, font: string) => {
+    g.font = font;
+    ls.forEach((l, i) => g.fillText(l, r.x + 14, r.y + y + lh * (i + 0.5)));
+  };
+  const draw = (r: Rect) => {
+    const col = hexOf(r.b.color);
+    g.beginPath();
+    g.roundRect(r.x, r.y, r.w, r.h, 12);
+    if (r.box) {
+      g.fillStyle = '#fff';
+      g.fill();
+      g.globalAlpha = 0.24;
+      g.fillStyle = col;
+      g.fill();
+      g.globalAlpha = 1;
+      g.strokeStyle = col;
+      g.lineWidth = 2;
+      g.stroke();
+    } else {
+      g.fillStyle = col;
+      g.fill();
+    }
+    g.fillStyle = r.box ? '#211d2e' : inkOn(r.b.color);
+    text(r, r.title, 12, 20, FONT.t);
+    text(r, r.kind, r.kindY, 18, FONT.k);
+    text(r, r.rows, r.rowsY, 19, FONT.f);
+    text(r, r.note, r.noteY, 19, FONT.n);
+    {
+      let x = r.x + 14;
+      const y = r.y + r.marksY + 3;
+      if (r.marks.includes('more'))
+        for (let i = 0; i < 3; i++, x += 6) {
+          g.beginPath();
+          g.arc(x + 2, y, 2, 0, 7);
+          g.fill();
+        }
+      if (r.marks.includes('hidden')) {
+        if (r.marks.length > 1) x += 4;
+        g.beginPath();
+        g.arc(x + 3, y, 2.5, 0, 7);
+        g.strokeStyle = g.fillStyle;
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
+    }
+    const mini = r.mini;
+    for (const m of mini?.rects || []) {
+      g.beginPath();
+      g.roundRect(r.x + 14 + m.x, r.y + mini!.y + m.y, m.w, m.h, 3);
+      g.fillStyle = hexOf(m.color);
+      g.fill();
+      g.strokeStyle = '#211d2e';
+      g.lineWidth = 1;
+      g.stroke();
+    }
+  };
+  const rs = [...map.values()].filter((r) => r.visible).sort((a, b) => a.depth - b.depth),
+    es = edges(board, map);
+  rs.filter((r) => r.box).forEach(draw);
+  g.strokeStyle = '#211d2e';
+  g.lineWidth = 2.5;
+  for (const e of es) g.stroke(new Path2D(e.d));
+  rs.filter((r) => !r.box).forEach(draw);
+  g.font = FONT.k;
+  g.textAlign = 'center';
+  for (const e of es)
+    if (e.link.label) {
+      const w = g.measureText(e.link.label).width + 18;
+      g.beginPath();
+      g.roundRect(e.x - w / 2, e.y - 11, w, 22, 11);
+      g.fillStyle = '#fff';
+      g.fill();
+      g.lineWidth = 1.5;
+      g.stroke();
+      g.fillStyle = '#211d2e';
+      g.fillText(e.link.label, e.x, e.y);
+    }
+  return new Promise((r) => c.toBlob(r, 'image/png'));
+}

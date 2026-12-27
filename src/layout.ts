@@ -1,0 +1,585 @@
+// Pure geometry: turns a board into absolute rectangles and link lines.
+import type { Block, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
+import { place } from './arrange';
+export const PAD = 14,
+  GAP = 14,
+  WIDTH = 168;
+export const COLORS: Record<string, string> = {
+  plain: '#e9e6f0',
+  yellow: '#ffd84d',
+  coral: '#ff9f8a',
+  blue: '#8fc7ff',
+  green: '#8edcae',
+  lilac: '#ceb9ff',
+};
+// A block colour is one of the names above or a custom "#rrggbb".
+export const isColor = (c: string) => Object.hasOwn(COLORS, c) || /^#[0-9a-f]{6}$/.test(c);
+// The colour a new block starts with: any default except plain, and never the same as the block added just before it.
+export const randomColor = (blocks: Block[]) => {
+  const last = blocks.at(-1)?.color,
+    some = Object.keys(COLORS).filter((c) => c !== 'plain' && c !== last);
+  return some[Math.floor(Math.random() * some.length)];
+};
+export const hexOf = (c: string) => COLORS[c] || (isColor(c) ? c : COLORS.plain);
+export function inkOn(c: string) {
+  // dark or white text, whichever contrasts more
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hexOf(c).slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (l + 0.05) / 0.0637 >= 1.05 / (l + 0.05) ? '#211d2e' : '#ffffff';
+}
+export const FONT = {
+  t: '700 16px Figtree, system-ui, sans-serif',
+  k: '500 13px Figtree, system-ui, sans-serif',
+  n: '400 14px Figtree, system-ui, sans-serif',
+  f: '500 14px Figtree, system-ui, sans-serif',
+};
+const ctx = document.createElement('canvas').getContext('2d')!;
+
+const wrapped = new Map<string, string[]>(),
+  shortened = new Map<string, string>(); // measuring text is slow on phones, so remember each result
+export const forgetText = () => {
+  wrapped.clear();
+  shortened.clear();
+}; // call when the font arrives
+export function wrap(text: string, font: string, max: number) {
+  const key = font + max + '|' + text;
+  let r = wrapped.get(key);
+  if (!r) {
+    if (wrapped.size > 5000) wrapped.clear();
+    wrapped.set(key, (r = measure(text, font, max)));
+  }
+  return r;
+}
+// One line, shortened with an ellipsis when it does not fit.
+export function cut(text: string, font: string, max: number) {
+  const key = font + max + '|' + text;
+  let r = shortened.get(key);
+  if (r != null) return r;
+  if (shortened.size > 5000) shortened.clear();
+  ctx.font = font;
+  r = text;
+  if (ctx.measureText(text).width > max) {
+    let lo = 0,
+      hi = Math.min(text.length, 400);
+    while (lo < hi) {
+      const n = (lo + hi + 1) >> 1;
+      if (ctx.measureText(text.slice(0, n).trimEnd() + '…').width <= max) lo = n;
+      else hi = n - 1;
+    }
+    r = text.slice(0, lo).trimEnd() + '…';
+  }
+  shortened.set(key, r);
+  return r;
+}
+const LINES = 200; // the map shows this much of one text; the card always has all of it
+function measure(text: string, font: string, max: number) {
+  ctx.font = font;
+  const fits = (s: string) => s.length <= 1000 && ctx.measureText(s).width <= max,
+    out: string[] = []; // no line is that long, so do not measure it
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (let word of para.split(' ')) {
+      if (out.length >= LINES) {
+        out[LINES - 1] = '…';
+        return out.slice(0, LINES);
+      }
+      const next = line ? line + ' ' + word : word;
+      if (fits(next)) {
+        line = next;
+        continue;
+      }
+      if (line) out.push(line);
+      while (out.length <= LINES && !fits(word) && word.length > 1) {
+        let n = 1,
+          over = 2; // grow, then halve: a long link or pasted data must never be measured letter by letter
+        while (over < word.length && fits(word.slice(0, over))) {
+          n = over;
+          over *= 2;
+        }
+        for (over = Math.min(over, word.length); over - n > 1;) {
+          const mid = (n + over) >> 1;
+          if (fits(word.slice(0, mid))) n = mid;
+          else over = mid;
+        }
+        out.push(word.slice(0, n));
+        word = word.slice(n);
+      }
+      line = word;
+    }
+    out.push(line);
+  }
+  return out;
+}
+export const kidsOf = (board: Pick<Content, 'blocks'>, id: string | null) =>
+  board.blocks.filter((b) => (b.parent || null) === (id || null));
+export const find = (board: Pick<Content, 'blocks'>, id: string | null | undefined): Block | undefined =>
+  board.blocks.find((b) => b.id === id);
+/** For ids that are known to be on the board. */
+export function must(board: Pick<Content, 'blocks'>, id: string): Block {
+  const b = find(board, id);
+  if (!b) throw new Error(`No block ${id}`);
+  return b;
+}
+export function within(board: Pick<Content, 'blocks'>, id: string, ancestor: string) {
+  // is id the ancestor itself or inside it?
+  for (let b = find(board, id); b; b = find(board, b.parent)) if (b.id === ancestor) return true;
+  return false;
+}
+
+// The nearest subgraph a block lives in, or null for the board itself.
+export function rootOf(board: Pick<Content, 'blocks'>, id: string) {
+  for (let b = find(board, find(board, id)?.parent); b; b = find(board, b.parent)) if (b.graph) return b.id;
+  return null;
+}
+
+// `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
+export function layout(board: Drawable, root: string | null = null): RectMap {
+  const kids = new Map<string | null, Block[]>(),
+    map: RectMap = new Map();
+  for (const b of board.blocks) {
+    const p = b.parent || null;
+    const g = kids.get(p);
+    if (g) g.push(b);
+    else kids.set(p, [b]);
+  }
+  const size = (b: Block): Rect => {
+    const ks = kids.get(b.id) || [],
+      open = !!b.graph || !ks.length || b.open !== false,
+      box = open && !b.graph && ks.length > 0;
+    let w = Math.max(96, b.w || WIDTH),
+      low = 0;
+    const inner = ks.map(size);
+    if (box)
+      for (const k of inner) {
+        w = Math.max(w, k.b.x + k.w + 2 * PAD);
+        low = Math.max(low, k.b.y + k.h);
+      }
+    // What the board's own level shows decides whether there is more to open; `full` then shows it all.
+    const max = w - 2 * PAD,
+      usual = board.detail || 'summary',
+      level = b.full ? 'full' : usual,
+      fields = b.fields || [],
+      set = fields.filter((f) => f.value);
+    const long = set.length
+        ? set.length > 1
+          ? set.map((f) => f.value).join(' · ')
+          : `${set[0].name}: ${set[0].value}`
+        : (b.note || '').split('\n').find((l) => l.trim()) || '',
+      line = usual === 'summary' && long ? cut(long, set.length ? FONT.f : FONT.n, max) : '';
+    const more =
+      usual === 'names'
+        ? !!(b.kind || b.note || fields.length)
+        : usual === 'summary' &&
+          (line !== long ||
+            set.length > 1 ||
+            set.length < fields.length ||
+            (set.length ? !!b.note : (b.note || '').trim() !== long.trim()));
+    const corner = b.graph ? 'enter' : ks.length ? (open ? 'open' : 'shut') : more ? (b.full ? 'open' : 'shut') : '';
+    const title = wrap(b.title || 'Untitled', FONT.t, max - (corner ? 24 : 0));
+    const count = b.graph ? (ks.length ? ks.length + ' inside' : 'empty subgraph') : open ? '' : ks.length + ' inside';
+    const info = (level === 'names' ? [count] : [b.kind, count, b.detail ? 'hidden note' : ''])
+      .filter(Boolean)
+      .join(', ');
+    const kind = info ? wrap(info, FONT.k, max) : [];
+    const rows =
+      level === 'full'
+        ? fields.flatMap((f) => wrap(`${f.name}: ${f.value}`.trimEnd(), FONT.f, max))
+        : level === 'summary' && set.length
+          ? [line]
+          : [];
+    const note =
+      level === 'full'
+        ? b.note
+          ? wrap(b.note, FONT.n, max)
+          : []
+        : level === 'summary' && !set.length && line
+          ? [line]
+          : [];
+    const kindY = 12 + title.length * 20,
+      rowsY = kindY + kind.length * 18 + 5,
+      noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
+    const marks = level === 'names' ? [more ? 'more' : '', b.detail ? 'hidden' : ''].filter(Boolean) : [];
+    const end = note.length
+        ? noteY + note.length * 19
+        : rows.length
+          ? rowsY + rows.length * 19
+          : kindY + kind.length * 18,
+      head = end + (marks.length ? 16 : 12),
+      marksY = end + 4;
+    let mini: Rect['mini'] = null;
+    if (b.graph && inner.length) {
+      // a small picture of the graph inside
+      const x0 = Math.min(...inner.map((k) => k.b.x)),
+        y0 = Math.min(...inner.map((k) => k.b.y));
+      const bw = Math.max(...inner.map((k) => k.b.x + k.w)) - x0,
+        bh = Math.max(...inner.map((k) => k.b.y + k.h)) - y0,
+        s = Math.min((w - 2 * PAD) / bw, 80 / bh, 0.4);
+      mini = {
+        y: head,
+        h: bh * s,
+        rects: inner.map((k) => ({
+          x: (k.b.x - x0) * s,
+          y: (k.b.y - y0) * s,
+          w: k.w * s,
+          h: k.h * s,
+          color: k.b.color || 'plain',
+        })),
+      };
+    }
+    return {
+      b,
+      x: 0,
+      y: 0,
+      depth: 0,
+      visible: false,
+      mini,
+      w,
+      h: Math.max(48, head + (box ? low + PAD : 0) + (mini ? mini.h + PAD : 0), (open && b.h) || 0),
+      head,
+      box,
+      corner,
+      open,
+      title,
+      kind,
+      rows,
+      note,
+      marks,
+      kindY,
+      rowsY,
+      noteY,
+      marksY,
+      inner,
+    };
+  };
+  const place = (r: Rect, x: number, y: number, depth: number, visible: boolean) => {
+    Object.assign(r, { x, y, depth, visible });
+    map.set(r.b.id, r);
+    for (const k of r.inner) place(k, x + PAD + k.b.x, y + r.head + k.b.y, depth + 1, visible && r.open && !r.b.graph);
+  };
+  for (const b of kids.get(root) || []) {
+    const r = size(b);
+    place(r, b.x, b.y, 0, true);
+  }
+  return map;
+}
+
+const clip = (r: Box, tx: number, ty: number): Point => {
+  const cx = r.x + r.w / 2,
+    cy = r.y + r.h / 2,
+    dx = tx - cx,
+    dy = ty - cy;
+  const s = Math.min(r.w / 2 / (Math.abs(dx) || 1e-6), r.h / 2 / (Math.abs(dy) || 1e-6), 1);
+  return [cx + dx * s, cy + dy * s];
+};
+// Where a line shifted sideways from the middle of a block crosses its edge, so parallel links still touch both blocks.
+const leave = (r: Box, ox: number, oy: number, t: number): Point => {
+  const hw = r.w / 2,
+    hh = r.h / 2,
+    x = Math.max(6 - hw, Math.min(hw - 6, ox)),
+    y = Math.max(6 - hh, Math.min(hh - 6, oy)),
+    dx = Math.cos(t),
+    dy = Math.sin(t);
+  const s = Math.min(
+    Math.abs(dx) < 1e-6 ? Infinity : ((dx > 0 ? hw : -hw) - x) / dx,
+    Math.abs(dy) < 1e-6 ? Infinity : ((dy > 0 ? hh : -hh) - y) / dy,
+  );
+  return [r.x + hw + x + dx * s, r.y + hh + y + dy * s];
+};
+const head = (x: number, y: number, a: number) =>
+  `M${x - 12 * Math.cos(a - 0.5)} ${y - 12 * Math.sin(a - 0.5)}L${x} ${y}L${x - 12 * Math.cos(a + 0.5)} ${y - 12 * Math.sin(a + 0.5)}`;
+
+export function edges(board: Drawable, map: RectMap): Edge[] {
+  const shown = (id: string) => {
+    let r = map.get(id);
+    while (r && !r.visible) r = map.get(r.b.parent ?? '');
+    return r;
+  };
+  const count = new Map<string, number>(),
+    out: Edge[] = [],
+    labels: (Spot & { half: number })[] = [],
+    leaves = [...map.values()].filter((r) => r.visible && !r.box);
+  for (const link of board.links) {
+    const a = shown(link.from),
+      b = shown(link.to);
+    if (!a || !b || a === b) continue;
+    const key = [a.b.id, b.b.id].sort().join('|'),
+      n = count.get(key) || 0;
+    count.set(key, n + 1);
+    let p: Point, q: Point;
+    const mid = (r: Box): Point => [r.x + r.w / 2, r.y + r.h / 2];
+    if (within(board, b.b.id, a.b.id)) {
+      q = [b.x, b.y + b.h / 2];
+      p = [a.x, q[1]];
+    } else if (within(board, a.b.id, b.b.id)) {
+      p = [a.x, a.y + a.h / 2];
+      q = [b.x, p[1]];
+    } else {
+      p = clip(a, ...mid(b));
+      q = clip(b, ...mid(a));
+    }
+    const off = n ? Math.ceil(n / 2) * (n % 2 ? 26 : -26) : 0,
+      t = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    // The offset follows a fixed direction so A-B and B-A separate rather than overlap.
+    const flip = a.b.id > b.b.id ? -1 : 1,
+      ox = -Math.sin(t) * off * flip,
+      oy = Math.cos(t) * off * flip;
+    if (off && !within(board, b.b.id, a.b.id) && !within(board, a.b.id, b.b.id)) {
+      p = leave(a, ox, oy, t);
+      q = leave(b, ox, oy, t + Math.PI);
+    } else {
+      p = [p[0] + ox, p[1] + oy];
+      q = [q[0] + ox, q[1] + oy];
+    }
+    let d = `M${p}L${q}`;
+    if (link.dir !== '--') d += head(...q, t);
+    if (link.dir === '<->') d += head(...p, t + Math.PI);
+    // Slide the label along its line to a place where it covers no block.
+    ctx.font = FONT.k;
+    const half = ctx.measureText(link.label || '').width / 2 + 11;
+    const spot = (f: number) => ({ x: p[0] + (q[0] - p[0]) * f, y: p[1] + (q[1] - p[1]) * f });
+    const open = (c: Spot) =>
+      !leaves.some((r) => c.x + half > r.x && c.x - half < r.x + r.w && c.y + 12 > r.y && c.y - 12 < r.y + r.h) &&
+      !labels.some((o) => Math.abs(o.x - c.x) < o.half + half && Math.abs(o.y - c.y) < 24);
+    const at = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find(open) || spot(0.5);
+    if (link.label) labels.push({ ...at, half });
+    out.push({ link, d, ...at, a: a.b.id, b: b.b.id });
+  }
+  return out;
+}
+
+export function bounds(map: RectMap): Box | null {
+  const rs = [...map.values()].filter((r) => r.visible);
+  if (!rs.length) return null;
+  const x = Math.min(...rs.map((r) => r.x)),
+    y = Math.min(...rs.map((r) => r.y));
+  return { x, y, w: Math.max(...rs.map((r) => r.x + r.w)) - x, h: Math.max(...rs.map((r) => r.y + r.h)) - y };
+}
+const hits = (a: Box, b: Box, g = GAP) =>
+  a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
+
+// Slide away whatever `b` covers among its siblings, and whatever those cover in turn. `b` stays put.
+function clear(b: Block, sibs: Block[], map: RectMap) {
+  const rect = (s: Block) => {
+    const r = map.get(s.id)!;
+    return { s, x: s.x, y: s.y, w: r.w, h: r.h };
+  };
+  const done = [rect(b)],
+    todo = sibs.filter((s) => s !== b).map(rect);
+  for (let i = 0; i < done.length; i++)
+    for (let j = 0; j < todo.length; j++) {
+      const a = done[i],
+        c = todo[j];
+      if (!hits(a, c, GAP - 1)) continue;
+      const moves = [
+        [a.x + a.w + GAP - c.x, 0],
+        [a.x - GAP - c.w - c.x, 0],
+        [0, a.y + a.h + GAP - c.y],
+        [0, a.y - GAP - c.h - c.y],
+      ];
+      const [mx, my] = moves.sort((p, q) => Math.abs(p[0] + p[1]) - Math.abs(q[0] + q[1]))[0];
+      c.x += mx;
+      c.y += my;
+      for (let hit, n = 0; n < 500 && (hit = done.find((o) => hits(o, c, GAP - 1))); n++) {
+        if (mx) c.x = mx > 0 ? hit.x + hit.w + GAP : hit.x - GAP - c.w;
+        else c.y = my > 0 ? hit.y + hit.h + GAP : hit.y - GAP - c.h;
+      }
+      todo.splice(j--, 1);
+      done.push(c);
+    }
+  for (const r of done) {
+    r.s.x = Math.round(r.x);
+    r.s.y = Math.round(r.y);
+  }
+}
+function pullIn(p: Block | undefined, sibs: Block[]) {
+  // children never sit left of or above their box; grow the box that way instead
+  if (!p || p.graph) return;
+  const dx = Math.min(0, ...sibs.map((s) => s.x)),
+    dy = Math.min(0, ...sibs.map((s) => s.y));
+  if (dx || dy) {
+    for (const s of sibs) {
+      s.x -= dx;
+      s.y -= dy;
+    }
+    p.x += dx;
+    p.y += dy;
+  }
+}
+// Keep siblings from overlapping: `id` stays put and the ones it covers slide away. Repeats up the tree.
+export function reflow(board: Drawable, id: string) {
+  for (let b = find(board, id); b; b = find(board, b.parent)) {
+    const sibs = kidsOf(board, b.parent);
+    clear(b, sibs, layout(board));
+    pullIn(find(board, b.parent), sibs);
+  }
+}
+// The same for a whole board whose cards changed size, innermost groups first.
+export function settle(board: Drawable) {
+  const by = new Map(board.blocks.map((b) => [b.id, b])),
+    groups = new Map<string | null, Block[]>(),
+    depth = (p: string | null) => {
+      let d = 0;
+      for (let b = by.get(p ?? ''); b; b = by.get(b.parent ?? '')) d++;
+      return d;
+    };
+  for (const b of board.blocks) {
+    const p = b.parent || null;
+    const g = groups.get(p);
+    if (g) g.push(b);
+    else groups.set(p, [b]);
+  }
+  const levels: [string | null, Block[]][][] = [];
+  for (const [p, sibs] of groups) (levels[depth(p)] ||= []).push([p, sibs]);
+  for (const level of levels.reverse()) {
+    const map = layout(board);
+    for (const [p, sibs] of level || []) {
+      for (const b of [...sibs].sort((a, c) => a.y - c.y || a.x - c.x)) clear(b, sibs, map);
+      pullIn(by.get(p ?? ''), sibs);
+    }
+  }
+}
+
+export function freeSpot(board: Drawable, parent: string | null, w: number, h: number, x: number, y: number): Spot {
+  const map = layout(board),
+    rs = kidsOf(board, parent).map((b) => ({ x: b.x, y: b.y, w: map.get(b.id)!.w, h: map.get(b.id)!.h }));
+  const boxed = parent && !must(board, parent).graph,
+    ok = (px: number, py: number) => !(boxed && (px < 0 || py < 0)) && !rs.some((r) => hits(r, { x: px, y: py, w, h }));
+  for (let d = 0; d < 4000; d += 28)
+    for (let i = 0; i < (d ? 16 : 1); i++) {
+      const a = Math.PI / 2 + (i * Math.PI) / 8,
+        px = Math.round(x + d * Math.cos(a)),
+        py = Math.round(y + d * Math.sin(a));
+      if (ok(px, py)) return { x: px, y: py };
+    }
+  return { x, y };
+}
+
+// Automatic arrangement, following board.structure (see arrange.js). A free board: linked siblings form rows that follow the arrows; unlinked ones form a grid.
+export function arrange(board: Drawable, parent: string | null = null, only: Set<string> | null = null) {
+  const all = kidsOf(board, parent),
+    ks = only ? all.filter((b) => only.has(b.id)) : all;
+  for (const k of ks) if (kidsOf(board, k.id).length) arrange(board, k.id);
+  if (!ks.length) return;
+  const map = layout(board),
+    at = new Map(ks.map((k, i) => [k.id, i])),
+    n = ks.length,
+    dim = (i: number): Size => map.get(ks[i].id)!;
+  const lift = (id: string) => {
+    for (let b = find(board, id); b; b = find(board, b.parent)) if (at.has(b.id)) return at.get(b.id)!;
+    return -1;
+  };
+  if (board.structure && board.structure !== 'free') {
+    ctx.font = FONT.k;
+    const links = board.links
+      .map((l) => ({
+        a: lift(l.from),
+        b: lift(l.to),
+        dir: l.dir,
+        lw: l.label ? ctx.measureText(l.label).width + 22 : 0,
+      }))
+      .filter((l) => l.a >= 0 && l.b >= 0 && l.a !== l.b);
+    place(board.structure, n, links, dim, (i) => (ks[i].kind || '').toLowerCase()).forEach((p, i) => {
+      ks[i].x = Math.round(p.x);
+      ks[i].y = Math.round(p.y);
+    });
+    return;
+  }
+  const es = board.links
+    .map((l): [number, number, boolean] => [lift(l.from), lift(l.to), l.dir === '->'])
+    .filter(([a, b]) => a >= 0 && b >= 0 && a !== b);
+  const rows: number[][] = [];
+  if (es.length) {
+    const next: number[][] = ks.map(() => []),
+      near: number[][] = ks.map(() => []),
+      state: number[] = [],
+      good: Point[] = [],
+      rank: number[] = Array(n).fill(0);
+    for (const [a, b, d] of es) {
+      near[a].push(b);
+      near[b].push(a);
+      if (d) next[a].push(b);
+    }
+    const walk = (a: number) => {
+      state[a] = 1;
+      for (const b of next[a]) {
+        if (state[b] === 1) continue;
+        good.push([a, b]);
+        if (!state[b]) walk(b);
+      }
+      state[a] = 2;
+    };
+    ks.forEach((_, i) => {
+      if (!state[i]) walk(i);
+    });
+    if (good.length) {
+      for (let i = 0, moved = true; i < n && moved; i++) {
+        moved = false;
+        for (const [a, b] of good)
+          if (rank[b] <= rank[a] && rank[a] < n) {
+            rank[b] = rank[a] + 1;
+            moved = true;
+          }
+        for (const [a, b, d] of es)
+          if (!d && rank[a] !== rank[b]) {
+            rank[a] = rank[b] = Math.max(rank[a], rank[b]);
+            moved = true;
+          }
+      }
+    } else {
+      const seen = new Set();
+      ks.forEach((_, s) => {
+        if (seen.has(s) || !near[s].length) return;
+        seen.add(s);
+        const q = [s];
+        for (const a of q)
+          for (const b of near[a])
+            if (!seen.has(b)) {
+              seen.add(b);
+              rank[b] = rank[a] + 1;
+              q.push(b);
+            }
+      });
+    }
+    const loose = ks.map((_, i) => i).filter((i) => !near[i].length),
+      top = Math.max(...rank) + 1;
+    loose.forEach((i) => (rank[i] = top));
+    const pos: number[] = [];
+    for (const r of [...new Set(rank)].sort((a, b) => a - b)) {
+      const row = rank.map((v, i) => (v === r ? i : -1)).filter((i) => i >= 0);
+      const key = (i: number) => {
+        const p = near[i].filter((j) => pos[j] != null);
+        return p.length ? p.reduce((s, j) => s + pos[j], 0) / p.length : i / n;
+      };
+      const keys = new Map(row.map((i) => [i, key(i)]));
+      row.sort((a, b) => keys.get(a)! - keys.get(b)!);
+      for (const i of [...row])
+        for (const [a, b, d] of es) {
+          // keep plain-linked pairs side by side
+          const j = a === i ? b : b === i ? a : -1;
+          if (d || j < 0 || row.indexOf(j) <= row.indexOf(i) + 1) continue;
+          row.splice(row.indexOf(j), 1);
+          row.splice(row.indexOf(i) + 1, 0, j);
+        }
+      row.forEach((i, c) => (pos[i] = (c + 0.5) / row.length));
+      for (let c = 0; c < row.length; c += 6) rows.push(row.slice(c, c + 6));
+    }
+  } else {
+    const c = Math.ceil(Math.sqrt(n));
+    for (let i = 0; i < n; i += c) rows.push(ks.map((_, j) => j).slice(i, i + c));
+  }
+  const g = es.length ? 64 : GAP,
+    widths = rows.map((r) => r.reduce((s, i) => s + dim(i).w + g, -g)),
+    W = Math.max(...widths);
+  let y = 0;
+  rows.forEach((row, ri) => {
+    let x = es.length ? (W - widths[ri]) / 2 : 0;
+    for (const i of row) {
+      ks[i].x = Math.round(x);
+      ks[i].y = Math.round(y);
+      x += dim(i).w + g;
+    }
+    y += Math.max(...row.map((i) => dim(i).h)) + g;
+  });
+}
