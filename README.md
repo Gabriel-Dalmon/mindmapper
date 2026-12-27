@@ -15,7 +15,7 @@ Browsers keep storage per address, so boards made elsewhere, such as in the earl
 
 ## Development
 
-Needs Node 22 or newer. Strict TypeScript, built with Vite, with no runtime dependencies.
+Needs Node 22 or newer. React 19 with strict TypeScript, built with Vite. Zustand holds what is on screen, and themes are plain CSS variables.
 
 ```bash
 npm ci
@@ -27,22 +27,31 @@ npm run dev
 | --------------- | --------------------------------------------------------------- |
 | `npm run dev`   | Serves the app and reloads on change                            |
 | `npm run build` | Checks types and builds into `dist`                             |
-| `npm test`      | Unit tests: formats, layout, review of imports, storage         |
+| `npm test`      | Unit tests: formats, layout, imports, storage, themes           |
 | `npm run e2e`   | Browser tests by touch, on the contents of `dist` (build first) |
 | `npm run check` | Everything the workflows check                                  |
 
 ### Where things are
 
-| File                                   | Holds                                                     |
-| -------------------------------------- | --------------------------------------------------------- |
-| `src/types.ts`                         | The board's data, and what feature modules get (`App`)    |
-| `src/store.ts`                         | Saving, undo, and every edit (`change`)                   |
-| `src/layout.ts`, `src/arrange.ts`      | Sizes and positions of cards; tree, flow and state charts |
-| `src/canvas.ts`                        | Drawing the map, and gestures                             |
-| `src/formats.ts`                       | Reading and writing every format; `clean` for any input   |
-| `src/merge.ts`, `src/exchange.ts`      | Comparing an import with a board; export and import       |
-| `src/app.ts`                           | Panels, toolbar, walk mode, and starting up               |
-| `src/views.ts`, `src/fields.ts`, other | One feature each, handed an `App`                         |
+| Folder       | Holds                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `src/core`   | The board: saving and undo (`store`), sizes and positions, formats, backups. No React. |
+| `src/state`  | What is on screen (`ui`), and everything a person can do (`actions`)                   |
+| `src/map`    | The map: blocks and links as components, the camera, touch and mouse                   |
+| `src/ui`     | Buttons, fields, lists and other parts everything else is built from                   |
+| `src/panels` | One component per panel                                                                |
+| `src/views`  | Outline and table                                                                      |
+| `src/walk`   | Walk mode                                                                              |
+| `src/themes` | The themes                                                                             |
+| `src/styles` | One stylesheet per part, each in its own cascade layer                                 |
+
+An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React.
+
+### Adding a theme
+
+Copy one of the objects in `src/themes/themes.ts`, change its values and add it to `THEMES`. It then shows up under **Boards → Look**. TypeScript tells you if a value is missing, and `npm test` if a text would be hard to read in light or dark mode.
+
+Styles use only the theme's variables (`var(--accent)`, `var(--radius-card)`), never a colour of their own. A new variable goes into `Theme` in `src/themes/theme.ts`, and then every theme has to give it a value.
 
 The storage keys start with `blockplan.`, the app's first name. Changing them, or the shape of a saved board, would lose people's boards.
 
