@@ -1,0 +1,283 @@
+#views {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.vtop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--bar);
+  color: #fff;
+}
+.vtabs {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.vtabs button {
+  padding: 0 12px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+.vtabs [aria-selected='true'] {
+  background: #fff;
+  color: #211d2e;
+  font-weight: 700;
+}
+.vtop > button {
+  padding: 0 12px;
+  font-weight: 500;
+}
+.vtop .fill {
+  font-weight: 700;
+  min-height: 38px;
+}
+.vtools {
+  flex: none;
+  padding: 6px 12px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.vslot:empty {
+  display: none;
+}
+.vtools .chips button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+.vbody {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+.vbody.outline {
+  overflow-x: hidden;
+}
+.vbody.table {
+  scroll-padding: 48px 8px 8px 47vw;
+}
+.vlist {
+  max-width: 760px;
+  margin: auto;
+  padding: 0 6px 45vh;
+}
+.vlist > p,
+.vnone {
+  padding: 16px;
+  color: var(--soft);
+}
+.vrow {
+  display: flex;
+  align-items: flex-start;
+  padding-left: calc(var(--d) * 16px);
+  border-bottom: 1px solid var(--line);
+}
+.vfold,
+.vmore {
+  flex: none;
+  width: 40px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+}
+.vfold {
+  color: var(--soft);
+}
+span.vfold {
+  opacity: 0.5;
+}
+.vmore {
+  font-weight: 700;
+  width: 44px;
+}
+.vmore[aria-expanded='true'] {
+  background: var(--field);
+}
+.vmain {
+  flex: 1;
+  padding-bottom: 4px;
+}
+.vname {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 6px;
+  text-align: left;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.vname.none {
+  color: var(--soft);
+}
+.vmain small {
+  display: block;
+  margin-top: -8px;
+  padding: 0 6px 5px;
+  color: var(--soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.vedit {
+  display: block;
+  margin: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  border: 0;
+  font-weight: 500;
+  outline: 2.5px solid var(--hot);
+  outline-offset: -2px;
+}
+textarea.vedit {
+  resize: none;
+  field-sizing: content;
+  line-height: 1.45;
+}
+.vacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.vacts button {
+  flex: 1 0 auto;
+  min-width: 48px;
+  padding: 0 10px;
+  background: var(--field);
+  font-size: 15px;
+  font-weight: 500;
+}
+.vbody table {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-size: 15px;
+}
+.vbody th,
+.vbody td {
+  padding: 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.vbody td {
+  min-width: 120px;
+  max-width: 240px;
+  border-left: 1px solid var(--line);
+}
+.vbody thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+}
+.vbody thead button {
+  width: 100%;
+  padding: 0 8px;
+  text-align: left;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.vbody tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 46vw;
+  min-width: 46vw;
+  max-width: 46vw;
+  background: var(--bg);
+}
+.vbody thead tr > th:first-child {
+  z-index: 3;
+  background: var(--panel);
+}
+.vbody tbody th > div {
+  display: flex;
+  align-items: flex-start;
+}
+.vbody th .vname,
+.vbody th .vedit {
+  flex: 1;
+}
+.vopen {
+  flex: none;
+  width: 36px;
+  color: var(--soft);
+}
+.vbody td .vname {
+  font-weight: 400;
+}
+.vbody td .vedit {
+  font-weight: 400;
+}
+.vnum {
+  display: block;
+  padding: 11px 8px;
+}
+.vfoot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.vfoot .fill {
+  padding: 0 18px;
+}
+.vcount,
+.vpage {
+  color: var(--soft);
+  font-size: 15px;
+}
+.vpage {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vpage button {
+  width: 44px;
+  background: var(--field);
+  color: var(--ink);
+}
+.vsay {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 2px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  z-index: 4;
+}
+.vsay button {
+  font-weight: 700;
+  text-decoration: underline;
+}
+@media (min-width: 700px) {
+  .vbody.table {
+    scroll-padding-left: 268px;
+  }
+  .vbody tr > th:first-child {
+    width: 260px;
+    min-width: 260px;
+    max-width: 260px;
+  }
+}

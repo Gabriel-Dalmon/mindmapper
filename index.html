@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mindmapper</title>
+    <meta
+      name="description"
+      content="A touch-first board editor for plans, app flows, state charts, family trees and maps, with clean exports for people, apps and AIs. Boards stay in your browser."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#2b2540" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+  </head>
+  <body>
+    <header>
+      <button id="boards" aria-label="Boards">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+        <h1 id="name">Mindmapper</h1>
+      </button>
+      <button id="undo" class="ic" aria-label="Undo">
+        <svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3" /></svg>
+      </button>
+      <button id="redo" class="ic" aria-label="Redo">
+        <svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3" /></svg>
+      </button>
+      <button id="export" class="fill">Export</button>
+    </header>
+    <div id="crumbs" role="navigation" aria-label="Subgraph path" hidden></div>
+    <main id="stage" aria-label="Board canvas">
+      <div id="grid"></div>
+      <div id="world"><svg id="lines" aria-hidden="true"></svg></div>
+      <div id="empty" hidden>
+        <b>An empty board</b><span>Double-tap anywhere to place a block, or use Add to type a whole list.</span>
+      </div>
+      <div id="banner" role="status" hidden></div>
+      <div id="detail" hidden></div>
+      <div id="toast" role="status" hidden></div>
+    </main>
+    <nav id="bar" aria-label="Tools"></nav>
+    <section id="sheet" aria-label="Panel" hidden></section>
+    <section id="walk" role="dialog" aria-modal="true" aria-label="Walk mode" hidden></section>
+    <script type="module" src="/src/app.ts"></script>
+  </body>
+</html>
