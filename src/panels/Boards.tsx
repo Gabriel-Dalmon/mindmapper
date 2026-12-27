@@ -1,21 +1,41 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { parse, STRUCTURES } from '../core/formats';
-import { change, create, list, open, remove, S } from '../core/store';
+import { change, create, open, remove, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import type { Board } from '../core/types';
 import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, toast } from '../state/actions';
-import { useBoard, useUi } from '../state/ui';
+import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
+import { Results, useBoards } from './Search';
 import { Sheet } from './Sheet';
 import { ThemePicker } from './ThemePicker';
 
-export function Boards({ rename }: { rename?: boolean }) {
+export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
+  const [query, setQuery] = useState('');
+  return (
+    <Sheet title="Boards">
+      <TextInput
+        id="f-search"
+        type="search"
+        value={query}
+        placeholder="Search all boards"
+        aria-label="Search all boards"
+        enterKeyHint="search"
+        autoFocus={find}
+        onText={setQuery}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      {query.trim() ? <Results query={query} /> : <Overview rename={rename} />}
+    </Sheet>
+  );
+}
+function Overview({ rename }: { rename?: boolean }) {
   const board = useBoard(),
     [typed, setTyped] = useState({ text: '', saved: '' }); // spaces at the end, or nothing yet, are not saved
   return (
-    <Sheet title="Boards">
+    <>
       <BackupReminder />
       <Field label="Name of this board">
         <TextInput
@@ -54,7 +74,7 @@ export function Boards({ rename }: { rename?: boolean }) {
       <Row>
         <Button onClick={() => openPanel({ name: 'problem' })}>Report a problem</Button>
       </Row>
-    </Sheet>
+    </>
   );
 }
 function StructurePicker() {
@@ -98,8 +118,7 @@ const Starters = () => (
 );
 function BoardList() {
   const board = useBoard(),
-    changed = useUi((s) => s.boards),
-    all = useMemo(() => list(), [board, changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
+    all = useBoards();
   const discard = (b: Board) => {
     const back = remove(b.id),
       current = b.id === S.board.id;

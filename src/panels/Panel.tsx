@@ -34,7 +34,7 @@ function content(p: Panel): ReactNode {
     case 'send':
       return <SendIdea at={p.at} />;
     case 'boards':
-      return <Boards rename={p.rename} />;
+      return <Boards rename={p.rename} find={p.find} />;
     case 'export':
       return <Export />;
     case 'import':
