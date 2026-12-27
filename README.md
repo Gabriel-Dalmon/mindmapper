@@ -1,6 +1,6 @@
 # Mindmapper
 
-A touch-first board editor for structuring what you know: plans, app flows, state charts, family trees and maps. Blocks nest, carry fields and notes, link to each other, and can point to other boards or blocks on them. Boards export as Markdown an AI can read and edit, JSON, tables, Mermaid or a picture.
+A touch-first board editor for structuring what you know: plans, app flows, state charts, family trees and maps. Blocks nest, carry fields and notes, link to each other, and can point to other boards or blocks on them. Boards that belong together form a project, with a map of its own. Boards export as Markdown an AI can read and edit, JSON, tables, Mermaid or a picture.
 
 **Open it: <https://gabriel-dalmon.github.io/mindmapper/>**
 
@@ -55,11 +55,19 @@ A link joins two blocks on one board and is drawn. A ref (`Block.refs`, `src/cor
 
 The board is `this` for what is in the same text, since a text gets its board id only when it is opened.
 
+### Projects
+
+A project (`src/core/projects.ts`) names a set of boards and says where each stands on the project's own map, `src/map/Atlas.tsx`. It has a storage key of its own and boards do not mention it, so earlier versions and backups are unaffected. A board is in one project at most. What a kind starts with is shared by all boards of a project; `patterns()` works it out.
+
+As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.
+
 ### Addresses
 
 `src/state/route.ts` keeps the address in step with what is open, and puts it back on Back, Forward and reload:
 
 `#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table]`
+
+`#/project/<project>`
 
 Addresses work only in the browser that holds the board. Opening something adds a step to the history; selecting does not.
 

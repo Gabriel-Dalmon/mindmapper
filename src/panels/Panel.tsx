@@ -14,6 +14,7 @@ import { Import, Review } from './Import';
 import { InsertBoard } from './InsertBoard';
 import { NextBlocks } from './NextBlocks';
 import { Problem } from './Problem';
+import { ExportProject, ImportProject, ProjectPanel } from './Projects';
 import { PointTo } from './Refs';
 import { Templates } from './Templates';
 
@@ -46,7 +47,13 @@ function content(p: Panel): ReactNode {
     case 'import':
       return <Import />;
     case 'review':
-      return <Review inc={p.inc} />;
+      return <Review inc={p.inc} from={p.from} />;
+    case 'project':
+      return <ProjectPanel id={p.id} focus={p.focus} />;
+    case 'exportProject':
+      return <ExportProject id={p.id} />;
+    case 'importProject':
+      return <ImportProject got={p.got} />;
     case 'copyBackup':
       return <CopyBackup made={p.made} />;
     case 'restore':

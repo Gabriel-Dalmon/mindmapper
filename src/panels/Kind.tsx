@@ -2,14 +2,18 @@
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
 import { covers, dropPattern, followKind, patternFrom, patternOf, setPattern } from '../core/kinds';
 import { must, reflow } from '../core/layout';
+import { patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
-import type { Block, Board } from '../core/types';
+import type { Block, Board, Project } from '../core/types';
 import { $, isEnter } from '../dom';
+import { toast } from '../state/actions';
+import { saveProject, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button, Chips, Field, TextInput } from '../ui/controls';
 
 const stepOf = (id: string) => 'kind' + id;
+const follow = (b: Board, it: Block) => followKind(patterns(b), it);
 function edit(id: string, fn: (b: Board, it: Block) => void, key = '') {
   change((b) => {
     fn(b, must(b, id));
@@ -18,7 +22,7 @@ function edit(id: string, fn: (b: Board, it: Block) => void, key = '') {
 }
 /** Runs once a typed kind is whole, so a shorter kind passed on the way never counts. Part of the same undo step. */
 function typed(id: string) {
-  if (keepStep(stepOf(id))) edit(id, followKind, stepOf(id));
+  if (keepStep(stepOf(id))) edit(id, follow, stepOf(id));
 }
 
 export function KindField({ b }: { b: Block }) {
@@ -26,7 +30,7 @@ export function KindField({ b }: { b: Block }) {
     { id } = b,
     input = useRef<HTMLInputElement>(null),
     held = useRef<{ el: Element; top: number } | null>(null);
-  const used = [...new Set([...board.blocks.map((x) => x.kind), ...(board.kinds ?? []).map((p) => p.name)])]
+  const used = [...new Set([...board.blocks.map((x) => x.kind), ...(patterns(board).kinds ?? []).map((p) => p.name)])]
       .filter((k) => k && k !== b.kind)
       .slice(0, 12),
     kinds = [...used, ...kindHints(board).filter((k) => k !== b.kind && !used.includes(k))];
@@ -64,7 +68,7 @@ export function KindField({ b }: { b: Block }) {
             id,
             (board, it) => {
               it.kind = k;
-              followKind(board, it);
+              follow(board, it);
             },
             stepOf(id),
           );
@@ -79,10 +83,25 @@ export function KindField({ b }: { b: Block }) {
 export function KindPattern({ b }: { b: Block }) {
   const board = useBoard(),
     kind = b.kind.trim(),
-    has = patternOf(board, kind),
+    home = useProject(),
+    has = patternOf(patterns(board), kind),
     mine = patternFrom(b);
   if (!kind || (!has && !mine.fields.length)) return null;
-  const save = () => change((x) => setPattern(x, mine));
+  // In a project it holds for every board there.
+  const inProject = (said: string, fn: (p: Project) => void) => {
+    const next = structuredClone(home!);
+    fn(next);
+    saveProject(next);
+    toast(said, 'Undo', () => saveProject({ ...(project(home!.id) ?? home!), kinds: home!.kinds }));
+  };
+  const save = () =>
+    home
+      ? inProject(`Saved for every board in ${home.name}`, (p) => setPattern(p, mine))
+      : change((x) => setPattern(x, mine));
+  const drop = () => {
+    if (patternOf(board, kind)) change((x) => dropPattern(x, kind));
+    if (home && patternOf(home, kind)) inProject('Removed', (p) => dropPattern(p, kind));
+  };
   if (!has)
     return (
       <div className="said pattern">
@@ -96,12 +115,12 @@ export function KindPattern({ b }: { b: Block }) {
   return (
     <div className="said pattern">
       <span>
-        Every new “{kind}” starts with{' '}
+        Every new “{kind}”{home && patternOf(home, kind) ? ` in ${home.name}` : ''} starts with{' '}
         {same ? 'these fields' + color : has.fields.length ? has.fields.join(', ') + color : 'a colour'}.
       </span>
       {!same && mine.fields.length > 0 && <Button onClick={save}>Update</Button>}
-      {!b.fields.length && has.fields.length > 0 && <Button onClick={() => edit(b.id, followKind)}>Use here</Button>}
-      <Button aria-label="Remove pattern" onClick={() => change((x) => dropPattern(x, kind))}>
+      {!b.fields.length && has.fields.length > 0 && <Button onClick={() => edit(b.id, follow)}>Use here</Button>}
+      <Button aria-label="Remove pattern" onClick={drop}>
         Remove
       </Button>
     </div>

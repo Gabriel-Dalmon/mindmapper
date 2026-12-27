@@ -66,6 +66,15 @@ export interface Board extends Content {
   id: string;
   updated: number;
 }
+/** Boards that belong together, with where each stands on the project's map. */
+export interface Project {
+  id: string;
+  name: string;
+  updated: number;
+  boards: { id: string; x?: number; y?: number }[];
+  /** What new blocks of a kind start with on every board in it. */
+  kinds?: KindPattern[];
+}
 /** A link that leaves an exported part: `other` is the end outside it. */
 export interface OutsideLink extends Link {
   other: string;

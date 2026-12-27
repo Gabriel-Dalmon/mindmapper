@@ -49,7 +49,7 @@ export function note(text: string) {
 const state = () => {
   const v = window.visualViewport,
     a = document.activeElement;
-  return `screen ${innerWidth}x${innerHeight}, visible ${v ? `${Math.round(v.width)}x${Math.round(v.height)} at ${Math.round(v.offsetTop)} zoom ${v.scale.toFixed(2)}` : '?'}, page moved ${Math.round(document.body.getBoundingClientRect().top)}, open: ${['sheet', 'walk', 'views'].filter(open).join('+') || 'map'}, off: ${document.querySelectorAll('[inert]').length}, focus: ${a?.id || a?.tagName}`;
+  return `screen ${innerWidth}x${innerHeight}, visible ${v ? `${Math.round(v.width)}x${Math.round(v.height)} at ${Math.round(v.offsetTop)} zoom ${v.scale.toFixed(2)}` : '?'}, page moved ${Math.round(document.body.getBoundingClientRect().top)}, open: ${['sheet', 'walk', 'views', 'atlas'].filter(open).join('+') || 'map'}, off: ${document.querySelectorAll('[inert]').length}, focus: ${a?.id || a?.tagName}`;
 };
 
 // Only fixed controls are named. Anything that could hold the person's own words is named by its type.
@@ -75,9 +75,9 @@ export const onBlank = (f: (id: string) => void) => (close = f);
 function repair(why: string) {
   // puts back whatever could leave the page deaf
   const off = [...document.querySelectorAll<HTMLElement>('[inert]')],
-    full = open('walk') || open('views');
+    full = open('walk') || open('views') || open('atlas');
   let did = '';
-  const blank = ['walk', 'views'].find((id) => open(id) && !$(id).querySelector('button'));
+  const blank = ['walk', 'views', 'atlas'].find((id) => open(id) && !$(id).querySelector('button'));
   if (blank) {
     close?.(blank);
     did += ' closed empty ' + blank;

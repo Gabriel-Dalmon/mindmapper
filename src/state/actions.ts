@@ -19,6 +19,7 @@ import {
   WIDTH,
 } from '../core/layout';
 import { bringPatterns } from '../core/kinds';
+import { patterns } from '../core/projects';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
@@ -59,6 +60,7 @@ function follow() {
       link: null,
       linking: null,
       lift: null,
+      atlas: null,
     });
     clean(board);
     return restore();
@@ -124,6 +126,7 @@ const GONE = 'What this points to is no longer there.';
 /** Goes to where a ref points. A subgraph is entered, unless its own block is wanted; any other block is shown on the map. */
 export function visit({ board, block }: Pick<Ref, 'board' | 'block'>, inside = true) {
   if (board !== S.board.id && !store.open(board)) return toast(GONE);
+  set({ atlas: null });
   if (!block) return closePanel();
   const b = find(S.board, block);
   if (!b) return toast(GONE);
@@ -340,7 +343,7 @@ export function insertBoard(src: Board, into: string | null) {
       ids.set(s.id, n);
       b.blocks.push({ ...s, id: n, y: s.y + (s.parent ? 0 : dy) });
     }
-    bringPatterns(b, src);
+    bringPatterns(b, patterns(src));
     for (const s of src.blocks) must(b, ids.get(s.id)!).parent = (s.parent && ids.get(s.parent)) || id;
     for (const l of src.links)
       Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });

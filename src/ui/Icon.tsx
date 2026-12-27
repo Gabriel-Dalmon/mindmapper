@@ -14,6 +14,8 @@ const PATHS = {
   fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   edit: 'm4 20 1-5L16 4l4 4L9 19z',
   link: 'M6 18 18 6M10 6h8v8',
+  share: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',
+  tiles: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
   close: 'M6 6l12 12M18 6 6 18',
 };
 export type IconName = keyof typeof PATHS;

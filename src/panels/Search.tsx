@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
-import { list, open, S } from '../core/store';
+import { list, S } from '../core/store';
 import type { Board } from '../core/types';
 import { centre } from '../map/camera';
-import { closePanel, go, linkOf, openPanel, plural, tapLink } from '../state/actions';
+import { go, linkOf, openPanel, plural, tapLink } from '../state/actions';
+import { showBoard } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 
@@ -15,8 +16,7 @@ export function useBoards() {
   return useMemo(() => list(), [board, changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
 }
 function show(board: Board, hit?: Hit) {
-  closePanel();
-  if (board.id !== S.board.id && !open(board.id)) return;
+  if (!showBoard(board.id)) return;
   if (!hit) return;
   if (hit.what === 'idea') return openPanel({ name: 'capture' });
   const at = hit.what === 'link' ? linkOf(S.board, hit.id).from : hit.id;
@@ -32,21 +32,27 @@ interface Pick {
   id: string;
   onPick: (board: Board, block?: string) => void;
 }
-export function Results({ query, pick }: { query: string; pick?: Pick }) {
+/** `only`: the ids of the boards to look at, with spaces between them. All of them if left out. */
+export function Results({ query, pick, only }: { query: string; pick?: Pick; only?: string }) {
   const boards = useBoards(),
     here = useBoard().id,
     words = wordsOf(query),
     from = pick?.id,
     found = useMemo(() => {
-      const all = search(boards, query, here);
+      const near = only?.split(' '),
+        all = search(near ? boards.filter((b) => near.includes(b.id)) : boards, query, here);
       return from ? targets(all, here, from) : all;
-    }, [boards, query, here, from]),
+    }, [boards, query, here, from, only]),
     go = pick ? (board: Board, hit?: Hit) => pick.onPick(board, hit?.id) : show,
     n = found.reduce((sum, f) => sum + f.hits.length + +f.named, 0);
   return (
     <div className="found">
       <p role="status">
-        {n ? `${plural(n, 'result')} on ${plural(found.length, 'board')}` : 'Nothing found on any board.'}
+        {n
+          ? `${plural(n, 'result')} on ${plural(found.length, 'board')}`
+          : only !== undefined
+            ? 'Nothing found in this project.'
+            : 'Nothing found on any board.'}
       </p>
       {found.map((f) => (
         <OnBoard key={f.board.id} {...f} words={words} here={f.board.id === here} onPick={go} />

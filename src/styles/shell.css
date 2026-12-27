@@ -8,7 +8,8 @@ header {
   color: var(--on-bar);
   z-index: 3;
 }
-#boards {
+#boards,
+.home {
   flex: 1;
   display: flex;
   align-items: center;

@@ -1,6 +1,7 @@
 // Rows of "name: value" in a block's card. The rows live here while being typed; only clean ones reach the board,
 // so a nameless or repeated row is kept as a draft instead of being lost or saved wrongly.
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { withPatterns } from '../core/projects';
 import { deleteDraft, low, readDraft, split, suggestNames, suggestValues, writeDraft } from '../core/fields';
 import { cleanFields, fieldName } from '../core/formats';
 import { find, must, reflow } from '../core/layout';
@@ -214,7 +215,7 @@ function Suggestions(p: {
     const typing = part === 'name' ? r : undefined,
       used = new Set(p.rows.filter((x) => x !== typing).map((x) => low(x.name)));
     label = 'Suggested names';
-    items = suggestNames(board, p.id).filter((n) => !used.has(low(n)));
+    items = suggestNames(withPatterns(board), p.id).filter((n) => !used.has(low(n)));
     if (typing) items = items.filter((n) => low(n).includes(low(typing.name)) && low(n) !== low(typing.name));
     act = typing ? (t) => p.onFill(typing, 'name', t) : p.onAdd;
   }

@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import { fieldName } from '../core/formats';
 import { followKind } from '../core/kinds';
+import { patterns } from '../core/projects';
 import { find, freeSpot, GAP, kidsOf, layout, must, randomColor, reflow, within } from '../core/layout';
 import * as store from '../core/store';
 import { S } from '../core/store';
@@ -261,7 +262,7 @@ export function endEdit() {
     const x = must(b, id),
       v = valueOf(b, x, col).replace(/\s+/g, ' ').trim();
     setValue(x, col, v);
-    if (kindTyped) followKind(b, x);
+    if (kindTyped) followKind(patterns(b), x);
     if (col.startsWith('f:') && !v && !had) x.fields = x.fields.filter((f) => low(f.name) !== low(col.slice(2)));
     reflow(b, id);
   }, key);
@@ -360,7 +361,7 @@ export function addBelow(id: string | null) {
     const r = ref && find(b, ref.id),
       c = r ? { x: r.x, y: r.y + layout(b).get(r.id)!.h + GAP } : middle(),
       it = makeBlock(n, { kind: (tab === 'table' && kind) || '', color: randomColor(b.blocks) });
-    followKind(b, it);
+    followKind(patterns(b), it);
     b.blocks.push(it);
     place(b, n, r ? r.parent : ui.getState().root, Math.round(c.x), Math.round(c.y));
     if (r) after(b, it, r);

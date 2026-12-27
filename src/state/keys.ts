@@ -4,6 +4,7 @@ import { change, redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
 import { viewKey } from '../views/state';
 import { closePanel, createAt, endWalk, enter, openPanel, removeBlock, select, startWalk } from './actions';
+import { closeAtlas, showBoard } from './projects';
 import { ui } from './ui';
 
 const NUDGE: Record<string, [x: number, y: number] | undefined> = {
@@ -20,13 +21,24 @@ function escape() {
   else if (sel || link) select(null);
   else if (root) enter(rootOf(S.board, root));
 }
+function atlasKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') return ui.getState().panel ? closePanel() : closeAtlas();
+  const at = e.target as Element,
+    board = at.closest<HTMLElement>('[data-id]')?.dataset.id;
+  if (at.closest('input,textarea,select')) return;
+  if (board && (e.key === 'Enter' || e.key === ' ')) showBoard(board);
+  else if (e.key === '/') openPanel({ name: 'boards', find: true });
+  else return;
+  e.preventDefault();
+}
 function key(e: KeyboardEvent) {
   if (viewKey(e)) return;
-  const { walk, linking, sel } = ui.getState();
+  const { walk, linking, sel, atlas } = ui.getState();
   if (walk) {
     if (e.key === 'Escape') endWalk();
     return;
   }
+  if (atlas) return atlasKey(e);
   if (e.key === 'Escape') return escape();
   const at = e.target as Element;
   if (at.closest('input,textarea,select')) return;

@@ -4,6 +4,7 @@ import {
   damagedNote,
   done,
   fileName,
+  type Group,
   isTime,
   makeBackup,
   many,
@@ -18,17 +19,23 @@ import {
   WEEK,
 } from '../core/backup';
 import * as store from '../core/store';
+import type { Project } from '../core/types';
 import { boardsChanged, copyText, download, openAny, openPanel, toast } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Code, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
 
+/** One project in a file of its own, to keep or hand over. It does not count as a backup of everything. */
+export async function saveProjectFile(p: Project) {
+  const made = makeBackup(p);
+  if (await download('json', made.text, p.name + ' project')) toast(`${counted(made.count)} saved in one file`);
+}
 async function backUp() {
   const made = makeBackup();
   if (!(await download('json', made.text, fileName(made.at)))) return openPanel({ name: 'copyBackup', made });
   done(made);
   boardsChanged();
-  toast(`${counted(made.boards, made.templates) || 'Nothing'} backed up${damagedNote(made)}`);
+  toast(`${counted(made.count) || 'Nothing'} backed up${damagedNote(made)}`);
 }
 /** Read again after every change to any board. */
 function useStatus() {
@@ -168,16 +175,24 @@ const compared = (i: Item) => {
   if (i.newer) return `Newer than the ${what} here`;
   return i.updated === i.mine.updated ? `Differs from the ${what} here` : `The ${what} here is newer`;
 };
+const grouped = ({ mine, project }: Group) =>
+  !mine
+    ? 'Not on this device'
+    : project.boards.some((b) => !mine.boards.some((m) => m.id === b.id))
+      ? 'Adds its boards to the project here'
+      : 'Already here';
 export function PickBoards({ found }: { found: Found }) {
   const [items, setItems] = useState(found.items),
+    [groups, setGroups] = useState(found.groups),
     [error, setError] = useState(''),
     chosen = items.filter((i) => i.on),
     own = chosen.filter((i) => i.template).length,
-    chosenText = counted(chosen.length - own, own),
-    unread = counted(found.bad.boards, found.bad.templates);
+    together = groups.filter((g) => g.on).map((g) => g.project),
+    chosenText = counted({ boards: chosen.length - own, templates: own, projects: together.length }),
+    unread = counted(found.bad);
   const set = (i: Item, patch: Partial<Item>) => setItems(items.map((x) => (x === i ? { ...x, ...patch } : x)));
   const restore = () => {
-    const did = restoreBoards(chosen);
+    const did = restoreBoards(chosen, together);
     if (!did)
       return setError(
         'There is not enough storage in this browser, so nothing was restored and your boards are as they were. Tick fewer boards, or delete some first.',
@@ -240,13 +255,30 @@ export function PickBoards({ found }: { found: Found }) {
             )}
           </li>
         ))}
+        {groups.map((g, n) => (
+          <li key={'p' + n}>
+            <label>
+              <input
+                type="checkbox"
+                id={'f-group' + n}
+                checked={g.on}
+                onChange={(e) => setGroups(groups.map((x) => (x === g ? { ...g, on: e.target.checked } : x)))}
+              />
+              <span>
+                <b>{g.project.name}</b>
+                <small>Project, {many(g.project.boards.length, 'board')}</small>
+                <small>{grouped(g)}</small>
+              </span>
+            </label>
+          </li>
+        ))}
       </ul>
       <p role="alert" className="bad">
         {error}
       </p>
       <Row>
-        <Button look="fill" disabled={!chosen.length} onClick={restore}>
-          {chosen.length ? `Restore ${chosenText}` : 'Nothing ticked'}
+        <Button look="fill" disabled={!chosenText} onClick={restore}>
+          {chosenText ? `Restore ${chosenText}` : 'Nothing ticked'}
         </Button>
         <Button onClick={() => openPanel({ name: 'boards' })}>Cancel</Button>
       </Row>

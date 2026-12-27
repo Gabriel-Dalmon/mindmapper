@@ -2,6 +2,7 @@
 import { parse } from './formats';
 import { bringPatterns, followKind } from './kinds';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
+import { patterns } from './projects';
 import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
 import type { Spot } from './types';
@@ -42,7 +43,7 @@ export function quickAdd(
   got.blocks.forEach((n, i) => {
     if (!got.given.get(n.id)?.color) n.color = randomColor(i ? got.blocks.slice(0, i) : S.board.blocks);
   });
-  const kinds = { kinds: S.board.kinds };
+  const kinds = patterns(S.board);
   bringPatterns(kinds, got);
   for (const n of got.blocks) {
     const { color } = n;
