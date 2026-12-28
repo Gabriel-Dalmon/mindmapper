@@ -129,6 +129,7 @@ export function Export() {
             {root ? 'Save picture of this subgraph' : 'Save picture'}
           </Button>
         )}
+        {whole.blocks.length > 0 && <Button onClick={() => openPanel({ name: 'present' })}>Present…</Button>}
         <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>
       </Row>
     </Sheet>

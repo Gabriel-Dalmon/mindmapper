@@ -18,6 +18,8 @@ export type Panel =
   | { name: 'moveOut'; id: string }
   | { name: 'path'; id: string; to?: string; arrows?: boolean }
   | { name: 'suggested'; id: string }
+  | { name: 'compare'; id: string; also: string[]; adding?: boolean }
+  | { name: 'present' }
   | { name: 'insert'; into: string | null }
   | { name: 'capture' }
   | { name: 'sort'; at: number; said?: string }
@@ -74,6 +76,8 @@ export interface Ui {
   /** Everywhere this walk has been, and what is typed but not in the note yet. */
   been: Set<string>;
   jot: string;
+  /** What is being presented, and how far along. */
+  show: { ids: string[]; at: number } | null;
   /** The project whose map is open, over the board's. */
   atlas: string | null;
   /** That project shows its list of blocks in place of its map. */
@@ -104,6 +108,7 @@ export const useUi = create<Ui>()(() => ({
   over: [],
   been: new Set(),
   jot: '',
+  show: null,
   atlas: null,
   list: false,
   views: false,

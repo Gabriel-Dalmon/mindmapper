@@ -1,7 +1,7 @@
 // The address follows what is open, so Back undoes one step of moving around, a reload returns to the same place,
 // and a place can be bookmarked. Boards live in this browser only, so an address means nothing in another one.
 //   #/project/<project>[/blocks]
-//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table | /dates]
+//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { find, nameOf, rootOf } from '../core/layout';
 import { project } from '../core/projects';
@@ -9,7 +9,19 @@ import { dump, onChange, open, put, S } from '../core/store';
 import { centre, inSight } from '../map/camera';
 import { openList } from '../views/list';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
-import { editBlock, endWalk, enter, go, select, startWalk, tapLink, toast, walkBack } from './actions';
+import {
+  editBlock,
+  endShow,
+  endWalk,
+  enter,
+  go,
+  select,
+  startShow,
+  startWalk,
+  tapLink,
+  toast,
+  walkBack,
+} from './actions';
 import { openAtlas } from './projects';
 import { ui } from './ui';
 
@@ -23,6 +35,7 @@ export interface Route {
   block?: string;
   link?: string;
   walk?: string;
+  show?: string;
   views?: Tab;
   edit?: boolean;
 }
@@ -43,14 +56,15 @@ export function parse(hash: string): Route | null {
     const p = rest[i];
     if (p === 'outline' || p === 'table' || p === 'dates') r.views = p;
     else if (p === 'edit') r.edit = true;
-    else if ((p === 'in' || p === 'block' || p === 'link' || p === 'walk') && rest[i + 1]) r[p] = rest[++i];
+    else if ((p === 'in' || p === 'block' || p === 'link' || p === 'walk' || p === 'show') && rest[i + 1])
+      r[p] = rest[++i];
   }
   return r;
 }
 export function write(r: Route) {
   if (r.project) return '#/project/' + encodeURIComponent(r.project) + (r.blocks ? '/blocks' : '');
   const parts = [r.board];
-  for (const k of ['in', 'block', 'link', 'walk'] as const) if (r[k]) parts.push(k, r[k]);
+  for (const k of ['in', 'block', 'link', 'walk', 'show'] as const) if (r[k]) parts.push(k, r[k]);
   if (r.views) parts.push(r.views);
   else if (r.edit) parts.push('edit');
   return '#/' + parts.map(encodeURIComponent).join('/');
@@ -70,7 +84,7 @@ interface Place extends Entry {
   over: string;
 }
 function here(): Place {
-  const { root, sel, link, panel, walk, views, atlas, list } = ui.getState(),
+  const { root, sel, link, panel, walk, show, views, atlas, list } = ui.getState(),
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
     const canvas = write({ board: '', project: atlas }),
@@ -81,6 +95,9 @@ function here(): Place {
   if (walk) {
     r.walk = walk.at(-1);
     over = 'walk';
+  } else if (show) {
+    r.show = show.ids[show.at];
+    over = 'show';
   } else if (views) {
     r.views = useView.getState().tab;
     over = 'views';
@@ -161,10 +178,12 @@ export function apply(r: Route, fresh: boolean) {
     was = ui.getState();
   if (r.project) {
     if (was.walk) endWalk();
+    if (was.show) endShow();
     if (was.views) closeViews();
     return (r.blocks ? openList : openAtlas)(r.project);
   }
   if (was.walk && (!r.walk || r.board !== S.board.id)) endWalk();
+  if (was.show && (!r.show || r.board !== S.board.id)) endShow();
   if (was.views && (!r.views || r.board !== S.board.id)) closeViews();
   ui.setState({ panel: null, linking: null, atlas: null });
   if (!known || (r.board !== S.board.id && !open(r.board)))
@@ -179,7 +198,8 @@ export function apply(r: Route, fresh: boolean) {
     const step = ui.getState().walk?.lastIndexOf(r.walk) ?? -1;
     if (step >= 0) walkBack(step);
     else startWalk(find(board, r.walk) ? r.walk : null);
-  } else if (r.views) {
+  } else if (r.show) startShow(r.show);
+  else if (r.views) {
     put('blockplan.viewtab', r.views);
     if (ui.getState().views) show({ tab: r.views });
     else openViews();

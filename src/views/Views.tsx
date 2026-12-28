@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { kidsOf } from '../core/layout';
 import { S } from '../core/store';
-import { foldAll, tidy } from '../state/actions';
+import { foldAll, openPanel, tidy } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Chips, TextInput } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
@@ -114,6 +114,15 @@ function OutlineTools() {
   ];
   return (
     <div className="row chips">
+      <Button
+        disabled={!blocks.length}
+        onClick={() => {
+          closeViews();
+          openPanel({ name: 'present' });
+        }}
+      >
+        Present…
+      </Button>
       <Button onClick={foldList}>Fold list</Button>
       <Button onClick={() => show({ folded: new Set() })}>Unfold list</Button>
       {all.map(([text, run]) => (

@@ -69,7 +69,7 @@ As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by
 
 `src/state/route.ts` keeps the address in step with what is open, and puts it back on Back, Forward and reload:
 
-`#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table | /dates]`
+`#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates]`
 
 `#/project/<project>[/blocks]`
 

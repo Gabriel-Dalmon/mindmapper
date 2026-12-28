@@ -23,6 +23,7 @@ import { patterns } from '../core/projects';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
+import { readPlan } from '../core/present';
 import { repoint } from '../core/refs';
 import { centre, fit, middle, restore } from '../map/camera';
 import { applyTheme } from '../themes/apply';
@@ -61,6 +62,7 @@ function follow() {
       linking: null,
       lift: null,
       atlas: null,
+      show: null,
       tint: store.get('blockplan.tint.' + board.id) || null,
     });
     clean(board);
@@ -71,12 +73,17 @@ function follow() {
 }
 /** Drops whatever points at something that is gone. True when the subgraph on screen was. */
 function clean(board: Board) {
-  const { root: was, sel, link, linking, panel, walk } = now(),
+  const { root: was, sel, link, linking, panel, walk, show } = now(),
+    ids = show?.ids.filter((id) => find(board, id)),
     trail = walk?.filter((id) => find(board, id)).filter((id, i, all) => id !== all[i - 1]);
   let root = was;
   while (root && !find(board, root)?.graph) root = rootOf(board, root);
   const gone =
-    ((panel?.name === 'block' || panel?.name === 'point' || panel?.name === 'moveOut' || panel?.name === 'path') &&
+    ((panel?.name === 'block' ||
+      panel?.name === 'point' ||
+      panel?.name === 'moveOut' ||
+      panel?.name === 'path' ||
+      panel?.name === 'compare') &&
       !find(board, panel.id)) ||
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
@@ -85,6 +92,9 @@ function clean(board: Board) {
   set({
     root,
     walk: trail?.length ? trail : null,
+    ...(show && ids!.length < show.ids.length
+      ? { show: ids!.length ? { ids: ids!, at: Math.min(show.at, ids!.length - 1) } : null }
+      : {}),
     sel: sel && find(board, sel) && rootOf(board, sel) === root ? sel : null,
     link: link && board.links.some((l) => l.id === link) ? link : null,
     linking: linking && find(board, linking) ? linking : null,
@@ -215,6 +225,28 @@ export function endWalk(then: 'map' | 'edit' | 'link' = 'map') {
   go(id);
   centre(id);
   if (then === 'link') startLink(id);
+}
+
+/* Presenting: the chosen blocks one after another */
+/** From the first, or from the block `at` when it is among them. */
+export function startShow(at?: string) {
+  const { order, off } = readPlan(S.board),
+    ids = order.filter((id) => !off.includes(id));
+  if (!ids.length) return toast('Choose at least one block to present');
+  set({ show: { ids, at: Math.max(0, ids.indexOf(at ?? '')) }, linking: null, panel: null, toast: null });
+}
+export function stepShow(d: 1 | -1) {
+  const { show } = now(),
+    at = (show?.at ?? 0) + d;
+  if (show && show.ids[at]) set({ show: { ...show, at } });
+}
+export function endShow() {
+  const { show } = now(),
+    id = show?.ids[show.at];
+  set({ show: null });
+  if (!id || !find(S.board, id)) return;
+  go(id);
+  centre(id);
 }
 
 /* Changing the board */

@@ -314,10 +314,12 @@
   padding: 0 12px;
   font-size: 14px;
 }
-body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #atlas:not([hidden])) #detail {
+body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #show:not([hidden]), #atlas:not([hidden]))
+  #detail {
   display: none;
 }
-body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #atlas:not([hidden])) #legend {
+body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #show:not([hidden]), #atlas:not([hidden]))
+  #legend {
   display: none;
 }
 #legend {

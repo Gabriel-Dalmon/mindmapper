@@ -4,7 +4,18 @@ import { change, redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
 import { listKey } from '../views/list';
 import { viewKey } from '../views/state';
-import { closePanel, createAt, endWalk, enter, openPanel, removeBlock, select, startWalk } from './actions';
+import {
+  closePanel,
+  createAt,
+  endShow,
+  endWalk,
+  enter,
+  openPanel,
+  removeBlock,
+  select,
+  startWalk,
+  stepShow,
+} from './actions';
 import { closeAtlas, showBoard } from './projects';
 import { ui } from './ui';
 
@@ -34,10 +45,19 @@ function atlasKey(e: KeyboardEvent) {
 }
 function key(e: KeyboardEvent) {
   if (viewKey(e)) return;
-  const { walk, linking, sel, atlas } = ui.getState();
+  const { walk, linking, sel, atlas, show } = ui.getState();
   if (walk) {
     if (e.key === 'Escape') endWalk();
     return;
+  }
+  if (show) {
+    const on = e.target instanceof HTMLButtonElement; // Enter and Space press it
+    if (e.key === 'Escape') endShow();
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown' || (!on && (e.key === ' ' || e.key === 'Enter')))
+      stepShow(1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') stepShow(-1);
+    else return;
+    return e.preventDefault();
   }
   if (atlas) return ui.getState().list ? listKey(e) : atlasKey(e);
   if (e.key === 'Escape') return escape();
