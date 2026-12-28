@@ -9,6 +9,7 @@ import {
   matches,
   setValue,
   sortRows,
+  textOf,
   valueOf,
   type Column,
   type Sort,
@@ -26,7 +27,8 @@ import { blank as makeBlock, go, jump } from '../state/actions';
 import { ui } from '../state/ui';
 
 export const PAGE = 40;
-export type Tab = 'outline' | 'table';
+export type Tab = 'outline' | 'table' | 'dates';
+const isTab = (t: string | null): t is Tab => t === 'outline' || t === 'table' || t === 'dates';
 /** The cell being typed in; `had` is whether the field existed. */
 export interface Edit {
   id: string;
@@ -56,6 +58,8 @@ interface ViewState {
   said: string | null;
   /** Goes up when the list should start from the top again. */
   tops: number;
+  /** The field that dates are read from, when one was picked. */
+  date: string | null;
 }
 const start = (): Omit<ViewState, 'tab' | 'extra'> => ({
   query: '',
@@ -71,6 +75,7 @@ const start = (): Omit<ViewState, 'tab' | 'extra'> => ({
   blank: null,
   said: null,
   tops: 0,
+  date: null,
 });
 export const useView = create<ViewState>()(() => ({ ...start(), tab: 'outline', extra: [] }));
 const now = useView.getState,
@@ -101,7 +106,7 @@ function reorder(patch: Partial<ViewState> = {}) {
     list = board.blocks.filter((b) => (!kind || b.kind === kind) && matches(b, query));
   if (sort) {
     const { col, dir } = sort;
-    sortRows(list, dir, (b) => valueOf(board, b, col));
+    sortRows(list, dir, (b) => textOf(board, b, col));
   }
   const last = Math.max(0, Math.ceil(list.length / PAGE) - 1);
   set({ ...patch, kind, order: list.map((b) => b.id), page: Math.min(page, last) });
@@ -110,13 +115,14 @@ const top = () => ({ tops: now().tops + 1 });
 
 /* Coming and going */
 export function openViews(from: string | null = null) {
+  const kept = store.get('blockplan.viewtab');
   let extra: unknown;
   try {
     extra = JSON.parse(store.get('blockplan.viewcols.' + S.board.id) ?? '[]');
   } catch {}
   reorder({
     ...start(),
-    tab: store.get('blockplan.viewtab') === 'table' ? 'table' : 'outline',
+    tab: isTab(kept) ? kept : 'outline',
     extra: Array.isArray(extra) ? extra.map(String) : [],
     last: from,
   });
@@ -150,7 +156,7 @@ export function forBoard(text: string, run: () => void) {
 export const hush = () => set({ said: null });
 
 /* What is shown */
-export function show(patch: Partial<Pick<ViewState, 'tab' | 'kind' | 'query' | 'sort' | 'page' | 'folded'>>) {
+export function show(patch: Partial<Pick<ViewState, 'tab' | 'kind' | 'query' | 'sort' | 'page' | 'folded' | 'date'>>) {
   if (!('query' in patch)) endEdit();
   if (patch.tab) store.put('blockplan.viewtab', patch.tab);
   if ('folded' in patch) set(patch);

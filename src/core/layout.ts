@@ -1,6 +1,7 @@
 // Pure geometry: turns a board into absolute rectangles and link lines.
 import type { Block, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
+import { shownFields } from './totals';
 export const PAD = 14,
   GAP = 14,
   WIDTH = 168;
@@ -180,7 +181,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const max = w - 2 * PAD,
       usual = board.detail || 'summary',
       level = b.full ? 'full' : usual,
-      fields = b.fields || [],
+      fields = b.fields ? shownFields(board, b) : [],
       set = fields.filter((f) => f.value),
       empty = fields.filter((f) => !f.value).map((f) => f.name);
     const long = set.length

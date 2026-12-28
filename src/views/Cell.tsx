@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { low, valueOf, type Column } from '../core/cells';
+import { low, textOf, valueOf, type Column } from '../core/cells';
 import type { Block } from '../core/types';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
@@ -15,14 +15,15 @@ export function Cell({ b, col, label }: Props) {
   const board = useBoard(),
     edit = useView((s) => (s.edit?.id === b.id && low(s.edit.col) === low(col) ? s.edit : null)),
     v = valueOf(board, b, col);
+  const shown = textOf(board, b, col);
   if (edit) return <Editor edit={edit} label={label} value={v} />;
   return (
     <Button
       className={v ? 'vname' : 'vname none'}
-      aria-label={`${label}: ${v || 'empty'}. Edit`}
+      aria-label={`${label}: ${shown || 'empty'}. Edit`}
       onClick={() => startEdit(b.id, col)}
     >
-      {v || (col === 'title' ? 'Untitled' : '\u00a0')}
+      {shown || (col === 'title' ? 'Untitled' : '\u00a0')}
     </Button>
   );
 }

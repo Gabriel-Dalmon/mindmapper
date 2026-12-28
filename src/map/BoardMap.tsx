@@ -19,6 +19,7 @@ import { Segmented } from '../ui/controls';
 import { BlockCard } from './BlockCard';
 import { scene } from './camera';
 import { attach, type Handlers } from './gestures';
+import { Legend } from './Legend';
 import { LinkLabel, LinkLine, type Tone } from './Links';
 import { ToastBar } from './Tools';
 
@@ -71,7 +72,7 @@ const handlers: Handlers = {
 function World() {
   const board = useBoard(),
     { root, looks, sel, link, lift } = useUi();
-  const map = scene(board); // also depends on root and looks, read above
+  const map = scene(board); // also depends on root, looks and tint, read above
   const at = lift
     ? new Map(
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
@@ -154,6 +155,7 @@ export function BoardMap({ inert }: { inert: boolean }) {
       <World />
       <Banner />
       <DetailSwitch />
+      <Legend />
       {!atlas && <ToastBar />}
     </main>
   );

@@ -396,3 +396,11 @@
   color: var(--on-accent);
   border-radius: 3px;
 }
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}

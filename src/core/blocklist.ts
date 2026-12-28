@@ -1,10 +1,11 @@
 // Every block of a project as one list, whichever board it is on.
-import { fieldColumns, low, matches, setValue, sortRows, valueOf, type Column, type Sort } from './cells';
+import { fieldColumns, low, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
 import { csv } from './formats';
 import { bringPatterns, followKind, patternOf } from './kinds';
 import { bounds, find, freeSpot, kidsOf, layout, randomColor, reflow } from './layout';
 import { boardsIn, patterns } from './projects';
 import { edit, newId } from './store';
+import { sumIn } from './totals';
 import type { Block, Board, Content, Project } from './types';
 
 export interface Row {
@@ -29,7 +30,7 @@ export function kindsOf(rows: Row[]) {
 }
 export function pickRows(rows: Row[], { query, kind, sort }: Filter) {
   const list = rows.filter(({ b }) => (!kind || low(b.kind.trim()) === low(kind)) && matches(b, query));
-  return sort ? sortRows(list, sort.dir, (r) => valueOf(r.board, r.b, sort.col)) : list;
+  return sort ? sortRows(list, sort.dir, (r) => textOf(r.board, r.b, sort.col)) : list;
 }
 /** With one kind chosen, what that kind starts with is there to fill in even where no block has it yet. `more`: names of columns to have anyway. */
 export function listColumns(p: Project, rows: Row[], kind: string | null, more: string[] = []) {
@@ -64,7 +65,7 @@ export function setCell(board: string, block: string, col: Column, text: string)
   const was = partsOf(old),
     next = structuredClone(old);
   if (v === valueOf({ links: [] }, old, col)) return null;
-  setValue(next, col, v);
+  setValue(next, col, col.startsWith('f:') ? sumIn(v) : v);
   if (col === 'kind') edit(board, (b) => followKind(patterns(b), next), true);
   const step = { board, block, was, now: partsOf(next) };
   if (same(was, step.now)) return null;
@@ -126,7 +127,7 @@ export const listCSV = (rows: Row[], cols: Columns) =>
     [...FIXED, ...fieldsOf(cols).map(([, n]) => (FIXED.includes(low(n)) ? `${n} (field)` : n))],
     ...rows.map((r) => [
       ...[r.board.name, r.b.id, r.b.title, r.b.kind, r.b.note],
-      ...fieldsOf(cols).map(([c]) => valueOf(r.board, r.b, c)),
+      ...fieldsOf(cols).map(([c]) => textOf(r.board, r.b, c)),
     ]),
   ]);
 const cell = (s: string) =>
@@ -145,7 +146,7 @@ export function listMarkdown(title: string, rows: Row[], cols: Columns) {
       line(head),
       line(head.map(() => '---')),
       ...rows.map((r) =>
-        line([...cols.map(([c]) => valueOf(r.board, r.b, c)), ...(notes ? [r.b.note] : []), r.board.name]),
+        line([...cols.map(([c]) => textOf(r.board, r.b, c)), ...(notes ? [r.b.note] : []), r.board.name]),
       ),
     ].join('\n') + '\n'
   );

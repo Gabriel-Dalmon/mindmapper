@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { find, hexOf, inkOn, kidsOf, nameOf, pathOf } from '../core/layout';
 import { keyOf, targetOf } from '../core/refs';
+import { shownFields } from '../core/totals';
 import type { Block, Board, Link, Ref } from '../core/types';
 import { endWalk, keepJot, untitled, walkBack, walkOver, walkReturn, walkTo } from '../state/actions';
 import { useReach } from '../state/refs';
@@ -118,7 +119,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
         </h2>
         {b.fields.length > 0 && (
           <dl>
-            {b.fields.map((f) => (
+            {shownFields(board, b).map((f) => (
               <div key={f.name}>
                 <dt>{f.name}</dt>
                 <dd>{f.value || '–'}</dd>

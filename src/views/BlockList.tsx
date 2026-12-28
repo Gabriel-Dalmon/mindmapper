@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { allRows, kindsOf, listColumns, type Row } from '../core/blocklist';
-import { low, valueOf, type Column } from '../core/cells';
+import { low, textOf, type Column } from '../core/cells';
 import type { Project } from '../core/types';
 import { ToastBar } from '../map/Tools';
 import { useBoards } from '../panels/Search';
@@ -188,7 +188,7 @@ function Line({ r, cols }: { r: Row; cols: [Column, string][] }) {
 }
 function Cell({ r, col, label, cols }: { r: Row; col: Column; label: string; cols: Column[] }) {
   const edit = useList((s) => (s.edit?.key === r.key && low(s.edit.col) === low(col) ? s.edit : null)),
-    v = valueOf(r.board, r.b, col);
+    v = textOf(r.board, r.b, col);
   if (edit) return <Editor edit={edit} label={label} cols={cols} />;
   return (
     <Button

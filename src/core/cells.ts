@@ -1,4 +1,6 @@
 // One value of a block at a time, as the table and a project's list of blocks show and edit it.
+import { whenOf } from './dates';
+import { shownValue } from './totals';
 import type { Block, Content } from './types';
 
 /** 'title', 'kind', 'links' or 'f:<field name>'. */
@@ -14,6 +16,11 @@ export function valueOf(board: Pick<Content, 'links'>, b: Block, col: Column): s
   if (col === 'kind') return b.kind;
   if (col === 'links') return String(board.links.filter((l) => l.from === b.id || l.to === b.id).length);
   return fieldOf(b, col.slice(2))?.value || '';
+}
+/** As it is read: a total in place of the rule for one. */
+export function textOf(board: Pick<Content, 'blocks' | 'links'>, b: Block, col: Column) {
+  const f = col.startsWith('f:') && fieldOf(b, col.slice(2));
+  return f ? shownValue(board, b, f) : valueOf(board, b, col);
 }
 /** Call it inside an edit. A field the block does not have is added once there is something to put in it. */
 export function setValue(b: Block, col: Column, v: string) {
@@ -32,11 +39,20 @@ export function matches(b: Block, query: string) {
     !s || low([b.title, b.kind, b.note, b.detail, ...b.fields.flatMap((f) => [f.name, f.value])].join('\n')).includes(s)
   );
 }
-/** Sorts in place; what has no value comes last either way. */
+/** Sorts in place; what has no value comes last either way. Dates go by time when all of them are dates. */
 export function sortRows<T>(rows: T[], dir: 1 | -1, value: (row: T) => string) {
   const n = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }),
     v = new Map(rows.map((r) => [r, value(r)]));
-  return rows.sort((a, b) => +!v.get(a) - +!v.get(b) || dir * n.compare(v.get(a)!, v.get(b)!));
+  const when = new Map([...v].filter(([, t]) => t).map(([r, t]) => [r, whenOf(t)])),
+    dates =
+      when.size > 0 &&
+      new Set([...when.values()].map((w) => w?.scale)).size === 1 &&
+      ![...when.values()].includes(null);
+  return rows.sort(
+    (a, b) =>
+      +!v.get(a) - +!v.get(b) ||
+      dir * (dates && v.get(a) ? when.get(a)!.at - when.get(b)!.at : n.compare(v.get(a)!, v.get(b)!)),
+  );
 }
 /** The fields of these blocks, those most of them have first. `first` come before all others. */
 export function fieldColumns(blocks: Iterable<Block>, first: string[] = [], last: string[] = []) {
