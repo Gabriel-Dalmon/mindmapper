@@ -1,11 +1,11 @@
 // A block's kind, and what every new block of that kind starts with.
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
-import { covers, dropPattern, patternFrom, patternOf, setKindLook, setPattern } from '../core/kinds';
+import { covers, dropPattern, patternFrom, patternOf, styleKind } from '../core/kinds';
 import { must, reflow } from '../core/layout';
 import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
-import type { Block, Board, Project } from '../core/types';
+import type { Block, Board, Project, Theme } from '../core/types';
 import { $, isEnter } from '../dom';
 import { toast } from '../state/actions';
 import { saveProject, useProject } from '../state/projects';
@@ -84,7 +84,7 @@ export function KindPattern({ b }: { b: Block }) {
     kind = b.kind.trim(),
     home = useProject(),
     known = patternOf(patterns(board), kind),
-    has = known && (known.fields.length || known.color) ? known : undefined, // a look alone is shown elsewhere
+    has = known && (known.fields.length || (known.color && !known.linked)) ? known : undefined, // how they look is shown elsewhere
     mine = patternFrom(b);
   if (!kind || (!has && !mine.fields.length)) return null;
   // In a project it holds for every board there.
@@ -94,14 +94,12 @@ export function KindPattern({ b }: { b: Block }) {
     saveProject(next);
     toast(said, 'Undo', () => saveProject({ ...(project(home!.id) ?? home!), kinds: home!.kinds }));
   };
-  const put = (to: Pick<Board, 'kinds'>) => {
-    const look = patternOf(to, kind)?.look;
-    setPattern(to, look ? { ...mine, look } : mine);
-  };
-  const forget = (from: Pick<Board, 'kinds'>) => {
-    const look = patternOf(from, kind)?.look;
+  const put = (to: Theme) => styleKind(to, kind, { fields: mine.fields });
+  /** The fields go, and a colour that only new ones got. How they all look is the theme's. */
+  const forget = (from: Theme) => {
+    const { look, linked, color } = patternOf(from, kind) ?? {};
     dropPattern(from, kind);
-    if (look) setKindLook(from, kind, look);
+    styleKind(from, kind, { look, color: linked && color });
   };
   const save = () => (home ? inProject(`Saved for every board in ${home.name}`, (p) => put(p)) : change((x) => put(x)));
   const drop = () => {
@@ -111,13 +109,11 @@ export function KindPattern({ b }: { b: Block }) {
   if (!has)
     return (
       <div className="said pattern">
-        <Button onClick={save}>
-          Start every new “{kind}” with these fields{mine.color && ' and this colour'}
-        </Button>
+        <Button onClick={save}>Start every new “{kind}” with these fields</Button>
       </div>
     );
   const same = covers(mine, has),
-    color = has.color ? ' and colour' : '';
+    color = has.color && !has.linked ? ' and a colour' : '';
   return (
     <div className="said pattern">
       <span>

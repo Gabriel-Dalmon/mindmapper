@@ -1,33 +1,37 @@
 import { useEffect } from 'react';
 import { find, nameOf } from '../core/layout';
-import { bendsFrom, isLoose, turned, USUAL, WIDTHS } from '../core/links';
+import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL } from '../core/links';
 import { change, put } from '../core/store';
-import type { Link } from '../core/types';
+import { styleLink } from '../core/kinds';
+import { hasOwn, linkLook, rulesOf } from '../core/theme';
+import type { Link, LinkStyle, Project } from '../core/types';
 import { ARROWS, closePanel, jump, linkOf, undoToast } from '../state/actions';
 import { edgeOf, revealLink, setVia } from '../state/links';
-import { useBoard } from '../state/ui';
+import { spread } from '../state/theme';
+import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { LinkNames } from './LinkNames';
+import { LINE, THICK } from './LinkStyle';
 import { Sheet } from './Sheet';
+import { Styled } from './Styled';
 import { Swatches } from './Swatches';
 
-const THICK = ['Thin', 'Normal', 'Thick', 'Wide'].map((t, i) => [String(WIDTHS[i]), t] as const),
-  LINE = [
-    ['', 'Solid'],
-    ['dashed', 'Dashed'],
-    ['dotted', 'Dotted'],
-  ] as const,
-  BENDS = [
-    ['', 'Curved'],
-    ['angled', 'Angled'],
-  ] as const;
+const BENDS = [
+  ['', 'Curved'],
+  ['angled', 'Angled'],
+] as const;
 
 export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
   const board = useBoard(),
     l = board.links.find((x) => x.id === id);
   useEffect(() => queueMicrotask(() => revealLink(id)), [id]); // once the panel has its size
+  useUi((s) => s.looks); // the project's theme may change
   if (!l) return null;
+  const rules = rulesOf(board),
+    theme = rules.link(l.label),
+    label = l.label.trim(),
+    now = linkLook(rules, l);
   /** What is undefined goes, back to how links usually are. */
   const set = (patch: Partial<Link>, key = Object.keys(patch).join() + id) =>
     change((b) => {
@@ -35,6 +39,25 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
       Object.assign(x, patch);
       for (const k of Object.keys(patch) as (keyof Link)[]) if (x[k] === undefined) delete x[k];
     }, key);
+  /** One thing about how it looks; left to the theme when that says the same. */
+  const style = (patch: Partial<LinkStyle>, key?: string) => {
+    const usual = { color: theme.color ?? 'plain', width: theme.width ?? USUAL, line: theme.line ?? 'solid' };
+    for (const k of STYLE_KEYS) if (k in patch && patch[k] === usual[k]) patch[k] = undefined;
+    set(patch, key);
+  };
+  const follow = (x: Link) => STYLE_KEYS.forEach((k) => delete x[k]);
+  const all = (to: Project | null) =>
+    spread(
+      to,
+      (t) =>
+        styleLink(t, label, Object.fromEntries(STYLE_KEYS.flatMap((k) => (l[k] === undefined ? [] : [[k, l[k]]])))),
+      (b) => {
+        follow(linkOf(b, id));
+        // or the board would go on saying otherwise
+        if (to) styleLink(b, label, Object.fromEntries(STYLE_KEYS.map((k) => [k, undefined])));
+      },
+      `Every “${label}” ${to ? 'in ' + to.name : 'on this board'} now looks like this`,
+    );
   const swap = () =>
     change((b) => {
       b.links = b.links.map((x) => (x.id === id ? turned(x) : x));
@@ -96,19 +119,21 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
         }}
       />
       <h3>Look</h3>
-      <Swatches
-        id={id}
-        value={l.color ?? 'plain'}
-        plain="var(--ink)"
-        onPick={(c, key) => set({ color: c === 'plain' ? undefined : c }, key)}
-      />
+      <Swatches id={id} value={now.color ?? 'plain'} plain="var(--ink)" onPick={(c, key) => style({ color: c }, key)} />
       <Segmented
         label="Thickness"
         options={THICK}
-        value={String(l.width ?? USUAL)}
-        onPick={(w) => set({ width: +w === USUAL ? undefined : +w })}
+        value={String(now.width ?? USUAL)}
+        onPick={(w) => style({ width: +w })}
       />
-      <Segmented label="Line" options={LINE} value={l.line ?? ''} onPick={(line) => set({ line: line || undefined })} />
+      <Segmented label="Line" options={LINE} value={now.line ?? 'solid'} onPick={(line) => style({ line })} />
+      <Styled
+        name={label}
+        own={hasOwn(l)}
+        theme={Object.keys(theme).length > 0}
+        onSpread={all}
+        onFollow={() => change((b) => follow(linkOf(b, id)))}
+      />
       {l.via && (
         <Segmented
           label="Bends"

@@ -153,9 +153,9 @@ test('the fields of one block become the start of others, until removed', async 
   await card(app, 'Hall');
   await app.press('+ Field');
   await page.keyboard.type('size');
-  await app.press('Start every new “room” with these fields and this colour');
-  expect((await app.board()).kinds).toEqual([{ name: 'room', fields: ['size'], color: 'yellow' }]);
-  await expect(page.locator('.pattern')).toContainText('starts with these fields and colour');
+  await app.press('Start every new “room” with these fields');
+  expect((await app.board()).kinds).toEqual([{ name: 'room', fields: ['size'] }]);
+  await expect(page.locator('.pattern')).toContainText('starts with these fields');
   await app.press('Done');
   await page.keyboard.press('Escape'); // nothing selected
 
@@ -170,7 +170,6 @@ test('the fields of one block become the start of others, until removed', async 
     title: 'Pantry',
     kind: 'room',
     fields: [{ name: 'size', value: '' }],
-    color: 'yellow',
   });
   await page.locator('#views').getByRole('button', { name: 'Map' }).tap();
 

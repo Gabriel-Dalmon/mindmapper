@@ -83,6 +83,9 @@ function ThisBoard({ rename }: { rename?: boolean }) {
       </Field>
       <StructurePicker />
       <TintPicker />
+      <Row>
+        <Button onClick={() => openPanel({ name: 'theme', id: null })}>Theme of this board…</Button>
+      </Row>
       <BoardPointers />
     </>
   );

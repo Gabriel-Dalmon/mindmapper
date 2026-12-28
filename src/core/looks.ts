@@ -1,6 +1,6 @@
 // How a card looks: said by the block itself, else by the board for its kind, else by the project. Every block is the same
 // kind of thing underneath; a look only changes how it is drawn.
-import type { Content, Field, KindPattern, LookName } from './types';
+import type { Field, KindPattern, LookName, Theme } from './types';
 
 export const LOOKS: [LookName, string][] = [
   ['card', 'Card'],
@@ -21,15 +21,15 @@ export const firstPattern = (kind: string): KindPattern | undefined => {
   return p && { ...structuredClone(p), name: kind.trim() };
 };
 
-type Patterned = Partial<Pick<Content, 'kinds'>> & { id?: string };
-/** What the project of a board says about kinds. projects.ts fills this in, because layout may not read storage itself. */
-let ofProject: (id: string) => KindPattern[] | undefined = () => undefined;
-export const readProjectKinds = (fn: typeof ofProject) => void (ofProject = fn);
+/** The theme of a board's project. projects.ts fills this in, because layout may not read storage itself. */
+let ofProject: (id: string) => Theme | undefined = () => undefined;
+export const readProjectThemes = (fn: typeof ofProject) => void (ofProject = fn);
+export const themeOfProject = (id: string) => ofProject(id);
 
 /** The look of each kind on a board. */
-export function kindLooks(board: Patterned): (kind: string) => LookName {
+export function kindLooks(board: Theme & { id?: string }): (kind: string) => LookName {
   const by = new Map<string, LookName>();
-  for (const p of [...((board.id && ofProject(board.id)) || []), ...(board.kinds ?? [])])
+  for (const p of [...((board.id && ofProject(board.id)?.kinds) || []), ...(board.kinds ?? [])])
     if (p.look) by.set(kindKey(p.name), p.look);
   return (kind) => (by.size && by.get(kindKey(kind))) || 'card';
 }

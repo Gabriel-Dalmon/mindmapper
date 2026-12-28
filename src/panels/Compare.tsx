@@ -2,7 +2,7 @@ import { sideBySide } from '../core/compare';
 import { find, hexOf, inkOn } from '../core/layout';
 import type { Block } from '../core/types';
 import { copyText, jump, openPanel, untitled } from '../state/actions';
-import { useBoard } from '../state/ui';
+import { useThemed } from '../state/ui';
 import { Button, Row } from '../ui/controls';
 import type { CSSProperties } from 'react';
 import { BlockPicker } from './BlockPicker';
@@ -11,7 +11,7 @@ import { Sheet } from './Sheet';
 const MOST = 3; // more do not fit beside each other on a phone
 /** Two or three blocks side by side, with their fields lined up. */
 export function Compare({ id, also, adding }: { id: string; also: string[]; adding?: boolean }) {
-  const board = useBoard(),
+  const board = useThemed(),
     blocks = [id, ...also].map((x) => find(board, x)).filter((b): b is Block => !!b),
     rest = blocks.slice(1).map((b) => b.id);
   if (!blocks.length) return null;

@@ -12,7 +12,8 @@ Read README.md first: it has the commands, the file map and the release steps.
 - A field value of `=sum` is a rule, not text: show it with `shownFields()` or `textOf()` (`src/core/totals.ts`, `src/core/cells.ts`).
 - A block with a `shape` (`src/core/shape.ts`) is drawn as large as its contents need, but its own `w` and `h` never follow: a `Rect` says where it is drawn (`sx`, `sy`) and where its contents are measured from (`ox`, `oy`). Shapes push nothing aside and are never pushed.
 - An end of a link may be tied to nothing (`from` or `to` is `''`, `src/core/links.ts`). Use `joining()` where only links between blocks count, `goesWith()` to remove links with blocks, and `copied()` to copy them.
-- How a card looks is said by the block, else the board's kind, else the project's kind (`src/core/looks.ts`). There is one kind of block: a look only changes how it is drawn.
+- How a block or link looks is said by itself, else by the board's theme, else by the project's (`src/core/theme.ts`), by kind for blocks and by label for links. There is one kind of block: a look only changes how it is drawn.
+- Nothing from a theme is copied into blocks or links. Read colours for drawing from `themed()` or `useThemed()`, never from `b.color` of the board itself, and set `ownColor` when a person picks a colour for one block. A colour of a kind without `linked` is from before themes: only new blocks get it.
 - Pictures are kept apart from boards under `blockplan.picture.*` (`src/core/pictures.ts`), and a block only names one. Whatever stores boards somewhere new has to count as using them in `sweep()`.
 - An @name in a note leads where the ref of that name does, and the ref goes when the name does (`src/core/tags.ts`).
 - Projects live under `blockplan.project.*`, and boards do not mention them. New boards are made with `startBoard()`, so they join the project on screen.

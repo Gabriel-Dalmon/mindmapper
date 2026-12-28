@@ -1,11 +1,21 @@
 // Projects: a name for a set of boards, and where each stands on the project's own map. Each has a key of its own,
 // so boards say nothing about it. A board is in one project at most.
-import { bringPatterns, cleanKinds, followKind, patternOf, setKindLook, setPattern } from './kinds';
-import { firstPattern, kindKey, readProjectKinds } from './looks';
+import {
+  bringPatterns,
+  cleanKinds,
+  cleanLinkStyles,
+  followKind,
+  patternOf,
+  setPattern,
+  styleKind,
+  styleLink,
+} from './kinds';
+import { firstPattern, kindKey, readProjectThemes } from './looks';
+import { themed } from './theme';
 import { find } from './layout';
 import { keyOf } from './refs';
 import { dump, edit, get, makeId, prepare, PROJECT, put, projectsAt, remove } from './store';
-import type { Block, Board, Content, KindPattern, Loose, Project } from './types';
+import type { Block, Board, Content, Loose, Project, Theme } from './types';
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
 export const nameFor = (s: unknown) =>
@@ -14,6 +24,7 @@ export const nameFor = (s: unknown) =>
 export function cleanProject(raw: Loose | null | undefined, id: string): Project {
   const seen = new Set<string>(),
     kinds = cleanKinds(raw?.kinds),
+    linkStyles = cleanLinkStyles(raw?.linkStyles),
     p: Project = { id, name: nameFor(raw?.name), updated: num(raw?.updated) ?? 0, boards: [] };
   for (const b of (Array.isArray(raw?.boards) ? raw.boards : []) as Loose[]) {
     if (typeof b?.id !== 'string' || !/^[\w-]+$/.test(b.id) || seen.has(b.id)) continue;
@@ -23,6 +34,7 @@ export function cleanProject(raw: Loose | null | undefined, id: string): Project
     p.boards.push({ id: b.id, ...(x !== undefined && y !== undefined ? { x, y } : {}) });
   }
   if (kinds.length) p.kinds = kinds;
+  if (linkStyles.length) p.linkStyles = linkStyles;
   return p;
 }
 const parsed = (id: string, raw: string | null) => {
@@ -48,11 +60,16 @@ export function createProject(name: string, boards: string[] = []) {
   return p.id;
 }
 
-/** What each kind on a board starts with: what its project says, then what the board says itself. */
-export function patterns(board: Pick<Board, 'id' | 'kinds'>): { kinds?: KindPattern[] } {
-  const all = { kinds: projectOf(board.id)?.kinds };
+/** The theme that holds on a board. How things look is its own to say before its project; what a kind starts with, the project's. */
+export function patterns(board: Theme & { id: string }): Theme {
+  const home = projectOf(board.id),
+    all: Theme = { kinds: home?.kinds, linkStyles: home?.linkStyles };
   bringPatterns(all, board);
-  for (const p of board.kinds ?? []) if (p.look) setKindLook(all, p.name, p.look); // a board may look its own way
+  for (const p of board.kinds ?? []) {
+    if (p.look) styleKind(all, p.name, { look: p.look });
+    if (p.linked) styleKind(all, p.name, { color: p.color });
+  }
+  for (const s of board.linkStyles ?? []) styleLink(all, s.name, s);
   return all;
 }
 /** Gives a block all that comes with its kind. The first of its kind on a board may bring a pattern the app knows. */
@@ -63,23 +80,19 @@ export function giveKind(board: Board, b: Block) {
   followKind(patterns(board), b);
 }
 // Asked for on every layout, so it is only read again after a project changed.
-let known: { at: number; by: Map<string, KindPattern[] | undefined> } = { at: -1, by: new Map() };
-readProjectKinds((id) => {
+let known: { at: number; by: Map<string, Theme | undefined> } = { at: -1, by: new Map() };
+readProjectThemes((id) => {
   if (known.at !== projectsAt) known = { at: projectsAt, by: new Map() };
-  if (!known.by.has(id)) known.by.set(id, projectOf(id)?.kinds);
+  if (!known.by.has(id)) known.by.set(id, projectOf(id));
   return known.by.get(id);
 });
-export const withPatterns = <T extends Pick<Board, 'id' | 'kinds'>>(board: T): T => {
-  const { kinds } = patterns(board);
-  return kinds ? { ...board, kinds } : board;
+export const withPatterns = <T extends Theme & { id: string }>(board: T): T => {
+  const { kinds, linkStyles } = patterns(board);
+  return kinds || linkStyles ? { ...board, ...(kinds && { kinds }), ...(linkStyles && { linkStyles }) } : board;
 };
-/** A board leaving its project takes along what its kinds start with. */
+/** A board leaving its project takes the theme along. */
 function takeAlong(id: string, from: Project) {
-  if (from.kinds?.length)
-    edit(id, (b) => {
-      const { kinds } = patterns(b);
-      if (kinds) b.kinds = kinds;
-    });
+  if (from.kinds?.length || from.linkStyles?.length) edit(id, (b) => Object.assign(b, withPatterns(b)));
 }
 /** Puts a board in a project, or in none. Returns a way back. */
 export function moveBoard(id: string, to: string | null) {
@@ -93,7 +106,20 @@ export function moveBoard(id: string, to: string | null) {
     }
     if (into) {
       const p: Project = { ...into, boards: [...into.boards, { id }] };
-      edit(id, (b) => bringPatterns(p, b), true);
+      // what its kinds start with holds for the project too; how they look stays the board's own
+      const starts = (b: Board) => (b.kinds ?? []).filter((k) => k.fields.length || (k.color && !k.linked));
+      edit(
+        id,
+        (b) =>
+          bringPatterns(p, {
+            kinds: starts(b).map(({ name, fields, color, linked }) => ({
+              name,
+              fields,
+              ...(color && !linked ? { color } : {}),
+            })),
+          }),
+        true,
+      );
       saveProject(p);
     }
   }
@@ -112,7 +138,7 @@ export function boardsIn(p: Project, all: Board[]) {
 }
 /** The project as a board: a card with a small picture for each board, and a line where one points to another. */
 export function atlas(p: Project, all: Board[]): Content {
-  const inside = boardsIn(p, all),
+  const inside = boardsIn(p, all).map(themed),
     ids = new Set(inside.map((b) => b.id)),
     links = new Map<string, Content['links'][number] & { n: number }>();
   const card = { kind: '', note: '', detail: '', fields: [], color: 'plain', open: true };

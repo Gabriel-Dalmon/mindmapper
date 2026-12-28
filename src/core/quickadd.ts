@@ -62,7 +62,9 @@ export function addParts(got: Parsed, { root, into, centre }: Where) {
   for (const n of got.blocks) {
     const { color } = n;
     followKind(kinds, n);
-    if (got.given.get(n.id)?.color) n.color = color; // a colour written in the text wins
+    if (!got.given.get(n.id)?.color) continue;
+    n.color = color; // a colour written in the text wins
+    if (patternOf(kinds, n.kind)?.linked) n.ownColor = true;
   }
   got.structure = S.board.structure;
   got.detail = S.board.detail;

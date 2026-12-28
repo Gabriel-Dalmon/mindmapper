@@ -19,6 +19,7 @@ import { change, newId, S } from '../core/store';
 import type { Block, Board, Box, Dot, Rect, Spot } from '../core/types';
 import { camera, centre, fit, scene } from '../map/camera';
 import { blank, editBlock, select, toast } from './actions';
+import { themed } from '../core/theme';
 import { ui, type Shaping } from './ui';
 
 const now = ui.getState,
@@ -33,7 +34,7 @@ const ownBox = (r: Rect): Box => ({ x: r.x - r.sx, y: r.y - r.sy, ...ownSize(r.b
 
 /** Draws a new block, or another shape for the block `id`. */
 export function startDraw(id: string | null, parent = now().root) {
-  const color = id ? must(S.board, id).color : randomColor(S.board.blocks);
+  const color = id ? must(themed(S.board), id).color : randomColor(S.board.blocks);
   set({
     shaping: { id, parent, color, dots: [], closed: false, at: null, past: [] },
     panel: null,

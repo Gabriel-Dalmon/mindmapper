@@ -29,7 +29,17 @@ import {
   within,
 } from './layout';
 import { shownValue, sumIn, sumOut } from './totals';
-import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
+import {
+  cleanKinds,
+  cleanLinkStyles,
+  patternOf,
+  readLinkStyle,
+  readPattern,
+  styleOf,
+  writeLinkStyle,
+  writePattern,
+} from './kinds';
+import { flat, follows, rulesOf } from './theme';
 import { isLook } from './looks';
 import { isPictureId, loaded } from './pictures';
 import { cleanRefs, HERE, refsOut } from './refs';
@@ -105,6 +115,9 @@ export function part(board: Content, id: string | null): Part {
         return { ...l, other: o.id, title: one(o.title) || 'Untitled' };
       }),
     kinds: board.kinds?.filter((p) => board.blocks.some((b) => inner.has(b.id) && patternOf({ kinds: [p] }, b.kind))),
+    linkStyles: board.linkStyles?.filter((s) =>
+      board.links.some((l) => ends(l) === 2 && styleOf({ linkStyles: [s] }, l.label)),
+    ),
   };
 }
 const kidMap = (board: Content) => {
@@ -122,9 +135,14 @@ const kidMap = (board: Content) => {
 export interface Want {
   layout?: boolean;
   hidden?: boolean;
+  /** How kinds and labels look. As `layout` when not said; without it, a layout spells it out for each block and link. */
+  theme?: boolean;
 }
 // Content only by default. `layout` adds colours, positions, sizes and folding, which makes it lossless.
-export function toMarkdown(board: Part, { layout = false, hidden = true }: Want = {}) {
+export function toMarkdown(whole: Part, { layout = false, hidden = true, theme = layout }: Want = {}) {
+  const board = theme || !layout ? whole : flat(whole),
+    rules = rulesOf(board === whole ? board : {}),
+    styles = (theme && board.linkStyles) || [];
   const has = (f: (b: Block) => unknown) => board.blocks.some(f),
     links = layout ? board.links : joining(board.links), // an arrow tied to nothing is only drawn
     dirs = new Set(links.map((l) => l.dir)),
@@ -132,6 +150,9 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
   if (has((b) => b.parent)) help.push('an indented block is inside the one above it');
   if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
   if (board.kinds?.length) help.push('"Fields of" a kind are what a new block of that kind starts with');
+  if (theme && board.kinds?.some((p) => p.linked || p.look))
+    help.push('{all colour} and [look] there are how every block of the kind looks');
+  if (styles.length) help.push('"Links called" a label are how links with that label look');
   if (has((b) => b.note)) help.push('> is a note');
   if (hidden && has((b) => b.detail)) help.push('>> is a hidden note, shown only when the card is opened');
   if (has((b) => b.refs))
@@ -154,7 +175,10 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
   if (board.partOf) out.push(`Part of: ${board.partOf}`);
   out.push(
-    ...(board.kinds ?? []).filter((p) => layout || p.fields.length || !p.look).map((p) => writePattern(p, layout)),
+    ...(board.kinds ?? [])
+      .filter((p) => theme || p.fields.length || !(p.look || p.linked))
+      .map((p) => writePattern(p, theme)),
+    ...styles.map(writeLinkStyle),
   );
   out.push('', `<!-- ${help.join('; ')}. -->`, '', '## Blocks');
   const kids = kidMap(board),
@@ -165,7 +189,7 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
         out.push(
           `${ind}- [${b.id}] ${title}${b.kind || risky ? ` (${one(b.kind)})` : ''}` +
             (layout
-              ? `${b.color && b.color !== 'plain' ? ` {${b.color}}` : ''} @${b.x},${b.y}${b.w || b.h ? ` =${b.w || 0}x${b.h || 0}` : ''}${b.open === false ? ' [closed]' : ''}${b.full ? ' [full]' : ''}`
+              ? `${b.ownColor || (b.color !== 'plain' && !follows(rules, b)) ? ` {${b.color}}` : ''} @${b.x},${b.y}${b.w || b.h ? ` =${b.w || 0}x${b.h || 0}` : ''}${b.open === false ? ' [closed]' : ''}${b.full ? ' [full]' : ''}`
               : '') +
             (b.graph ? ' [subgraph]' : ''),
         );
@@ -284,7 +308,10 @@ function toStates(board: Content) {
 }
 
 /* JSON: content first, for other programs; everything about looks sits apart in `layout`. */
-export function toJSON(board: Part, { layout = true, hidden = true }: Want = {}) {
+export function toJSON(whole: Part, { layout = true, hidden = true, theme = layout }: Want = {}) {
+  const board = theme || !layout ? whole : flat(whole),
+    rules = rulesOf(board === whole ? board : {}),
+    known = (board.kinds ?? []).filter((p) => theme || p.fields.length || !(p.look || p.linked));
   const link = (l: Link) => ({ from: l.from || null, to: l.to || null, type: l.label, direction: DIRS[l.dir] }),
     links = layout ? board.links : joining(board.links),
     looks = links.flatMap((l, i) => {
@@ -297,7 +324,11 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
     version: 2,
     about:
       'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
-      (board.kinds?.length ? ' kinds: the fields a new block of that kind starts with.' : '') +
+      (known.length ? ' kinds: the fields a new block of that kind starts with.' : '') +
+      (theme && known.some((p) => p.linked || p.look)
+        ? ' A kind that is linked gives its color to every block of it, and its look says how they are drawn.'
+        : '') +
+      (theme && board.linkStyles?.length ? ' linkStyles: how links of a type look.' : '') +
       (layout && links.some(isLoose) ? ' A link with a null end only points there on the drawing.' : '') +
       (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : '') +
       (board.blocks.some((b) => b.refs)
@@ -306,16 +337,17 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
     name: board.name,
     ...(board.partOf ? { partOf: board.partOf } : {}),
     structure: board.structure || 'free',
-    ...(board.kinds?.length
+    ...(known.length
       ? {
-          kinds: board.kinds.map(({ name, fields, color, look }) => ({
+          kinds: known.map(({ name, fields, color, linked, look }) => ({
             name,
             fields,
-            ...(layout && color ? { color } : {}),
-            ...(layout && look ? { look } : {}),
+            ...(theme && color ? { color, ...(linked ? { linked } : {}) } : {}),
+            ...(theme && look ? { look } : {}),
           })),
         }
       : {}),
+    ...(theme && board.linkStyles?.length ? { linkStyles: board.linkStyles } : {}),
     blocks: board.blocks.map((b) => {
       const fs = b.fields || [],
         o: Loose = {
@@ -347,7 +379,8 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
             y: b.y,
             ...(b.w ? { width: b.w } : {}),
             ...(b.h ? { height: b.h } : {}),
-            color: b.color || 'plain',
+            ...(follows(rules, b) ? {} : { color: b.color || 'plain' }),
+            ...(b.ownColor ? { ownColor: true } : {}),
             ...(b.open === false ? { folded: true } : {}),
             ...(b.full ? { full: true } : {}),
             ...(b.shape ? { shape: writeShape(b.shape) } : {}),
@@ -392,6 +425,7 @@ function fromJSON(raw: Loose): Parsed {
         ['w', 'width'],
         ['h', 'height'],
         ['color', 'color'],
+        ['ownColor', 'ownColor'],
         ['full', 'full'],
         ['shape', 'shape'],
         ['area', 'area'],
@@ -543,6 +577,7 @@ export function clean(raw: Loose): Content {
       [ax, ay, aw] = ['x', 'y', 'w'].map((k) => num(r.area?.[k]));
     if (shape) b.shape = shape;
     if (shape && ax != null && ay != null && aw) b.area = { x: ax, y: ay, w: Math.max(80, aw) };
+    if (r.ownColor === true) b.ownColor = true;
     if (isLook(r.look)) b.look = r.look;
     if (isPictureId(r.picture)) b.picture = r.picture;
     blocks.push(b);
@@ -572,7 +607,8 @@ export function clean(raw: Loose): Content {
         label: one(l.label),
       });
   }
-  const kinds = cleanKinds(raw?.kinds);
+  const kinds = cleanKinds(raw?.kinds),
+    linkStyles = cleanLinkStyles(raw?.linkStyles);
   return {
     structure: STRUCTURES.includes(raw?.structure) ? raw.structure : 'free',
     detail: DETAILS.includes(raw?.detail) ? raw.detail : 'summary',
@@ -584,6 +620,7 @@ export function clean(raw: Loose): Content {
       .map(one)
       .filter(Boolean),
     ...(kinds.length ? { kinds } : {}),
+    ...(linkStyles.length ? { linkStyles } : {}),
   };
 }
 
@@ -607,6 +644,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
     isPart = false;
   const inbox: string[] = [],
     kinds: Loose[] = [],
+    linkStyles: Loose[] = [],
     stack: { ind: number; id: string }[] = [],
     given = new Map<string, Given>();
   const fresh = () => {
@@ -660,6 +698,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
       const kind = readPattern(line);
       if (kind) {
         kinds.push(kind);
+        continue;
+      }
+      const style = readLinkStyle(line);
+      if (style) {
+        linkStyles.push(style);
         continue;
       }
     }
@@ -748,9 +791,12 @@ export function parse(text: string, taken: string[] = []): Parsed {
   });
   for (const b of blocks)
     for (const r of (b.refs ?? []) as Loose[]) if (r.board === HERE) r.block = rename.get(r.block) ?? r.block;
+  // a colour written for one block goes before that of its kind
+  const all = cleanKinds(kinds);
+  for (const b of blocks) if (b.color && patternOf({ kinds: all }, b.kind)?.linked) b.ownColor = true;
   // `given` tells an import what was really written, so silence never overwrites what a board already has.
   return {
-    ...clean({ name, blocks, links, inbox, structure, detail, kinds }),
+    ...clean({ name, blocks, links, inbox, structure, detail, kinds, linkStyles }),
     given,
     hasStructure: !!structure,
     isPart,

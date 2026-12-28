@@ -27,9 +27,9 @@ const ROAD = { from: 'a', to: 'b', dir: '--', label: 'road', color: 'coral', wid
 const said = (b: { links: Link[] }) => b.links.map(({ id: _, ...l }) => l);
 
 describe('What a link may be', () => {
-  test('plain ones are stored as they always were', () => {
+  test('the usual look is kept when it is said, because a theme may say otherwise', () => {
     expect(make([{ from: 'a', to: 'b', dir: '->', label: 'x', color: 'plain', width: 3 }]).links).toEqual([
-      { id: 'l1', from: 'a', to: 'b', dir: '->', label: 'x' },
+      { id: 'l1', from: 'a', to: 'b', dir: '->', label: 'x', color: 'plain', width: 3 },
     ]);
   });
   test('is repaired instead of trusted', () => {

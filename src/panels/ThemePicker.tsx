@@ -16,7 +16,7 @@ export function ThemePicker() {
   const { theme, mode } = useUi();
   return (
     <>
-      <h3>Look</h3>
+      <h3>Look of the app</h3>
       <div className="themes" role="group" aria-label="Theme">
         {(Object.entries(THEMES) as [ThemeId, Theme][]).map(([id, t]) => (
           <Button

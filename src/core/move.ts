@@ -1,5 +1,5 @@
 // Moving a block, with all it holds, to another board. What pointed to it anywhere follows it there.
-import { bringPatterns, patternOf } from './kinds';
+import { bringPatterns, patternOf, styleOf } from './kinds';
 import { bounds, freeSpot, kidsOf, layout, must, reflow, rootOf, settle, within } from './layout';
 import { canvasOf, copied, isLoose, shift } from './links';
 import { patterns } from './projects';
@@ -89,18 +89,25 @@ export function carry(from: Board, id: string, target: Board, { stay, contents }
       delete root.graph;
       setRefs(root, [...(root.refs ?? []), ref]);
     } else {
-      const { x, y, w, title, kind, color, parent } = root;
+      const { x, y, w, title, kind, color, ownColor, look, parent } = root;
       const left: Block = { id, title, kind, note: '', detail: '', fields: [], color, parent, x, y, open: true };
       if (w) left.w = w;
+      if (ownColor) left.ownColor = ownColor;
+      if (look) left.look = look;
       if (root.shape) Object.assign(left, { shape: root.shape, h: root.h }); // a region stays on its map
       setRefs(left, [ref]);
       here.blocks[here.blocks.indexOf(root)] = left;
     }
     reflow(here, id);
   }
-  const used = patterns(from).kinds?.filter((p) => fresh.some((b) => patternOf({ kinds: [p] }, b.kind))),
-    known = patterns(to);
-  bringPatterns(to, { kinds: used?.filter((p) => !patternOf(known, p.name)) });
+  const known = patterns(to),
+    { kinds, linkStyles } = patterns(from);
+  bringPatterns(to, {
+    kinds: kinds?.filter((p) => !patternOf(known, p.name) && fresh.some((b) => patternOf({ kinds: [p] }, b.kind))),
+    linkStyles: linkStyles?.filter(
+      (s) => !styleOf(known, s.name) && to.links.some((l) => styleOf({ linkStyles: [s] }, l.label)),
+    ),
+  });
   return { here, to, ids, lost };
 }
 /** Points a board's refs to where the moved blocks are now. True when it had any. */

@@ -207,12 +207,14 @@
 .frow [aria-invalid='true'] {
   border-color: var(--hot);
 }
-.pattern {
+.pattern,
+.styled {
   margin-top: 4px;
   font-size: 14px;
   color: var(--soft);
 }
-.said.pattern button {
+.said.pattern button,
+.said.styled button {
   flex: none;
   max-width: 100%;
   font-weight: 500;
@@ -488,4 +490,57 @@
   object-fit: cover;
   object-position: 50% 30%;
   border-radius: var(--radius-control);
+}
+/* The theme page */
+.styled {
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.styled span {
+  flex: 1 1 100%;
+}
+.styles {
+  flex-wrap: wrap;
+}
+#sheet .styles .go {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.styles .go span {
+  flex: 1;
+  min-width: 0;
+}
+.sampled {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  border-radius: calc(var(--radius-control) / 2);
+  background: var(--c);
+}
+.sampled.unset {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+.sampled.portrait {
+  width: 26px;
+  height: 32px;
+  margin: 0 9px;
+  border: 4px solid var(--c);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--panel) 60%, var(--c));
+}
+.sampled.label {
+  height: 6px;
+  border-radius: 3px;
+}
+svg.sampled {
+  height: 24px;
+  background: none;
+  stroke-linecap: round;
+}
+.styling {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 0 0 14px;
 }
