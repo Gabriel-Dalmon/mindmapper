@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { find, nameOf } from '../core/layout';
-import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL } from '../core/links';
-import { change, put } from '../core/store';
+import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL, WIDTHS } from '../core/links';
+import { change, keepStep, put } from '../core/store';
 import { styleLink } from '../core/kinds';
 import { hasOwn, linkLook, rulesOf } from '../core/theme';
 import type { Link, LinkStyle, Project } from '../core/types';
@@ -9,10 +9,11 @@ import { ARROWS, closePanel, jump, linkOf, undoToast } from '../state/actions';
 import { edgeOf, revealLink, setVia } from '../state/links';
 import { spread } from '../state/theme';
 import { useBoard, useUi } from '../state/ui';
-import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
+import { Button, Field, ListRow, Row, Segmented, Slider, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { LinkNames } from './LinkNames';
-import { LINE, THICK } from './LinkStyle';
+import { LINE } from './LinkStyle';
+import { LookHead } from './LookHead';
 import { Sheet } from './Sheet';
 import { Styled } from './Styled';
 import { Swatches } from './Swatches';
@@ -56,7 +57,7 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
         // or the board would go on saying otherwise
         if (to) styleLink(b, label, Object.fromEntries(STYLE_KEYS.map((k) => [k, undefined])));
       },
-      `Every “${label}” ${to ? 'in ' + to.name : 'on this board'} now looks like this`,
+      `Applied to every “${label}” in ${to ? to.name : 'this board'}`,
     );
   const swap = () =>
     change((b) => {
@@ -81,7 +82,7 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
     find(board, at) ? (
       <ListRow title={nameOf(board, at)} sub={sub} onPick={() => jump(at)} />
     ) : (
-      <ListRow title="Not tied to a block" sub={sub} off onPick={() => {}} />
+      <ListRow title="Not connected" sub={sub} off onPick={() => {}} />
     );
   return (
     <Sheet title={isLoose(l) ? 'Edit arrow' : 'Edit link'}>
@@ -107,7 +108,7 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
       </Field>
       <LinkNames value={l.label} onPick={(label) => set({ label })} />
       <div className="cap" id="dir-cap">
-        Arrow type
+        Direction
       </div>
       <Segmented
         labelledBy="dir-cap"
@@ -118,22 +119,19 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
           put('blockplan.dir', dir);
         }}
       />
-      <h3>Look</h3>
+      <LookHead />
       <Swatches id={id} value={now.color ?? 'plain'} plain="var(--ink)" onPick={(c, key) => style({ color: c }, key)} />
-      <Segmented
+      <Slider
         label="Thickness"
-        options={THICK}
-        value={String(now.width ?? USUAL)}
-        onPick={(w) => style({ width: +w })}
+        steps={WIDTHS}
+        value={now.width ?? USUAL}
+        onPick={(width) => {
+          keepStep('width' + id); // one drag, one step to undo
+          style({ width });
+        }}
       />
       <Segmented label="Line" options={LINE} value={now.line ?? 'solid'} onPick={(line) => style({ line })} />
-      <Styled
-        name={label}
-        own={hasOwn(l)}
-        theme={Object.keys(theme).length > 0}
-        onSpread={all}
-        onFollow={() => change((b) => follow(linkOf(b, id)))}
-      />
+      <Styled name={label} own={hasOwn(l)} onSpread={all} onFollow={() => change((b) => follow(linkOf(b, id)))} />
       {l.via && (
         <Segmented
           label="Bends"
@@ -143,8 +141,7 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
         />
       )}
       <p>
-        On the map, drag a small dot to bend the line
-        {l.via ? ', or tap a round one to take that bend out' : ''}. Drag an end to tie it to another block, or to none.
+        Drag a dot on the line to bend it{l.via ? ', or tap a bend to remove it' : ''}. Drag an end to reconnect it.
       </p>
       <Row>
         {l.via ? (

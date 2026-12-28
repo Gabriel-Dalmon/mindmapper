@@ -27,9 +27,9 @@ test('a board becomes a template, and the template new boards', async ({ app, pa
   await app.start([HOUSE]);
   await page.locator('#boards').tap();
   await expect(page.getByRole('group', { name: 'Yours' })).toHaveCount(0);
-  await app.press('Save or edit templates…');
+  await app.press('Edit templates…');
   await page.locator('#f-template').fill('My house');
-  await app.press('Only the structure');
+  await app.press('Structure only');
   await app.press('Save as template');
   const yours = page.getByRole('group', { name: 'Yours' });
   await expect(yours.getByRole('button')).toHaveText(['My house']);
@@ -53,7 +53,7 @@ test('templates are renamed, replaced and deleted, with a way back', async ({ ap
     'blockplan.template.t': JSON.stringify({ ...HOUSE, id: 't', name: 'Old', blocks: HOUSE.blocks.slice(0, 1) }),
   });
   const manage = async (name: string) => {
-    await app.press('Save or edit templates…');
+    await app.press('Edit templates…');
     await page.locator('#sheet li button', { hasText: name }).tap();
   };
   await page.locator('#boards').tap();
@@ -81,7 +81,7 @@ test('a backup takes the templates along', async ({ app, page }) => {
   await page.locator('#boards').tap();
   await app.press('Restore…');
   await page.locator('#f-restore').fill(text);
-  await app.press('Look inside');
+  await app.press('Next');
   await app.press('Restore 1 board and 1 template');
   await expect(page.getByRole('group', { name: 'Yours' })).toContainText('Mine');
   expect((await app.saved()).map((b) => b.name)).not.toContain('Mine');
@@ -153,9 +153,9 @@ test('the fields of one block become the start of others, until removed', async 
   await card(app, 'Hall');
   await app.press('+ Field');
   await page.keyboard.type('size');
-  await app.press('Start every new “room” with these fields');
+  await app.press('Save fields for new “room” blocks');
   expect((await app.board()).kinds).toEqual([{ name: 'room', fields: ['size'] }]);
-  await expect(page.locator('.pattern')).toContainText('starts with these fields');
+  await expect(page.locator('.pattern')).toHaveCount(0);
   await app.press('Done');
   await page.keyboard.press('Escape'); // nothing selected
 
@@ -174,9 +174,11 @@ test('the fields of one block become the start of others, until removed', async 
   await page.locator('#views').getByRole('button', { name: 'Map' }).tap();
 
   await card(app, 'Kitchen');
-  await app.press('Use here');
+  await app.press('Add them');
   expect((await app.board()).blocks.find((b) => b.id === 'k')!.fields).toEqual([{ name: 'size', value: '' }]);
-  await app.press('Remove pattern');
+  await app.press('Theme');
+  await page.locator('.styles > .go', { hasText: 'room' }).tap();
+  await app.press('Remove');
   expect(await app.board()).not.toHaveProperty('kinds');
 });
 test('a kind typed into a table cell brings its fields when the cell is left', async ({ app, page }) => {
@@ -197,7 +199,7 @@ test('a board put inside another brings the patterns it lacks', async ({ app, pa
     { ...CAST, id: 'two', name: 'Cast' },
   ]);
   await card(app, 'Shed');
-  await app.press('Put a saved board inside…');
+  await app.press('Insert a board…');
   await page.locator('#sheet li button').tap();
   expect((await app.board()).kinds).toEqual([{ name: 'Character', fields: ['mood'] }, CAST.kinds[0]]);
 });

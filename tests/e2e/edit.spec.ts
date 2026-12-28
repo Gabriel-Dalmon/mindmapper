@@ -33,7 +33,7 @@ test.describe('With a board', () => {
   test('typing a list adds blocks and links, and undo takes it back', async ({ app, page }) => {
     await app.tool('Add').tap();
     await page.locator('#f-add').fill('Garden\n  Pond\nGarden -- Shed: gate');
-    await app.press('Add to board');
+    await app.press('Add');
     const b = await app.board();
     expect(b.blocks.slice(-2).map((x) => x.title)).toEqual(['Garden', 'Pond']);
     expect(b.links.at(-1)).toMatchObject({ to: 's', label: 'gate', dir: '--' });

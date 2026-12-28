@@ -29,7 +29,7 @@ export function StartProject() {
   return (
     <div className="starters">
       <div role="group" aria-label="Project templates">
-        <span>From a template</span>
+        <span>Yours</span>
         <Row>
           {all.map((t) => (
             <Button key={t.id} onClick={() => begin(t)}>
@@ -61,7 +61,7 @@ export function StarterList() {
           <ListRow
             key={t.id}
             title={t.name}
-            sub={`${plural(t.content.length, 'board')}, saved ${new Date(t.updated).toLocaleDateString()}. Tap to start a project`}
+            sub={`${plural(t.content.length, 'board')}, saved ${new Date(t.updated).toLocaleDateString()}`}
             onPick={() => begin(t)}
           >
             <Button look="act" aria-label={`Delete template ${t.name}`} onClick={() => discard(t)}>
@@ -74,8 +74,8 @@ export function StarterList() {
   );
 }
 const KEEP = [
-  ['all', 'With its content'],
-  ['bare', 'Only the structure'],
+  ['all', 'Everything'],
+  ['bare', 'Structure only'],
 ] as const;
 export function SaveStarter({ id }: { id: string }) {
   const p = project(id),
@@ -87,26 +87,22 @@ export function SaveStarter({ id }: { id: string }) {
   const n = boardsIn(p, all).length;
   const save = () => {
     const ok = saveStarter(p, all, name.trim() || p.name, how === 'bare');
-    if (!ok) return toast('There is not enough storage in this browser, so the template was not saved.');
+    if (!ok) return toast('This browser is out of storage, so the template was not saved.');
     touched();
     boardsChanged();
     openPanel({ name: 'project', id });
-    toast('Saved. Start from it in Boards, under New project');
+    toast('Saved. Find it in Boards, under New project');
   };
   return (
     <Sheet title="Project template">
-      <p>Keeps {plural(n, 'board')} to start other projects from. The project itself stays as it is.</p>
-      <Field label="Name of the template">
+      <p>Start other projects from a copy of {n === 1 ? 'this board' : `these ${n} boards`}.</p>
+      <Field label="Template name">
         <TextInput id="f-starter" value={name} placeholder={p.name} onText={setName} />
       </Field>
       <Segmented label="What to keep" options={KEEP} value={how} onPick={setHow} />
-      <p>
-        {how === 'all'
-          ? 'Everything as it is now, notes and values included.'
-          : 'Boards, blocks, kinds, field names, links and colours. Notes, field values and inboxes start empty.'}
-      </p>
+      <p>{how === 'all' ? 'Notes and field values are included.' : 'Notes, field values and ideas start empty.'}</p>
       {others.some((t) => t.name.toLowerCase() === (name.trim() || p.name).toLowerCase()) && (
-        <p>There is already a project template with this name. This makes a second one.</p>
+        <p>A template with this name exists. This adds a second one.</p>
       )}
       <Row>
         <Button look="fill" disabled={!n} onClick={save}>

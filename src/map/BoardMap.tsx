@@ -156,8 +156,8 @@ function World() {
         )}
       </div>
       <div id="empty" hidden={map.size > 0 || lines.length > 0 || !!shaping || !!drawing}>
-        <b>{root ? 'An empty subgraph' : 'An empty board'}</b>
-        <span>Double-tap anywhere to place a block, or use Add to type a whole list.</span>
+        <b>{root ? 'Empty subgraph' : 'Empty board'}</b>
+        <span>Double-tap to add a block, or use Add to type a list.</span>
       </div>
     </>
   );
@@ -169,15 +169,15 @@ function Banner() {
     drawing = useUi((s) => s.drawing);
   return (
     <div id="banner" role="status" hidden={!from && !shaping && !drawing}>
-      {drawing && (drawing.first ? 'Tap where it ends' : 'Tap where the arrow starts: a block, or anywhere')}
+      {drawing && (drawing.first ? 'Tap where it ends' : 'Tap where the arrow starts')}
       {shaping &&
         (!shaping.closed
           ? shaping.dots.length < 3
-            ? 'Tap to place dots around the shape'
-            : 'Tap the first dot to close the shape'
+            ? 'Tap to place dots'
+            : 'Tap the first dot to close it'
           : shaping.at === null
-            ? 'Drag a dot, or a small one to bend its side'
-            : 'Drag it, or make it smooth or sharp')}
+            ? 'Drag a dot. Small ones bend the side'
+            : 'Drag to move it')}
       {from &&
         `Tap a block to link from ${nameOf(board, from)}, or empty space for a new one${rootOf(board, from) ? '. Use the path above to link outside this subgraph' : ''}`}
     </div>

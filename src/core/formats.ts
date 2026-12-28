@@ -29,6 +29,7 @@ import {
   within,
 } from './layout';
 import { shownValue, sumIn, sumOut } from './totals';
+import { borderDash, cleanBorder, readBorder, writeBorder } from './border';
 import {
   cleanKinds,
   cleanLinkStyles,
@@ -38,6 +39,7 @@ import {
   styleOf,
   writeLinkStyle,
   writePattern,
+  styles,
 } from './kinds';
 import { flat, follows, rulesOf } from './theme';
 import { isLook } from './looks';
@@ -142,7 +144,7 @@ export interface Want {
 export function toMarkdown(whole: Part, { layout = false, hidden = true, theme = layout }: Want = {}) {
   const board = theme || !layout ? whole : flat(whole),
     rules = rulesOf(board === whole ? board : {}),
-    styles = (theme && board.linkStyles) || [];
+    lines = (theme && board.linkStyles) || [];
   const has = (f: (b: Block) => unknown) => board.blocks.some(f),
     links = layout ? board.links : joining(board.links), // an arrow tied to nothing is only drawn
     dirs = new Set(links.map((l) => l.dir)),
@@ -150,9 +152,11 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
   if (has((b) => b.parent)) help.push('an indented block is inside the one above it');
   if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
   if (board.kinds?.length) help.push('"Fields of" a kind are what a new block of that kind starts with');
-  if (theme && board.kinds?.some((p) => p.linked || p.look))
-    help.push('{all colour} and [look] there are how every block of the kind looks');
-  if (styles.length) help.push('"Links called" a label are how links with that label look');
+  if (theme && board.kinds?.some(styles))
+    help.push(
+      '{all colour}, [look], [border width colour line] and [kind shown] there are how every block of the kind looks',
+    );
+  if (lines.length) help.push('"Links called" a label are how links with that label look');
   if (has((b) => b.note)) help.push('> is a note');
   if (hidden && has((b) => b.detail)) help.push('>> is a hidden note, shown only when the card is opened');
   if (has((b) => b.refs))
@@ -175,10 +179,8 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
   if (board.partOf) out.push(`Part of: ${board.partOf}`);
   out.push(
-    ...(board.kinds ?? [])
-      .filter((p) => theme || p.fields.length || !(p.look || p.linked))
-      .map((p) => writePattern(p, theme)),
-    ...styles.map(writeLinkStyle),
+    ...(board.kinds ?? []).filter((p) => theme || p.fields.length || !styles(p)).map((p) => writePattern(p, theme)),
+    ...lines.map(writeLinkStyle),
   );
   out.push('', `<!-- ${help.join('; ')}. -->`, '', '## Blocks');
   const kids = kidMap(board),
@@ -199,6 +201,7 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
             `${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
           );
         if (layout && b.look) out.push(`${ind}  ~ look ${b.look}`);
+        if (layout && b.border) out.push(`${ind}  ~ border ${writeBorder(b.border)}`);
         if (layout && b.shape)
           out.push(`${ind}  ~ ${writeShape(b.shape)}${b.area ? ` @${b.area.x},${b.area.y},${b.area.w}` : ''}`);
         for (const r of refsOut(board, b))
@@ -311,7 +314,7 @@ function toStates(board: Content) {
 export function toJSON(whole: Part, { layout = true, hidden = true, theme = layout }: Want = {}) {
   const board = theme || !layout ? whole : flat(whole),
     rules = rulesOf(board === whole ? board : {}),
-    known = (board.kinds ?? []).filter((p) => theme || p.fields.length || !(p.look || p.linked));
+    known = (board.kinds ?? []).filter((p) => theme || p.fields.length || !styles(p));
   const link = (l: Link) => ({ from: l.from || null, to: l.to || null, type: l.label, direction: DIRS[l.dir] }),
     links = layout ? board.links : joining(board.links),
     looks = links.flatMap((l, i) => {
@@ -325,8 +328,8 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
     about:
       'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
       (known.length ? ' kinds: the fields a new block of that kind starts with.' : '') +
-      (theme && known.some((p) => p.linked || p.look)
-        ? ' A kind that is linked gives its color to every block of it, and its look says how they are drawn.'
+      (theme && known.some(styles)
+        ? ' A kind that is linked gives its color to every block of it, and its look and border say how they are drawn; tag says whether cards show the kind.'
         : '') +
       (theme && board.linkStyles?.length ? ' linkStyles: how links of a type look.' : '') +
       (layout && links.some(isLoose) ? ' A link with a null end only points there on the drawing.' : '') +
@@ -339,11 +342,13 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
     structure: board.structure || 'free',
     ...(known.length
       ? {
-          kinds: known.map(({ name, fields, color, linked, look }) => ({
+          kinds: known.map(({ name, fields, color, linked, look, border, tag }) => ({
             name,
             fields,
             ...(theme && color ? { color, ...(linked ? { linked } : {}) } : {}),
             ...(theme && look ? { look } : {}),
+            ...(theme && border ? { border } : {}),
+            ...(theme && tag !== undefined ? { tag } : {}),
           })),
         }
       : {}),
@@ -386,6 +391,7 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
             ...(b.shape ? { shape: writeShape(b.shape) } : {}),
             ...(b.area ? { area: b.area } : {}),
             ...(b.look ? { look: b.look } : {}),
+            ...(b.border ? { border: b.border } : {}),
             ...(b.picture ? { picture: b.picture } : {}),
           },
         ]),
@@ -430,6 +436,7 @@ function fromJSON(raw: Loose): Parsed {
         ['shape', 'shape'],
         ['area', 'area'],
         ['look', 'look'],
+        ['border', 'border'],
         ['picture', 'picture'],
       ])
         b[to] ??= l[from];
@@ -579,6 +586,8 @@ export function clean(raw: Loose): Content {
     if (shape && ax != null && ay != null && aw) b.area = { x: ax, y: ay, w: Math.max(80, aw) };
     if (r.ownColor === true) b.ownColor = true;
     if (isLook(r.look)) b.look = r.look;
+    const border = cleanBorder(r.border);
+    if (border) b.border = border;
     if (isPictureId(r.picture)) b.picture = r.picture;
     blocks.push(b);
   }
@@ -724,6 +733,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
     const shownAs = bullets && !inLinks && line.match(/^\s+~ look (\w+)\s*$/);
     if (shownAs) {
       if (last) last.look = shownAs[1];
+      continue;
+    }
+    const edge = bullets && !inLinks && line.match(/^\s+~ border (.+?)\s*$/);
+    if (edge) {
+      if (last) last.border = readBorder(edge[1]);
       continue;
     }
     const drawn = bullets && !inLinks && line.match(/^\s+~ ([-\d,;~ ]+?)(?: @(-?\d+),(-?\d+),(\d+))?\s*$/);
@@ -876,6 +890,16 @@ export async function toPNG(board: Content & { id?: string }, root: string | nul
       g.fill(body);
     }
     if (r.pic) picture(r, r.pic, body);
+    if (r.b.border) {
+      const { width, color } = r.b.border;
+      g.save();
+      if (!r.b.shape) g.clip(body); // inside the card, as on screen
+      g.strokeStyle = color ? hexOf(color) : '#211d2e';
+      g.lineWidth = r.b.shape ? width : width * 2;
+      g.setLineDash((borderDash(r.b.border) ?? '').split(' ').filter(Boolean).map(Number));
+      g.stroke(body);
+      g.restore();
+    }
     g.fillStyle = r.box || r.look === 'label' ? '#211d2e' : inkOn(r.b.color);
     text(r, r.title, r.titleY, r.lh, r.look === 'label' ? FONT.l : FONT.t);
     text(r, r.kind, r.kindY, 18, FONT.k);

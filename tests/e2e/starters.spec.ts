@@ -40,7 +40,7 @@ test('a project is kept as a template and starts another', async ({ app, page })
   ).toEqual(['', 'Old']);
   await app.press('Done');
   await page.locator('#atlas header .home').tap();
-  await app.press('Save or edit templates…');
+  await app.press('Edit templates…');
   await app.press('Delete template Campaign');
   await expect(page.locator('#sheet')).not.toContainText('Your project templates');
 });

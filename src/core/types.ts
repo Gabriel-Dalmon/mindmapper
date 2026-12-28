@@ -23,6 +23,13 @@ export interface Dot extends Spot {
   /** The line runs smoothly through it. */
   soft?: true;
 }
+export interface Border {
+  /** In pixels; 0 is none, for a block that goes against its theme. */
+  width: number;
+  /** As dark as text when left out. */
+  color?: string;
+  line?: LineStyle;
+}
 export interface Block {
   id: string;
   title: string;
@@ -54,6 +61,8 @@ export interface Block {
   area?: { x: number; y: number; w: number };
   /** Only when it looks other than its kind does. */
   look?: LookName;
+  /** Only when it differs from that of its kind. */
+  border?: Border;
   /** The id of a picture, kept apart from boards. See pictures.ts. */
   picture?: string;
 }
@@ -86,6 +95,9 @@ export interface KindPattern {
   linked?: true;
   /** How every block of this kind looks, unless it says otherwise itself. */
   look?: LookName;
+  border?: Border;
+  /** Cards say which kind they are. False only against a project that says they do. */
+  tag?: boolean;
 }
 /** How links with this label look, where they do not say otherwise themselves. */
 export interface LinkStyle {

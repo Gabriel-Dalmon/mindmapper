@@ -10,7 +10,7 @@ import { Sheet } from './Sheet';
 
 const after = (ok: boolean, said: string, back: () => unknown) => {
   boardsChanged();
-  if (!ok) return toast('There is not enough storage in this browser, so that was not saved.');
+  if (!ok) return toast('This browser is out of storage, so nothing was saved.');
   toast(said, 'Undo', () => {
     back();
     boardsChanged();
@@ -20,8 +20,8 @@ const Answers = ({ s }: { s: Suggestion }) => (
   <>
     <Button
       look="act"
-      aria-label={`Point to ${untitled(s.to.b)}`}
-      onClick={() => after(accept(s), `${untitled(s.from.b)} points to ${untitled(s.to.b)}`, () => unaccept(s))}
+      aria-label={`Add shortcut to ${untitled(s.to.b)}`}
+      onClick={() => after(accept(s), `Shortcut to ${untitled(s.to.b)} added`, () => unaccept(s))}
     >
       Point
     </Button>
@@ -43,7 +43,7 @@ export function Named({ id }: { id: string }) {
   if (!all.length) return null;
   return (
     <>
-      <h3>Named here</h3>
+      <h3>Suggested shortcuts</h3>
       <ul>
         {all.map((s) => (
           <ListRow
@@ -66,11 +66,11 @@ export function Suggested({ id }: { id: string }) {
     found = p ? suggestions(boardsIn(p, all)) : [];
   if (!p) return null;
   return (
-    <Sheet title="Suggested links">
+    <Sheet title="Suggested shortcuts">
       <p>
         {found.length
-          ? 'Blocks whose name stands in the note or a field of another. Point makes the one lead to the other.'
-          : 'Nothing to suggest. A block shows up here when its name stands in the note or a field of another block that does not point to it yet.'}
+          ? 'These blocks are mentioned by name in another block.'
+          : 'No suggestions. Blocks show up here when another block mentions them by name.'}
       </p>
       <ul>
         {found.slice(0, 60).map((s) => (

@@ -22,7 +22,7 @@ function keep(from: Content, id?: string) {
   if (ok) {
     touched();
     boardsChanged();
-  } else toast('There is not enough storage in this browser, so the template was not saved.');
+  } else toast('This browser is out of storage, so the template was not saved.');
   return ok;
 }
 
@@ -51,8 +51,8 @@ export function OwnStarters() {
 }
 
 const KEEP = [
-  ['all', 'With its content'],
-  ['bare', 'Only the structure'],
+  ['all', 'Everything'],
+  ['bare', 'Structure only'],
 ] as const;
 type Keep = (typeof KEEP)[number][0];
 const taken = (how: Keep, name: string): Content => {
@@ -64,8 +64,8 @@ const KeepPicker = ({ value, onPick }: { value: Keep; onPick: (k: Keep) => void 
     <Segmented label="What to keep" options={KEEP} value={value} onPick={onPick} />
     <p>
       {value === 'all'
-        ? 'Everything as it is now, notes and values included.'
-        : 'Blocks, kinds, field names, links, colours and layout. Notes, field values, pointers to other boards and the inbox start empty.'}
+        ? 'Notes and field values are included.'
+        : 'Notes, field values, shortcuts and ideas start empty.'}
     </p>
   </>
 );
@@ -96,14 +96,14 @@ function SaveThis({ all }: { all: Board[] }) {
     text = name.trim() || board.name;
   return (
     <>
-      <p>Save the open board to start others from it. The board itself stays as it is.</p>
-      <Field label="Name of the template">
+      <p>Start other boards from a copy of this one.</p>
+      <Field label="Template name">
         <TextInput id="f-template" value={name} placeholder={board.name} onText={setName} />
       </Field>
-      <div className="cap">What to keep</div>
+      <div className="cap">Keep</div>
       <KeepPicker value={how} onPick={setHow} />
       {all.some((t) => t.name.toLowerCase() === text.toLowerCase()) && (
-        <p>There is already a template with this name. To replace it, pick it below.</p>
+        <p>A template with this name exists. Pick it below to replace it.</p>
       )}
       <Row>
         <Button
@@ -111,7 +111,7 @@ function SaveThis({ all }: { all: Board[] }) {
           onClick={() => {
             if (!keep(taken(how, text))) return;
             openPanel({ name: 'boards' });
-            toast(`Saved. Start from it under “Yours”`);
+            toast(`Saved. Find it in Boards, under Yours`);
           }}
         >
           Save as template
@@ -134,7 +134,7 @@ function OneTemplate({ t }: { t: Board }) {
   };
   return (
     <Sheet title="Template">
-      <Field label="Name of the template">
+      <Field label="Template name">
         <TextInput
           id="f-template"
           value={name}

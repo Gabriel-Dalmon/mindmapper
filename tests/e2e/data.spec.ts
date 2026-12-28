@@ -69,7 +69,7 @@ test('a backup moves every board to an empty browser', async ({ app, page }) => 
   await page.locator('#boards').tap();
   await app.press('Restore…');
   await page.locator('#f-restore').fill(text);
-  await app.press('Look inside');
+  await app.press('Next');
   await app.press('Restore 2 boards');
   const now = await app.saved();
   for (const b of was) expect(now.find((x) => x.id === b.id)).toEqual(b);

@@ -9,17 +9,17 @@ export const ShapeField = ({ b }: { b: Block }) => (
     <Row>
       {b.shape ? (
         <>
-          <Button onClick={() => startAdjust(b.id)}>Adjust shape…</Button>
-          <Button onClick={() => startDraw(b.id)}>Draw again…</Button>
-          <Button onClick={() => setOutline(b.id, 'card')}>Back to a card</Button>
+          <Button onClick={() => startAdjust(b.id)}>Edit shape…</Button>
+          <Button onClick={() => startDraw(b.id)}>Redraw…</Button>
+          <Button onClick={() => setOutline(b.id, 'card')}>Remove shape</Button>
         </>
       ) : (
         <>
-          <Button onClick={() => startDraw(b.id)}>Draw a shape…</Button>
+          <Button onClick={() => startDraw(b.id)}>Draw…</Button>
           <Button onClick={() => setOutline(b.id, 'oval')}>Oval</Button>
         </>
       )}
-      {b.area && <Button onClick={() => freeArea(b.id)}>Fit outline to its subgraph</Button>}
+      {b.area && <Button onClick={() => freeArea(b.id)}>Fit to contents</Button>}
     </Row>
   </>
 );

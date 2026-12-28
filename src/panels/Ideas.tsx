@@ -38,7 +38,7 @@ export function Capture() {
           ref={input}
           autoFocus
           value={text}
-          placeholder="What is on your mind?"
+          placeholder="Write an idea"
           enterKeyHint="done"
           aria-label="New idea"
           onText={write}
@@ -79,7 +79,7 @@ export function Capture() {
         ))}
         {!inbox.length && (
           <li>
-            <p>The inbox is empty. Write a thought, press Enter, and find its place later.</p>
+            <p>No ideas yet. Save them here and sort them later.</p>
           </li>
         )}
       </ul>
@@ -129,7 +129,7 @@ export function SortIdeas({ at, said }: { at: number; said?: string }) {
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
       <Segmented
-        label="File as"
+        label="Add as"
         options={FILE_AS}
         value={filing}
         onPick={(filing) => {
@@ -153,8 +153,8 @@ export function SortIdeas({ at, said }: { at: number; said?: string }) {
       ) : (
         <p>
           {filing === 'block'
-            ? 'Tap a block on the map to put it inside, or empty space to place it there.'
-            : 'Tap the block whose note it belongs to.'}
+            ? 'Tap the map to place it, or a block to put it inside.'
+            : 'Tap a block to add it to its note.'}
         </p>
       )}
       <div className="row chips">
@@ -185,7 +185,7 @@ export function SendIdea({ at }: { at: number }) {
   const all = useMemo(() => list().filter((b) => b.id !== S.board.id), []),
     text = useBoard().inbox[at] ?? '';
   const send = (id: string, name: string) => {
-    if (!text.trim() || !giveIdea(id, text)) return toast('That could not be moved');
+    if (!text.trim() || !giveIdea(id, text)) return toast('This idea could not be moved');
     drop(at);
     if (S.board.inbox.length) sortIdeas(Math.min(at, S.board.inbox.length - 1));
     else closePanel();
@@ -193,11 +193,7 @@ export function SendIdea({ at }: { at: number }) {
   };
   return (
     <Sheet title="Move idea to a board">
-      <p>
-        {all.length
-          ? `“${text}” goes to that board's inbox.`
-          : 'There is no other board yet. Make one from the Boards menu.'}
-      </p>
+      <p>{all.length ? `“${text}” goes to that board's inbox.` : 'There is no other board yet.'}</p>
       <ul>
         {all.map((b) => (
           <ListRow

@@ -34,6 +34,14 @@ export function kindLooks(board: Theme & { id?: string }): (kind: string) => Loo
   return (kind) => (by.size && by.get(kindKey(kind))) || 'card';
 }
 
+/** Which kinds are written on their cards. */
+export function kindTags(board: Theme & { id?: string }): (kind: string) => boolean {
+  const by = new Map<string, boolean>();
+  for (const p of [...((board.id && ofProject(board.id)?.kinds) || []), ...(board.kinds ?? [])])
+    if (p.tag !== undefined) by.set(kindKey(p.name), p.tag);
+  return (kind) => (by.size > 0 && by.get(kindKey(kind))) || false;
+}
+
 export const BORN = /^(born|birth|birth ?date|date of birth|né|née|naissance)$/i,
   DIED = /^(died|death|death ?date|date of death|mort|morte|décès|décédée?)$/i;
 export const isLife = (f: Field) => BORN.test(f.name) || DIED.test(f.name);

@@ -207,14 +207,12 @@
 .frow [aria-invalid='true'] {
   border-color: var(--hot);
 }
-.pattern,
-.styled {
+.pattern {
   margin-top: 4px;
   font-size: 14px;
   color: var(--soft);
 }
-.said.pattern button,
-.said.styled button {
+.said.pattern button {
   flex: none;
   max-width: 100%;
   font-weight: 500;
@@ -491,13 +489,96 @@
   object-position: 50% 30%;
   border-radius: var(--radius-control);
 }
-/* The theme page */
+/* Look of blocks and links */
 .styled {
+  display: flex;
   flex-wrap: wrap;
-  gap: 0 8px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
 }
 .styled span {
-  flex: 1 1 100%;
+  color: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.styled button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0 12px;
+  background: var(--field);
+  font-size: 15px;
+  font-weight: 500;
+}
+.styled .bad {
+  color: var(--hot);
+}
+.styled svg,
+.ico svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.grp .ico {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.sw .unset {
+  background: linear-gradient(to top left, #0000 47%, var(--hot) 47% 53%, #0000 53%) var(--panel);
+  border: 1.5px solid var(--line);
+}
+.sw .unset[aria-pressed='true'] {
+  background: linear-gradient(to top left, #0000 47%, var(--hot) 47% 53%, #0000 53%) var(--panel);
+}
+/* thin to thick, as the track shows */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.slider span {
+  flex: none;
+}
+.slider output {
+  flex: none;
+  min-width: 36px;
+  color: var(--soft);
+  text-align: right;
+}
+#sheet .slider input {
+  touch-action: pan-y;
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(to top left, var(--line) 49.5%, #0000 50.5%) center/100% 14px no-repeat;
+}
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--line);
+}
+.slider input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--panel);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--line);
 }
 .styles {
   flex-wrap: wrap;

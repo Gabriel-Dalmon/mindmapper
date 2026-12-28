@@ -1,6 +1,7 @@
 // Compares an imported board with the open one, and applies the differences a person ticked. No interface in here.
 import type { Block, Board, Content, Field, KindPattern, Link, LinkStyle, Loose, Parsed, Ref } from './types';
-import { covers, patternOf, setPattern, styleLink, styleOf } from './kinds';
+import { sameBorder } from './border';
+import { covers, patternOf, setPattern, styleLink, styleOf, styles } from './kinds';
 import { follows, linkLook, rulesOf } from './theme';
 import { find, must, within, reflow } from './layout';
 import { goesWith, isLoose, lookOf, STYLE_KEYS, writeLook } from './links';
@@ -106,11 +107,13 @@ export function compare(board: Board, inc: Parsed): Plan {
   // Never listed as missing: most texts say nothing about what a kind starts with.
   for (const p of inc.kinds ?? []) {
     const a = patternOf(board, p.name),
-      says = (k: KindPattern) => k.fields.join(', ') || (k.look || k.linked ? 'how it looks' : 'no fields'),
+      says = (k: KindPattern) => k.fields.join(', ') || (styles(k) ? 'how it looks' : 'no fields'),
       kind = {
         ...p,
         ...(!p.color && a?.color ? { color: a.color, ...(a.linked ? { linked: a.linked } : {}) } : {}),
         ...(!p.look && a?.look ? { look: a.look } : {}),
+        ...(!p.border && a?.border ? { border: a.border } : {}),
+        ...(p.tag === undefined && a?.tag !== undefined ? { tag: a.tag } : {}),
       };
     if (!a) add('added', `Fields of ${p.name}`, says(p), { what: 'kind', kind });
     else if (!covers(a, p))
@@ -183,10 +186,10 @@ export function compare(board: Board, inc: Parsed): Plan {
       refs = n.refs?.filter((r) => !has.has(now(r))) ?? [];
     if (refs.length) {
       set.refs = refs;
-      for (const r of refs) says.push(`points to ${r.title}`);
+      for (const r of refs) says.push(`shortcut to ${r.title}`);
     }
     for (const r of a.refs ?? [])
-      if (!kept.has(keyOf(r))) lose(`pointer to ${targetOf([board], r)?.b?.title || r.title}`, { ref: keyOf(r) });
+      if (!kept.has(keyOf(r))) lose(`shortcut to ${targetOf([board], r)?.b?.title || r.title}`, { ref: keyOf(r) });
     if (n.graph && !a.graph) {
       set.graph = true;
       says.push('becomes a subgraph');
@@ -208,7 +211,11 @@ export function compare(board: Board, inc: Parsed): Plan {
     }
     if (n.look && n.look !== (a.look ?? rules.look(a.kind) ?? 'card')) {
       set.look = n.look;
-      says.push(`shown as a ${n.look}`);
+      says.push(`look: ${n.look}`);
+    }
+    if (n.border && !sameBorder(n.border, a.border ?? rules.border(a.kind))) {
+      set.border = n.border;
+      says.push('border');
     }
     if (n.picture && n.picture !== a.picture) {
       set.picture = n.picture;

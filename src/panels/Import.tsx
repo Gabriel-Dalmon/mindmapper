@@ -31,7 +31,7 @@ export function Import() {
     }
     const theme = readTheme(text);
     if (theme) {
-      if (isEmpty(theme)) toast('That theme is empty.');
+      if (isEmpty(theme)) toast('This theme is empty.');
       else openPanel({ name: 'useTheme', id: null, got: theme });
       return;
     }
@@ -44,7 +44,7 @@ export function Import() {
       const d = parse(text);
       if (d.blocks.length || d.inbox.length) return d;
     } catch {}
-    toast('No blocks found. Paste the Markdown or JSON format.');
+    toast('No blocks found. Paste Markdown or JSON.');
     return;
   };
   const openNew = () => {
@@ -58,7 +58,7 @@ export function Import() {
     const inc = read();
     if (!inc) return;
     if (compare(withPatterns(board), inc).items.length) openPanel({ name: 'review', inc });
-    else toast('Nothing differs from this board');
+    else toast('No changes found');
   };
   const file = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -66,7 +66,7 @@ export function Import() {
   };
   return (
     <Sheet title="Import">
-      <p>Paste Markdown or JSON, for example what an AI wrote back to you.</p>
+      <p>Paste Markdown or JSON, such as an AI’s reply.</p>
       <TextArea
         id="f-import"
         className="code"
@@ -80,12 +80,12 @@ export function Import() {
         </Button>
         <Button onClick={update}>Update this board…</Button>
       </Row>
-      <p>Updating shows every difference first, and you choose what to accept.</p>
+      <p>You review the changes before an update.</p>
       <Field label="Or open a file">
         <input id="f-file" type="file" accept=".md,.json,.txt" onChange={file} />
       </Field>
-      <h3>Have an AI write a board</h3>
-      <p>Copy these format instructions into any chat, then add what you want planned.</p>
+      <h3>Write a board with AI</h3>
+      <p>Paste the instructions into an AI chat, then say what you want.</p>
       <Row>
         <Button onClick={() => copyText(GUIDE)}>Copy instructions</Button>
       </Row>
@@ -97,7 +97,7 @@ type Group = Difference['group'];
 const GROUPS: [Group, string, string?][] = [
   ['added', 'New'],
   ['changed', 'Changed'],
-  ['removed', 'Missing from the import', 'Kept unless you tick them. Ticked items are deleted.'],
+  ['removed', 'Not in the import', 'Tick what to delete.'],
 ];
 /** Every difference between the board and an import, each to accept or not. */
 export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {

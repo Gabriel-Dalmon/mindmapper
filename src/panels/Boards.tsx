@@ -66,7 +66,7 @@ function ThisBoard({ rename }: { rename?: boolean }) {
     [typed, setTyped] = useState({ text: '', saved: '' }); // spaces at the end, or nothing yet, are not saved
   return (
     <>
-      <Field label="Name of this board">
+      <Field label="Board name">
         <TextInput
           id="f-board"
           value={typed.saved === board.name ? typed.text : board.name}
@@ -84,7 +84,7 @@ function ThisBoard({ rename }: { rename?: boolean }) {
       <StructurePicker />
       <TintPicker />
       <Row>
-        <Button onClick={() => openPanel({ name: 'theme', id: null })}>Theme of this board…</Button>
+        <Button onClick={() => openPanel({ name: 'theme', id: null })}>Board theme…</Button>
       </Row>
       <BoardPointers />
     </>
@@ -100,7 +100,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
     <>
       <BackupReminder />
       {!atlas && <ThisBoard rename={rename} />}
-      <h3>{home ? `Start a new board in ${home.name}` : 'Start a new board'}</h3>
+      <h3>{home ? `New board in ${home.name}` : 'New board'}</h3>
       <Row>
         <Button
           look="fill"
@@ -115,7 +115,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       </Row>
       <Starters />
       <Row>
-        <Button onClick={() => openPanel({ name: 'templates' })}>Save or edit templates…</Button>
+        <Button onClick={() => openPanel({ name: 'templates' })}>Edit templates…</Button>
       </Row>
       {home && (
         <>
@@ -129,7 +129,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       )}
       {loose.length > 0 && (
         <>
-          <h3>{some ? 'Boards in no project' : 'Your boards'}</h3>
+          <h3>{some ? 'Other boards' : 'Your boards'}</h3>
           <BoardList all={loose} />
         </>
       )}
@@ -157,9 +157,9 @@ function TintPicker() {
     tint = useUi((s) => s.tint);
   if (!board.blocks.length) return null;
   return (
-    <Field label="Colour cards by">
+    <Field label="Colour blocks by">
       <select id="f-tint" value={tint ?? ''} onChange={(e) => setTint(e.target.value || null)}>
-        <option value="">Their own colours</option>
+        <option value="">Own colour</option>
         {tintsOf(board).map(([col, name]) => (
           <option key={col} value={col}>
             {name}

@@ -42,9 +42,7 @@ export function AddBlocks({ parent }: { parent: string | null }) {
   };
   return (
     <Sheet title={parent ? `Add inside ${nameOf(S.board, parent)}` : 'Add blocks'}>
-      <p>
-        One block per line. Indent a line to put it inside the one above. Link two with A -&gt; B: label, or A -- B.
-      </p>
+      <p>One block per line. Indent to put it inside the one above. Link with A -&gt; B: label.</p>
       <TextArea
         id="f-add"
         ref={box}
@@ -56,13 +54,13 @@ export function AddBlocks({ parent }: { parent: string | null }) {
       />
       <Row>
         <Button look="fill" onClick={add}>
-          Add to board
+          Add
         </Button>
         <Button onClick={indent}>Indent line</Button>
         <Button onClick={() => startDraw(null, parent ?? undefined)}>Draw a shape…</Button>
         {!parent && <Button onClick={startArrow}>Draw an arrow…</Button>}
-        <Button onClick={() => openPanel({ name: 'paste', parent })}>Paste anything…</Button>
-        {!parent && <Button onClick={() => openPanel({ name: 'insert', into: null })}>Saved board as subgraph…</Button>}
+        <Button onClick={() => openPanel({ name: 'paste', parent })}>Paste text…</Button>
+        {!parent && <Button onClick={() => openPanel({ name: 'insert', into: null })}>Insert a board…</Button>}
       </Row>
     </Sheet>
   );

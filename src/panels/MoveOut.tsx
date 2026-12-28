@@ -49,27 +49,25 @@ export function MoveOut({ id }: { id: string }) {
     <Sheet title="Move to another board">
       <p>
         {nameOf(board, id)}
-        {inside ? ` and ${plural(inside, 'block')} inside it` : ''}. Blocks that point here will point to the new place.
+        {inside ? ` and ${plural(inside, 'block')} inside it` : ''}. Shortcuts to it will follow.
       </p>
       <Check id="f-stay" checked={stay} onPick={setStay}>
-        Leave a pointer here
+        Leave a shortcut here
         <small>
           {stay
-            ? 'A block with this name stays, keeps its links and leads to the new place.'
+            ? 'This block stays, with its links and a shortcut to the new place.'
             : lost
-              ? `Nothing stays. ${plural(lost, 'link')} to the rest of this board will be removed.`
-              : 'Nothing stays on this board.'}
+              ? `${plural(lost, 'link')} to the rest of this board will be removed.`
+              : 'Nothing stays here.'}
         </small>
       </Check>
       <Row>
         <Button look="fill" onClick={() => sendBlock(id, named(id, S.board), how, true)}>
-          To a new board
+          New board
         </Button>
         <Button onClick={() => openPanel({ name: 'block', id })}>Back</Button>
       </Row>
-      {how.contents && (
-        <p>A new board is named after this block and gets what is inside it. Its note and fields stay here.</p>
-      )}
+      {how.contents && <p>The new board gets this block’s name and contents. Its note and fields stay here.</p>}
       {near.length > 0 && (
         <>
           <h3>{home!.name}</h3>

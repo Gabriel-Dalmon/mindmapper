@@ -146,7 +146,7 @@ export function endCell() {
   const step = setCell(...split(edit.key), edit.col, text);
   if (step) set({ steps: [...steps, step] });
   if (step === false) {
-    if (read(edit.key, edit.col) === undefined) return toast('That block is no longer there.');
+    if (read(edit.key, edit.col) === undefined) return toast('This block no longer exists.');
     set({ edit });
   }
   if (step !== null) projectsChanged(!!step);
@@ -177,7 +177,7 @@ export function undoCell() {
     step = steps.at(-1);
   if (!step) return;
   set({ steps: steps.slice(0, -1) });
-  if (!unsetCell(step)) return toast('That block was changed since, so this can no longer be undone.');
+  if (!unsetCell(step)) return toast('This block has changed since, so this cannot be undone.');
   projectsChanged();
   const i = order.indexOf(rowKey(step.board, step.block));
   if (i >= 0) set({ page: Math.floor(i / PAGE) });

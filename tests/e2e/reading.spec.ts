@@ -43,7 +43,7 @@ test('cards are coloured by a field and get their own colours back', async ({ ap
   await page.reload();
   await expect(page.locator('#legend')).toBeVisible();
   expect((await app.board()).blocks[1].color).toBe('coral');
-  await page.getByRole('button', { name: 'Back to own colours' }).tap();
+  await page.getByRole('button', { name: 'Stop colouring by field' }).tap();
   await expect(page.locator('#legend')).toBeHidden();
   expect(await color('Hotel')).toBe(own);
 });

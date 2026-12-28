@@ -3,7 +3,7 @@ import { expect, HOUSE, test } from './app';
 test('pasted notes are previewed, put right, and added in one step', async ({ app, page }) => {
   await app.start([HOUSE]);
   await app.tool('Add').tap();
-  await app.press('Paste anything…');
+  await app.press('Paste text…');
   await expect(page.locator('#f-paste')).toBeFocused();
   await page.locator('#f-paste').fill('Actions:\n• Book the hall\n   Owner: Sam\n• Invite\n• Chatter');
   await app.press('Preview');

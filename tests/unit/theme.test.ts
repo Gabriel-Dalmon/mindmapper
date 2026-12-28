@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { clean, parse, part, toJSON, toMarkdown } from '../../src/core/formats';
 import { styleKind, styleLink } from '../../src/core/kinds';
+import { layout } from '../../src/core/layout';
 import { apply, compare } from '../../src/core/merge';
 import {
   createProject,
@@ -201,5 +202,45 @@ describe('Exporting', () => {
     apply(b, p);
     expect(colors(b)[0]).toBe('blue');
     expect(lines(b)[0].width).toBe(7);
+  });
+});
+
+describe('Borders and kinds on cards', () => {
+  const border = { width: 4, color: '#aa8855', line: 'dashed' as const },
+    town = { name: 'town', fields: [], border, tag: true },
+    b = {
+      ...clean({
+        kinds: [town],
+        blocks: [
+          { id: 'a', title: 'A', kind: 'town', x: 0, y: 0 },
+          { id: 'c', title: 'C', kind: 'town', x: 0, y: 100, border: { width: 0 } },
+          { id: 'd', title: 'D', kind: 'sea', x: 0, y: 200, border: { width: 2, line: 'solid', color: 'plain' } },
+        ],
+      }),
+      id: 'x',
+      updated: 1,
+    };
+  test('come from the kind unless a block says otherwise, even that it has none', () => {
+    expect(themed(b).blocks.map((x) => x.border)).toEqual([border, undefined, { width: 2 }]);
+    expect(themed(b).blocks[1]).not.toHaveProperty('border');
+    expect(themed(b).blocks[0]).toBe(themed(b).blocks[0]); // or every card would be drawn again
+    const map = layout(b);
+    expect(['a', 'd'].map((id) => map.get(id)!.kind)).toEqual([['town'], []]);
+    freeKind(b, 'sea');
+    expect(b.blocks[2]).not.toHaveProperty('border');
+  });
+  test('come back from JSON and Markdown, and a project’s can be hidden on one board', () => {
+    for (const text of [toJSON(b), toMarkdown(b, { layout: true })]) {
+      expect(parse(text).kinds).toEqual([town]);
+      expect(parse(text).blocks.map((x) => x.border)).toEqual([undefined, { width: 0 }, undefined]);
+    }
+    const p = { ...b, kinds: [{ name: 'town', fields: [], tag: false }] };
+    expect(parse(toMarkdown(p, { layout: true })).kinds).toEqual(p.kinds);
+    expect(layout(p).get('a')!.kind).toEqual([]);
+  });
+  test('are part of an update', () => {
+    const next = parse(toJSON(b).replace('"width": 0', '"width": 6'));
+    const plan = compare(b, next);
+    expect(plan.items.map((i) => [i.title, i.sub])).toEqual([['C', 'border']]);
   });
 });

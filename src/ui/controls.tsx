@@ -64,6 +64,28 @@ export function Segmented<K extends string | null>(p: {
     </div>
   );
 }
+/** A number from a few steps, thin to thick. */
+export function Slider(p: { label: string; steps: readonly number[]; value: number; onPick: (value: number) => void }) {
+  const off = p.steps.map((s) => Math.abs(s - p.value)),
+    at = off.indexOf(Math.min(...off)),
+    said = p.value ? String(p.value) : 'None';
+  return (
+    <label className="slider">
+      <span>{p.label}</span>
+      <input
+        type="range"
+        min={0}
+        max={p.steps.length - 1}
+        step={1}
+        value={at}
+        aria-label={p.label}
+        aria-valuetext={said}
+        onChange={(e) => p.onPick(p.steps[+e.target.value])}
+      />
+      <output>{said}</output>
+    </label>
+  );
+}
 /** Suggestions in one line that scrolls sideways. */
 export const Chips = (p: {
   label?: string;

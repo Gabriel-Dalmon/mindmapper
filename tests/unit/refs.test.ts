@@ -194,9 +194,9 @@ describe('Reviewing an edited copy', () => {
     const b = house(),
       p = review(b, (t) => t.replace(/^ *=> .*\n/gm, ''));
     expect(p.items.map((i) => [i.group, i.title, i.on])).toEqual([
-      ['removed', 'Attic: pointer to Town / Mill', false],
-      ['removed', 'Attic: pointer to Kitchen', false],
-      ['removed', 'Attic: pointer to Town: old (part)', false],
+      ['removed', 'Attic: shortcut to Town / Mill', false],
+      ['removed', 'Attic: shortcut to Kitchen', false],
+      ['removed', 'Attic: shortcut to Town: old (part)', false],
     ]);
     apply(b, p);
     expect(refs(b)).toEqual(refs(house()));
@@ -214,7 +214,7 @@ describe('Reviewing an edited copy', () => {
     const b = house(),
       p = review(b, (t) => t.replace(/(- \[k\].*\n)/, '$1  => sea Sea\n  => this/n New\n- [n] New\n  => this/a\n'));
     expect(p.items.map((i) => [i.group, i.sub])).toEqual([
-      ['changed', 'points to Sea, points to New'],
+      ['changed', 'shortcut to Sea, shortcut to New'],
       ['added', ''],
     ]);
     apply(b, p);

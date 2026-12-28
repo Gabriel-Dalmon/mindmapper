@@ -3,25 +3,25 @@ import type { Content, Structure } from './types';
 export const STRUCTURE_HINTS: Record<Structure, { label: string; about: string; kinds: string[]; links: string[] }> = {
   free: {
     label: 'Free map',
-    about: 'Places and ideas, arranged as you like.',
+    about: 'Arrange blocks freely.',
     kinds: ['place', 'idea', 'thing', 'person'],
     links: ['leads to', 'part of', 'related to'],
   },
   tree: {
     label: 'Tree',
-    about: 'Generations from the top down, couples side by side.',
+    about: 'Top down, couples side by side.',
     kinds: ['person', 'family', 'group', 'topic'],
     links: ['parent of', 'married', 'partner', 'reports to'],
   },
   flow: {
     label: 'Flow',
-    about: 'Steps from top to bottom, choices branching out.',
+    about: 'Top to bottom, with branches.',
     kinds: ['step', 'decision', 'task', 'screen', 'result'],
     links: ['then', 'yes', 'no', 'needs', 'if it fails'],
   },
   states: {
     label: 'States',
-    about: 'States and what moves between them, loops included.',
+    about: 'States and the moves between them.',
     kinds: ['state', 'start', 'end', 'error'],
     links: ['on click', 'on success', 'on error', 'timeout', 'back'],
   },

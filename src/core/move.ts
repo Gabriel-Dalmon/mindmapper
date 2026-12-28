@@ -89,11 +89,12 @@ export function carry(from: Board, id: string, target: Board, { stay, contents }
       delete root.graph;
       setRefs(root, [...(root.refs ?? []), ref]);
     } else {
-      const { x, y, w, title, kind, color, ownColor, look, parent } = root;
+      const { x, y, w, title, kind, color, ownColor, look, border, parent } = root;
       const left: Block = { id, title, kind, note: '', detail: '', fields: [], color, parent, x, y, open: true };
       if (w) left.w = w;
       if (ownColor) left.ownColor = ownColor;
       if (look) left.look = look;
+      if (border) left.border = border;
       if (root.shape) Object.assign(left, { shape: root.shape, h: root.h }); // a region stays on its map
       setRefs(left, [ref]);
       here.blocks[here.blocks.indexOf(root)] = left;

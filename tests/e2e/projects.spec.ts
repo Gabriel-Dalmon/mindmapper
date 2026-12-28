@@ -128,7 +128,8 @@ test('fields saved for a kind hold on every board of the project', async ({ app,
   await app.block('Mill').tap();
   await app.tool('Edit').tap();
   await page.locator('.pattern button').tap();
-  await expect(page.locator('.pattern')).toContainText('in Campaign');
+  await expect(page.locator('#toast')).toContainText('Fields saved for new');
+  await expect(page.locator('.pattern')).toHaveCount(0);
   await page.goto('/#/cast/block/k/edit');
   await page.locator('#f-kind').fill('place');
   await page.locator('#f-kind').press('Enter');

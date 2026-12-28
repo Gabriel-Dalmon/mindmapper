@@ -8,12 +8,8 @@ import { Sheet } from './Sheet';
 export function InsertBoard({ into }: { into: string | null }) {
   const all = useMemo(() => list().filter((b) => b.id !== S.board.id && b.blocks.length), []);
   return (
-    <Sheet title="Put a board inside">
-      <p>
-        {all.length
-          ? 'The board is copied in as a subgraph. The original stays as it is.'
-          : 'There is no other board with blocks yet. Make one from the Boards menu, then come back.'}
-      </p>
+    <Sheet title="Insert a board">
+      <p>{all.length ? 'Adds a copy as a subgraph.' : 'No other board has blocks yet.'}</p>
       <ul>
         {all.map((b) => (
           <ListRow

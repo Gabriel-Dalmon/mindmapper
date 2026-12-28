@@ -23,7 +23,7 @@ export function Present() {
   };
   return (
     <Sheet title="Present">
-      <p>One block at a time, full screen, in this order. Hidden notes are listed here for you and never shown.</p>
+      <p>One block at a time, full screen. Hidden notes only show in this list.</p>
       <Row>
         <Button look="fill" disabled={!on.length} onClick={() => startShow()}>
           Present {plural(on.length, 'block')}

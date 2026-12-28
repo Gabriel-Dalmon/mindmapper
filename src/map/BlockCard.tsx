@@ -1,4 +1,5 @@
 import { memo, type CSSProperties } from 'react';
+import { borderDash } from '../core/border';
 import { faceless, hexOf, inkOn, REF_MARK } from '../core/layout';
 import { keyOf } from '../core/refs';
 import { pictureOf } from '../core/pictures';
@@ -62,6 +63,7 @@ function Card({ r, selected, near, lift, drop }: Props) {
       graph: b.graph,
       [r.look]: r.look !== 'card',
       pictured: r.pic,
+      lined: b.border,
       shut: r.corner === 'shut',
       sel: selected,
       near: near && !selected,
@@ -71,6 +73,12 @@ function Card({ r, selected, near, lift, drop }: Props) {
   const style = {
     '--c': color,
     '--t': inkOn(b.color),
+    ...(b.border && {
+      '--bw': b.border.width + 'px',
+      '--bl': b.border.line ?? 'solid',
+      '--bc': b.border.color ? hexOf(b.border.color) : 'var(--ink)',
+      '--bd': borderDash(b.border) ?? 'none',
+    }),
     width: r.w,
     height: r.h,
     transform: `translate(${r.x + (lift?.dx ?? 0)}px,${r.y + (lift?.dy ?? 0)}px)`,
