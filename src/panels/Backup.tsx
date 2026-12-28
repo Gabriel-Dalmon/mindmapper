@@ -184,15 +184,22 @@ const grouped = ({ mine, project }: Group) =>
 export function PickBoards({ found }: { found: Found }) {
   const [items, setItems] = useState(found.items),
     [groups, setGroups] = useState(found.groups),
+    [kits, setKits] = useState(found.kits),
     [error, setError] = useState(''),
+    sets = kits.filter((k) => k.on),
     chosen = items.filter((i) => i.on),
     own = chosen.filter((i) => i.template).length,
     together = groups.filter((g) => g.on).map((g) => g.project),
-    chosenText = counted({ boards: chosen.length - own, templates: own, projects: together.length }),
+    chosenText = counted({
+      boards: chosen.length - own,
+      templates: own,
+      projects: together.length,
+      starters: sets.length,
+    }),
     unread = counted(found.bad);
   const set = (i: Item, patch: Partial<Item>) => setItems(items.map((x) => (x === i ? { ...x, ...patch } : x)));
   const restore = () => {
-    const did = restoreBoards(chosen, together);
+    const did = restoreBoards(chosen, together, sets);
     if (!did)
       return setError(
         'There is not enough storage in this browser, so nothing was restored and your boards are as they were. Tick fewer boards, or delete some first.',
@@ -268,6 +275,29 @@ export function PickBoards({ found }: { found: Found }) {
                 <b>{g.project.name}</b>
                 <small>Project, {many(g.project.boards.length, 'board')}</small>
                 <small>{grouped(g)}</small>
+              </span>
+            </label>
+          </li>
+        ))}
+        {kits.map((k, n) => (
+          <li key={'k' + n}>
+            <label>
+              <input
+                type="checkbox"
+                id={'f-kit' + n}
+                checked={k.on}
+                onChange={(e) => setKits(kits.map((x) => (x === k ? { ...x, on: e.target.checked } : x)))}
+              />
+              <span>
+                <b>{k.starter.name}</b>
+                <small>Project template, {many(k.starter.content.length, 'board')}</small>
+                <small>
+                  {k.same
+                    ? 'Same as the one here'
+                    : k.taken
+                      ? 'Differs from the one here. Keeps both'
+                      : 'Not on this device'}
+                </small>
               </span>
             </label>
           </li>

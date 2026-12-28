@@ -19,6 +19,7 @@ import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
 import { Paste } from './Paste';
 import { PathTo } from './PathTo';
+import { SaveStarter } from './Starters';
 import { Suggested } from './Suggested';
 import { Present } from './Present';
 import { Problem } from './Problem';
@@ -46,6 +47,8 @@ function content(p: Panel): ReactNode {
       return <Compare id={p.id} also={p.also} adding={p.adding} />;
     case 'paste':
       return <Paste parent={p.parent} />;
+    case 'starter':
+      return <SaveStarter id={p.id} />;
     case 'present':
       return <Present />;
     case 'moveOut':

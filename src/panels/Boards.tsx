@@ -16,6 +16,7 @@ import { BoardPointers } from './Refs';
 import { Results, useBoards } from './Search';
 import { Sheet } from './Sheet';
 import { OwnStarters } from './Templates';
+import { StartProject } from './Starters';
 import { ThemePicker } from './ThemePicker';
 
 export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
@@ -138,6 +139,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       <Row>
         <Button onClick={newProject}>New project…</Button>
       </Row>
+      <StartProject />
       <ThemePicker />
       <BackupSection />
       <Row>

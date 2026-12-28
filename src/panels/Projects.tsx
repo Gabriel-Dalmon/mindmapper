@@ -92,6 +92,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
         <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested links…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
         <Button onClick={() => saveProjectFile(p)}>Save as a file</Button>
+        <Button onClick={() => openPanel({ name: 'starter', id })}>Save as template…</Button>
       </Row>
       <p>The file holds all of it, to keep or to hand over. Restore opens it in another browser.</p>
       <h3>Boards in it</h3>

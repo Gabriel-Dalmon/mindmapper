@@ -1,9 +1,10 @@
-// Backing up and restoring every board, template and project, with a quiet reminder. Boards live in one browser, so this is the way back.
+// Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
 import type { Board, Content, Loose, Project } from './types';
 import { clean } from './formats';
 import { templates } from './own';
 import { cleanProject, project, projects } from './projects';
 import { repoint } from './refs';
+import { cleanStarter, starters, type Starter } from './starters';
 import * as store from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
@@ -15,6 +16,7 @@ export interface Count {
   boards: number;
   templates: number;
   projects?: number;
+  starters?: number;
 }
 /** "2 boards, 1 template and 1 project", leaving out what there is none of. */
 export function counted(n: Count, how = '') {
@@ -22,6 +24,7 @@ export function counted(n: Count, how = '') {
     n.boards && many(n.boards, how + 'board'),
     n.templates && many(n.templates, how + 'template'),
     n.projects && many(n.projects, how + 'project'),
+    n.starters && many(n.starters, how + 'project template'),
   ].filter(Boolean);
   return said.length > 2 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said.join(' and ');
 }
@@ -62,7 +65,12 @@ export function status() {
     boards = store.list().filter((b) => b.blocks.length || b.inbox.length),
     now = Date.now();
   const since = (all: { updated: number }[]) => (st.at ? all.filter((b) => b.updated > st.at!) : all).length,
-    changed = counted({ boards: since(boards), templates: since(templates()), projects: since(projects()) });
+    changed = counted({
+      boards: since(boards),
+      templates: since(templates()),
+      projects: since(projects()),
+      starters: since(starters()),
+    });
   const overdue = (!!changed && isTime(st.first) && now - st.first > WEEK) || (!st.at && boards.length >= SEVERAL);
   return { ...st, changed, due: overdue && !((st.quiet ?? 0) > now) };
 }
@@ -91,11 +99,17 @@ export function makeBackup(only?: Project): Made {
   // Templates and projects sit apart, so versions that do not know them restore the boards and pass over the rest.
   const boards = collect('boards'),
     own = collect('templates'),
-    groups = only ? [only] : projects();
+    groups = only ? [only] : projects(),
+    sets = only ? [] : starters();
   return {
     at,
     damaged,
-    count: { boards: boards.length, templates: own.length, projects: groups.length },
+    count: {
+      boards: boards.length,
+      templates: own.length,
+      projects: groups.length,
+      ...(sets.length ? { starters: sets.length } : {}),
+    },
     text: JSON.stringify({
       format: FORMAT,
       version: 1,
@@ -103,6 +117,7 @@ export function makeBackup(only?: Project): Made {
       boards,
       ...(own.length ? { templates: own } : {}),
       ...(groups.length ? { projects: groups } : {}),
+      ...(sets.length ? { starters: sets } : {}),
     }),
   };
 }
@@ -112,7 +127,7 @@ export function fileName(t: number) {
   return `mindmapper-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 export function done(made: Made) {
-  const later = [...store.list(), ...templates(), ...projects()].some((b) => b.updated > made.at); // edited while the save prompt was open
+  const later = [...store.list(), ...templates(), ...projects(), ...starters()].some((b) => b.updated > made.at); // edited while the save prompt was open
   write({ at: made.at, first: later ? made.at : null, quiet: 0 });
   known = later;
 }
@@ -141,9 +156,17 @@ export interface Group {
   mine: Project | null;
   on: boolean;
 }
+/** A project template in a backup. One that differs from the one here comes back beside it. */
+export interface Kit {
+  starter: Starter;
+  same: boolean;
+  taken: boolean;
+  on: boolean;
+}
 export interface Found {
   items: Item[];
   groups: Group[];
+  kits: Kit[];
   /** How many of each could not be read. */
   bad: Count;
   created: number;
@@ -183,7 +206,17 @@ export function readBackup(text: string): Found | { error: string } {
         mine = project(p.id);
       return { project: had, mine, on: had.boards.some((b) => !mine?.boards.some((m) => m.id === b.id)) || !mine };
     });
-  return { items, groups, bad, created: Date.parse(data.created) };
+  const here = new Map(starters().map((t) => [t.id, t])),
+    core = (t: Starter) => JSON.stringify({ ...t, updated: 0 });
+  const kits = (Array.isArray(data.starters) ? (data.starters as Loose[]) : [])
+    .filter((t) => typeof t?.id === 'string' && /^[\w-]{1,64}$/.test(t.id))
+    .flatMap((t): Kit[] => {
+      const starter = cleanStarter(t, t.id),
+        mine = here.get(t.id),
+        same = !!mine && !!starter && core(mine) === core(starter);
+      return starter ? [{ starter, same, taken: !!mine, on: !mine }] : [];
+    });
+  return { items, groups, kits, bad, created: Date.parse(data.created) };
 }
 function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad: Found['bad']) {
   const here = new Map(store.list(KEYS[what]).map((b) => [b.id, b])),
@@ -220,7 +253,7 @@ function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad
   }
 }
 /** Writes the chosen boards, templates and projects, or none when storage is full. Returns the boards' ids and a way back. */
-export function restoreBoards(chosen: Item[], groups: Project[] = []) {
+export function restoreBoards(chosen: Item[], groups: Project[] = [], kits: Kit[] = []) {
   const ids = (what: 'boards' | 'templates') => new Set(store.dump(KEYS[what]).map((d) => d.id)),
     all = { boards: ids('boards'), templates: ids('templates') };
   const copies = new Map<string, string>(); // boards that come back under a new id
@@ -264,7 +297,11 @@ export function restoreBoards(chosen: Item[], groups: Project[] = []) {
       raw: JSON.stringify({ ...here, boards: [...here.boards, ...boards], updated: Date.now() }),
     };
   });
-  const back = store.writeAll([...entries, ...together]);
+  const sets = kits.map(({ starter, taken }) => {
+    const t = taken ? { ...starter, id: store.makeId(), name: starter.name + ' (restored)' } : starter;
+    return { key: store.STARTER + t.id, raw: JSON.stringify(t) };
+  });
+  const back = store.writeAll([...entries, ...together, ...sets]);
   return back && { ids: entries.filter((e) => !e.template).map((e) => e.id), back };
 }
 /** Something changed that is not in the last backup. Cheap, because it runs on every edit. */
