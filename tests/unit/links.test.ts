@@ -85,6 +85,35 @@ describe('Drawing it', () => {
     const all = extent(b, layout(b))!;
     expect(all.y + all.h).toBeGreaterThan(400);
   });
+  test('an arrow head stops short of its block, a plain end touches it', () => {
+    const at = (dir: Link['dir'], x: number, y: number, width = 2) => {
+      const b = make([{ id: 'l', from: 'a', to: 'k', label: '', dir, width }]);
+      Object.assign(
+        b.blocks.find((k) => k.id === 'k')!,
+        { parent: null, x, y },
+      );
+      const map = layout(b),
+        { dots } = edges(b, map)[0];
+      return ['a', 'k'].map((id, i) => {
+        const r = map.get(id)!,
+          d = dots[i];
+        return Math.round(Math.hypot(Math.max(r.x - d.x, 0, d.x - r.x - r.w), Math.max(r.y - d.y, 0, d.y - r.y - r.h)));
+      });
+    };
+    // straight on, and at a slant
+    for (const [x, y] of [
+      [600, 0],
+      [0, 500],
+      [500, 300],
+    ]) {
+      expect(at('--', x, y)).toEqual([0, 0]);
+      expect(at('->', x, y)).toEqual([0, 7]);
+      expect(at('<->', x, y)).toEqual([7, 7]);
+      expect(at('->', x, y, 10)).toEqual([0, 11]);
+    }
+    const [, close] = at('->', 180, 0, 10); // hardly any room between them
+    expect(close).toBeLessThan(6);
+  });
   test('bends follow the ends, and turn round with them', () => {
     const frame: [[number, number], [number, number]] = [
       [10, 20],

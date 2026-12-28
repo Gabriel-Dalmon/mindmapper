@@ -442,8 +442,48 @@ const leave = (r: Rect, ox: number, oy: number, t: number): Point => {
   );
   return [r.x + hw + x + dx * s, r.y + hh + y + dy * s];
 };
+/** How far a point lies from the outline of a block. */
+function offEdge(r: Rect, x: number, y: number) {
+  if (r.poly) {
+    let best = Infinity;
+    r.poly.forEach(([ax, ay], i) => {
+      const [bx, by] = r.poly![(i + 1) % r.poly!.length],
+        dx = bx - ax,
+        dy = by - ay,
+        px = x - r.x - ax,
+        py = y - r.y - ay,
+        t = Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(px - t * dx, py - t * dy));
+    });
+    return best;
+  }
+  const dx = Math.abs(x - r.x - r.w / 2) - r.w / 2,
+    dy = Math.abs(y - r.y - r.h / 2) - r.h / 2;
+  return dx < 0 && dy < 0 ? -Math.max(dx, dy) : Math.hypot(Math.max(dx, 0), Math.max(dy, 0));
+}
+const headOf = (w: number) => Math.max(12, 5 + 2.4 * w);
+/** The room between a block and the arrow head that points at it. */
+export const TIP = 6;
+/** Where a line with an arrow head stops, short of the block it points at. On a short line it gives up less. */
+function shortOf(r: Rect, [x, y]: Point, [fx, fy]: Point, w: number): Point {
+  const long = Math.hypot(fx - x, fy - y);
+  if (!long) return [x, y];
+  // the head is drawn half its thickness past its point, as is the border of a shape
+  const gap = TIP + w / 2 + (r.poly ? (r.b.border?.width ?? 0) / 2 : 0),
+    most = Math.min(long / 3, gap * 3, Math.max(0, long - headOf(w))),
+    dx = (fx - x) / long,
+    dy = (fy - y) / long;
+  let t = 0;
+  for (let i = 0; i < 24 && t < most; i++) {
+    const left = gap - offEdge(r, x + dx * t, y + dy * t);
+    if (left < 0.05) break;
+    t += left;
+  }
+  t = Math.min(t, most);
+  return [x + dx * t, y + dy * t];
+}
 const head = (x: number, y: number, a: number, w: number) => {
-  const n = Math.max(12, 5 + 2.4 * w);
+  const n = headOf(w);
   return `M${x - n * Math.cos(a - 0.5)} ${y - n * Math.sin(a - 0.5)}L${x} ${y}L${x - n * Math.cos(a + 0.5)} ${y - n * Math.sin(a + 0.5)}`;
 };
 /** The point a part `f` of the way along a line. */
@@ -535,6 +575,11 @@ export function edges(board: Drawable, map: RectMap, root: string | null = null)
       p = a ? clip(a, ...(via[0] ?? B)) : A;
       q = b ? clip(b, ...(via.at(-1) ?? A)) : B;
     }
+    // a plain end touches its block
+    const P = p,
+      Q = q;
+    if (b && link.dir !== '--') q = shortOf(b, Q, via.at(-1) ?? P, w);
+    if (a && link.dir === '<->') p = shortOf(a, P, via[0] ?? Q, w);
     let dots = [p, ...via, q].map(([x, y]): Dot => ({ x, y }));
     if (!link.angled) for (let i = 1; i <= via.length; i++) dots = soften(dots, i);
     // where a line comes from as it reaches its end
