@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { change, S } from '../core/store';
 import { edges, nameOf, rootOf } from '../core/layout';
+import { pathBetween } from '../core/path';
 import type { Detail } from '../core/types';
 import {
   addLink,
@@ -71,7 +72,9 @@ const handlers: Handlers = {
 
 function World() {
   const board = useBoard(),
-    { root, looks, sel, link, lift } = useUi();
+    { root, looks, sel, link, lift, panel } = useUi(),
+    // the path on show in its panel
+    way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(board); // also depends on root, looks and tint, read above
   const at = lift
     ? new Map(
@@ -79,9 +82,19 @@ function World() {
       )
     : map;
   const lines = edges(board, at),
-    near = new Set(lines.filter((e) => sel && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
+    near = way
+      ? new Set(way.map((l) => l.id))
+      : new Set(lines.filter((e) => sel && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
   const tone = (e: (typeof lines)[number]): Tone =>
-    link === e.link.id || (sel && (e.a === sel || e.b === sel)) ? 'on' : sel || link ? 'dim' : '';
+    way
+      ? way.some((l) => l.link === e.link.id)
+        ? 'on'
+        : 'dim'
+      : link === e.link.id || (sel && (e.a === sel || e.b === sel))
+        ? 'on'
+        : sel || link
+          ? 'dim'
+          : '';
   return (
     <>
       <div id="world" className="world">

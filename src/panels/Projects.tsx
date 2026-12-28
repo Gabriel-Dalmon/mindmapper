@@ -89,6 +89,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
             Tidy map
           </Button>
         )}
+        <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested links…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
         <Button onClick={() => saveProjectFile(p)}>Save as a file</Button>
       </Row>

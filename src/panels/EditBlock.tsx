@@ -17,23 +17,25 @@ import {
   untitled,
 } from '../state/actions';
 import { useBoard } from '../state/ui';
-import { Button, Field, ListRow, Row, TextArea, TextInput } from '../ui/controls';
+import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
 import { ColorPicker } from './ColorPicker';
 import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
+import { NoteField } from './NoteField';
 import { Refs } from './Refs';
 import { Sheet } from './Sheet';
+import { Named } from './Suggested';
 import { Totals } from './Totals';
 
 export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; refs?: boolean }) {
   const board = useBoard(),
     b = find(board, id);
   if (!b) return null;
-  const set = (k: 'title' | 'note' | 'detail', v: string) =>
+  const rename = (title: string) =>
     change((x) => {
-      must(x, id)[k] = v;
+      must(x, id).title = title;
       reflow(x, id);
-    }, k + id);
+    }, 'title' + id);
   const kids = kidsOf(board, id);
   return (
     <Sheet title="Edit block">
@@ -43,31 +45,36 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
           value={b.title}
           placeholder="Name this block"
           autoFocus={focus}
-          onText={(t) => set('title', t)}
+          onText={rename}
           onKeyDown={(e) => e.key === 'Enter' && closePanel()}
         />
       </Field>
       <KindField b={b} />
       <FieldsEditor id={id} />
       <KindPattern b={b} />
-      <Field label="Note">
-        <TextArea id="f-note" value={b.note} placeholder="Anything worth remembering" onText={(t) => set('note', t)} />
-      </Field>
-      <Field label="Hidden note">
-        <TextArea
-          id="f-detail"
-          value={b.detail}
-          placeholder="Only shown here, when the card is open"
-          onText={(t) => set('detail', t)}
-        />
-      </Field>
+      <NoteField
+        id={id}
+        part="note"
+        label="Note"
+        value={b.note}
+        placeholder="Anything worth remembering. @ names a block"
+      />
+      <NoteField
+        id={id}
+        part="detail"
+        label="Hidden note"
+        value={b.detail}
+        placeholder="Only shown here, when the card is open"
+      />
       <Colours b={b} />
       <h3>Links</h3>
       <LinkList id={id} />
       <Row>
         <Button onClick={() => startLink(id)}>Link to…</Button>
+        <Button onClick={() => openPanel({ name: 'path', id })}>Find a path to…</Button>
       </Row>
       <Refs id={id} show={refs} />
+      <Named id={id} />
       {kids.length > 0 && (
         <>
           <h3>Inside</h3>
