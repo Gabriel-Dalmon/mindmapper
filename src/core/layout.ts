@@ -2,6 +2,7 @@
 import type { Block, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
 import { shownFields } from './totals';
+import { untold } from './tags';
 export const PAD = 14,
   GAP = 14,
   WIDTH = 168;
@@ -225,15 +226,14 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       rowsY = kindY + kind.length * 18 + 5,
       noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
     const names = level === 'names',
-      marks = [names && more && 'more', b.refs?.length && 'refs', names && b.detail && 'hidden'].filter(
-        (m) => !!m,
-      ) as string[];
+      away = untold(b).length > 0,
+      marks = [names && more && 'more', away && 'refs', names && b.detail && 'hidden'].filter((m) => !!m) as string[];
     const end = note.length
         ? noteY + note.length * 19
         : rows.length
           ? rowsY + rows.length * 19
           : kindY + kind.length * 18,
-      head = end + (b.refs?.length ? 20 : marks.length ? 16 : 12),
+      head = end + (away ? 20 : marks.length ? 16 : 12),
       marksY = end + 4;
     let mini: Rect['mini'] = null;
     if (b.graph && inner.length) {

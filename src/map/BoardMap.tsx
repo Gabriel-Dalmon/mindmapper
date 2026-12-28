@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { change, S } from '../core/store';
-import { edges, nameOf, rootOf } from '../core/layout';
+import { keyOf } from '../core/refs';
+import { edges, find, nameOf, rootOf } from '../core/layout';
 import { pathBetween } from '../core/path';
 import type { Detail } from '../core/types';
 import {
@@ -14,6 +15,7 @@ import {
   setDetail,
   tapLink,
   undoToast,
+  visit,
 } from '../state/actions';
 import { ui, useBoard, useUi, type Ui } from '../state/ui';
 import { Segmented } from '../ui/controls';
@@ -41,6 +43,11 @@ const handlers: Handlers = {
     const { sel, panel } = now();
     select(id);
     if (sel === id || panel) editBlock(id);
+  },
+  tapRef(id, key) {
+    const ref = find(S.board, id)?.refs?.find((r) => keyOf(r) === key);
+    if (sorting() !== null || !ref) return handlers.tap(id);
+    visit(ref);
   },
   tapLink(id) {
     if (sorting() === null) tapLink(id);

@@ -5,6 +5,7 @@ import { endShow, stepShow, untitled } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { Tagged } from '../ui/Tagged';
 
 /** Presenting: one block at a time, large, without hidden notes or anything to edit. */
 export function Show() {
@@ -44,7 +45,11 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
             ))}
           </dl>
         )}
-        {b.note && <p>{b.note}</p>}
+        {b.note && (
+          <p>
+            <Tagged text={b.note} refs={b.refs} />
+          </p>
+        )}
         {kids.length > 0 && (
           <ul className="holds">
             {kids.map((k) => (

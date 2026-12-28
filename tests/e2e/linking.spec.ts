@@ -40,6 +40,33 @@ test('typing @ in a note offers blocks and points to the one picked', async ({ a
   await expect(page.locator('.mentions')).toHaveCount(0);
   expect((await app.board()).blocks[0].refs).toEqual([{ board: 'cast', block: 'k', title: 'Cast / Kay' }]);
 });
+test('an @name leads to its block from the card, the map and a walk, and leaves no arrow behind', async ({
+  app,
+  page,
+}) => {
+  const NAMED = {
+    ...WORLD,
+    blocks: [{ ...WORLD.blocks[0], note: 'Ask @Kay', refs: [{ board: 'cast', block: 'k', title: 'Cast / Kay' }] }],
+  };
+  await app.start([{ ...NAMED, links: [] }, CAST], KEYS);
+  await expect(app.block('Mill').locator('.marks')).toHaveCount(0);
+  await app.block('Mill').locator('u').tap();
+  await expect(app.block('Kay')).toHaveClass(/sel/);
+  await page.goBack();
+  await app.block('Mill').tap();
+  await app.tool('Walk').tap();
+  await page.locator('#walk button.tag').tap();
+  await expect(page.locator('#walk h2')).toHaveText('Kay');
+  await page.goto('/#/world/block/m/edit');
+  await app.press('→ Kay');
+  await expect(app.block('Kay')).toHaveClass(/sel/);
+  await page.goto('/#/world/block/m/edit');
+  await page.locator('#f-note').focus();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Backspace');
+  await expect.poll(async () => (await app.board()).blocks[0].refs).toBeUndefined();
+  await expect(app.block('Mill').locator('.marks')).toHaveCount(0);
+});
 test('a name in a note is suggested on the card and for the whole project', async ({ app, page }) => {
   await app.block('Inn').tap();
   await app.tool('Edit').tap();

@@ -8,6 +8,7 @@ import { useReach } from '../state/refs';
 import { ui, useBoard, useUi } from '../state/ui';
 import { Button, TextArea } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { Tagged } from '../ui/Tagged';
 
 const colours = ({ color }: Pick<Block, 'color'> = { color: 'plain' }) =>
   ({ '--c': hexOf(color), '--t': inkOn(color) }) as CSSProperties;
@@ -105,6 +106,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
     mine = board.links.filter((l) => l.from === id || l.to === id),
     into = (l: Link) => l.dir === '->' && l.to === id,
     up = find(board, b.parent);
+  const follow = (r: Ref) => (r.board === board.id && find(board, r.block) ? walkTo(r.block!) : walkOver(r));
   const via = (l: Link) => {
     const to = find(board, l.from === id ? l.to : l.from),
       sign = l.dir === '<->' ? '↔ ' : into(l) ? '← ' : l.dir === '->' ? '→ ' : '';
@@ -127,11 +129,17 @@ function Here({ board, b }: { board: Board; b: Block }) {
             ))}
           </dl>
         )}
-        {b.note && <p>{b.note}</p>}
+        {b.note && (
+          <p>
+            <Tagged text={b.note} refs={b.refs} onPick={follow} />
+          </p>
+        )}
         {b.detail && (
           <details>
             <summary>Hidden note</summary>
-            <p>{b.detail}</p>
+            <p>
+              <Tagged text={b.detail} refs={b.refs} onPick={follow} />
+            </p>
           </details>
         )}
       </div>

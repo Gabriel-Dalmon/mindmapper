@@ -151,6 +151,12 @@
 .b pre {
   pointer-events: none;
 }
+.b [data-ref] {
+  pointer-events: auto;
+  font-weight: 600;
+  text-underline-offset: 3px;
+  padding-block: 8px; /* room for a finger; it does not move the lines */
+}
 .b.press {
   filter: brightness(0.88);
 }

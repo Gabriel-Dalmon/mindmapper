@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { must, reflow } from '../core/layout';
+import { find, must, reflow } from '../core/layout';
 import { mentionAt, named, type Place } from '../core/mentions';
-import { setRefs, titleOf } from '../core/refs';
+import { keyOf, setRefs, titleOf } from '../core/refs';
+import { kept, refsIn, TAG } from '../core/tags';
 import { change } from '../core/store';
+import { visit } from '../state/actions';
 import { near } from '../state/refs';
 import { useBoard } from '../state/ui';
 import { Button, Field, TextArea } from '../ui/controls';
@@ -18,6 +20,7 @@ interface Props {
 export function NoteField({ id, part, label, placeholder, value }: Props) {
   const el = useRef<HTMLTextAreaElement>(null),
     [caret, setCaret] = useState<number | null>(null),
+    leads = refsIn(value, find(useBoard(), id)?.refs),
     put = useRef<number | null>(null),
     at = caret === null ? null : mentionAt(value, caret);
   useLayoutEffect(() => {
@@ -28,12 +31,15 @@ export function NoteField({ id, part, label, placeholder, value }: Props) {
   const write = (text: string) => {
     setCaret(el.current!.selectionStart);
     change((x) => {
-      must(x, id)[part] = text;
+      const it = must(x, id),
+        refs = kept(it, { note: it.note, detail: it.detail, [part]: text });
+      it[part] = text;
+      setRefs(it, refs); // a name taken out of the text takes its pointer along
       reflow(x, id);
     }, part + id);
   };
   const pick = ({ board, b }: Place) => {
-    const name = '@' + b.title.trim() + ' ',
+    const name = TAG + b.title.replace(/\s+/g, ' ').trim() + ' ',
       end = caret!;
     put.current = at!.from + name.length;
     setCaret(null);
@@ -57,6 +63,19 @@ export function NoteField({ id, part, label, placeholder, value }: Props) {
         />
       </Field>
       {at && <Mentions query={at.query} but={id} onPick={pick} />}
+      {!at && leads.length > 0 && (
+        <div className="row chips" role="group" aria-label={`Named in the ${label.toLowerCase()}`}>
+          {leads.map((r) => (
+            <Button key={keyOf(r)} onClick={() => visit(r)}>
+              →{' '}
+              {r.title
+                .split(' / ')
+                .slice(r.block ? 1 : 0)
+                .join(' / ')}
+            </Button>
+          ))}
+        </div>
+      )}
     </>
   );
 }
