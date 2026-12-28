@@ -119,6 +119,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
             Tidy contents
           </Button>
         )}
+        <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to another board…</Button>
         <Button onClick={() => duplicate(id)}>Duplicate</Button>
         <Button look="bad" onClick={() => removeBlock(id)}>
           Delete

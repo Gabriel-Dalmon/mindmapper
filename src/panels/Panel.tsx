@@ -12,6 +12,7 @@ import { Export } from './Export';
 import { Capture, SendIdea, SortIdeas } from './Ideas';
 import { Import, Review } from './Import';
 import { InsertBoard } from './InsertBoard';
+import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
 import { Problem } from './Problem';
 import { ExportProject, ImportProject, ProjectPanel } from './Projects';
@@ -30,6 +31,8 @@ function content(p: Panel): ReactNode {
       return <NextBlocks start={p.start} />;
     case 'point':
       return <PointTo id={p.id} />;
+    case 'moveOut':
+      return <MoveOut id={p.id} />;
     case 'insert':
       return <InsertBoard into={p.into} />;
     case 'capture':

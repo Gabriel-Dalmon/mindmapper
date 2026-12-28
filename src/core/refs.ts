@@ -31,12 +31,16 @@ export function setRefs(b: Block, refs: Ref[]) {
   if (!b.refs.length) delete b.refs;
 }
 /** Turns the refs of blocks that were just put on `board`: `to` names the new target, or nothing to leave a ref alone. */
-export function repoint(board: Pick<Board, 'id' | 'name' | 'blocks'>, blocks: Block[], to: (r: Ref) => Target | null) {
+export function repoint(
+  board: Pick<Board, 'id' | 'name' | 'blocks'>,
+  blocks: Block[],
+  to: (r: Ref) => (Target & { title?: string }) | null,
+) {
   for (const b of blocks) {
     if (!b.refs) continue;
     const turned = b.refs.map((r) => {
       const t = to(r);
-      return t ? { ...t, title: (t.board === board.id && titleOf(board, t.block)) || r.title } : r;
+      return t ? { ...t, title: (t.board === board.id && titleOf(board, t.block)) || t.title || r.title } : r;
     });
     setRefs(b, turned);
   }
