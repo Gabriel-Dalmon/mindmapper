@@ -24,7 +24,8 @@ import { scene } from './camera';
 import { attach, type Handlers } from './gestures';
 import { Legend } from './Legend';
 import { Bounds, ShapeEditor } from './ShapeEditor';
-import { LinkLabel, LinkLine, type Tone } from './Links';
+import { drawTo } from '../state/links';
+import { LinkGrips, LinkLabel, LinkLine, type Tone } from './Links';
 import { ToastBar } from './Tools';
 
 const now = ui.getState;
@@ -76,11 +77,12 @@ const handlers: Handlers = {
     });
     tapLink(made, true);
   },
+  drawTo,
 };
 
 function World() {
   const board = useBoard(),
-    { root, looks, sel, link, lift, panel, shaping } = useUi(),
+    { root, looks, sel, link, lift, panel, shaping, drawing, aim } = useUi(),
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(board); // also depends on root, looks and tint, read above
@@ -89,10 +91,11 @@ function World() {
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
       )
     : map;
-  const lines = edges(board, at),
+  const lines = edges(board, at, root),
     near = way
       ? new Set(way.map((l) => l.id))
       : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
+  const held = !lift && !shaping && !drawing && lines.find((e) => e.link.id === link);
   const tone = (e: (typeof lines)[number]): Tone =>
     way
       ? way.some((l) => l.link === e.link.id)
@@ -109,7 +112,17 @@ function World() {
         <Bounds board={board} root={root} map={map} still={!!(sel || shaping || lift)} />
         <svg id="lines" className="lines" aria-hidden="true">
           {lines.map((e) => (
-            <LinkLine key={e.link.id} id={e.link.id} tone={tone(e)} d={e.d} />
+            <LinkLine
+              key={e.link.id}
+              id={e.link.id}
+              tone={tone(e)}
+              d={e.d}
+              tip={e.tip}
+              color={e.link.color}
+              width={e.link.width}
+              line={e.link.line}
+              looks={looks}
+            />
           ))}
         </svg>
         {[...(lift?.frozen ?? map)].map(
@@ -122,7 +135,7 @@ function World() {
                 selected={sel === id}
                 near={near.has(id)}
                 lift={lift?.set.has(id) ? lift : null}
-                drop={lift?.into === id}
+                drop={lift?.into === id || aim === id}
                 looks={looks}
               />
             ),
@@ -134,8 +147,15 @@ function World() {
             ),
         )}
         {shaping && <ShapeEditor shaping={shaping} />}
+        {held && <LinkGrips edge={held} />}
+        {drawing?.first && (
+          <i
+            className="dot soft on"
+            style={{ transform: `translate(${drawing.first.p.x}px,${drawing.first.p.y}px)` }}
+          />
+        )}
       </div>
-      <div id="empty" hidden={map.size > 0 || !!shaping}>
+      <div id="empty" hidden={map.size > 0 || lines.length > 0 || !!shaping || !!drawing}>
         <b>{root ? 'An empty subgraph' : 'An empty board'}</b>
         <span>Double-tap anywhere to place a block, or use Add to type a whole list.</span>
       </div>
@@ -145,9 +165,11 @@ function World() {
 function Banner() {
   const board = useBoard(),
     from = useUi((s) => s.linking),
-    shaping = useUi((s) => s.shaping);
+    shaping = useUi((s) => s.shaping),
+    drawing = useUi((s) => s.drawing);
   return (
-    <div id="banner" role="status" hidden={!from && !shaping}>
+    <div id="banner" role="status" hidden={!from && !shaping && !drawing}>
+      {drawing && (drawing.first ? 'Tap where it ends' : 'Tap where the arrow starts: a block, or anywhere')}
       {shaping &&
         (!shaping.closed
           ? shaping.dots.length < 3
@@ -166,7 +188,7 @@ const LEVELS: [Detail, string][] = [
   ['summary', 'Summary'],
   ['full', 'Full'],
 ];
-const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping);
+const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping || s.drawing);
 /** How much every card shows until it is opened up. */
 function DetailSwitch() {
   const board = useBoard(),

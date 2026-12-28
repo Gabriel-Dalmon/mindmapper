@@ -1,10 +1,11 @@
 // Moving a block, with all it holds, to another board. What pointed to it anywhere follows it there.
 import { bringPatterns, patternOf } from './kinds';
-import { bounds, freeSpot, kidsOf, layout, must, reflow, settle, within } from './layout';
+import { bounds, freeSpot, kidsOf, layout, must, reflow, rootOf, settle, within } from './layout';
+import { canvasOf, copied, isLoose, shift } from './links';
 import { patterns } from './projects';
 import { keyOf, repoint, setRefs, titleOf } from './refs';
 import { BOARD, change, list, newId, S, writeAll } from './store';
-import type { Block, Board } from './types';
+import type { Block, Board, Link } from './types';
 
 export interface How {
   /** The block stays as a pointer to where it went. Otherwise it leaves altogether. */
@@ -46,15 +47,29 @@ export function carry(from: Board, id: string, target: Board, { stay, contents }
   // Links: those between moving blocks go along. One to a block left behind is taken over by the pointer.
   let lost = 0,
     n = 0;
+  const was = layout(from, rootOf(from, id)).get(id)!,
+    is = contents ? was : layout(to).get(ids.get(id)!)!;
+  // One tied to nothing at an end goes where its other end goes, or with the subgraph it lies in.
+  const carryArrow = (l: Link): Link | null => {
+    const lies = !l.from && !l.to;
+    if (contents && lies && l.on === id) {
+      const { on: _, ...rest } = l;
+      return rest;
+    }
+    const c = copied(l, ids);
+    if (c && !contents && canvasOf(from, l) === rootOf(from, id)) shift([c], is.x - was.x, is.y - was.y);
+    return c && { ...c, id: l.id };
+  };
   const kept: Board['links'] = [],
     untouched = here.links.filter((l) => !ids.has(l.from) && !ids.has(l.to));
   for (const l of here.links) {
     const a = ids.get(l.from),
       b = ids.get(l.to);
-    if (a && b) {
+    const along = isLoose(l) && carryArrow(l);
+    if (along || (a && b)) {
       do n++;
       while (to.links.some((x) => x.id === 'l' + n));
-      to.links.push({ ...l, id: 'l' + n, from: a, to: b });
+      to.links.push({ ...(along || { ...l, from: a!, to: b! }), id: 'l' + n });
     } else if (!a && !b) kept.push(l);
     else {
       const it = { ...l, from: a ? id : l.from, to: b ? id : l.to },

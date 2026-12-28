@@ -2,6 +2,7 @@
 import type { Block, Board, Content, Field, KindPattern, Link, Loose, Parsed, Ref } from './types';
 import { covers, patternOf, setPattern } from './kinds';
 import { find, must, within, reflow } from './layout';
+import { goesWith, isLoose, lookOf, writeLook } from './links';
 import { HERE, keyOf, repoint, setRefs, targetOf } from './refs';
 import { prepare, newId } from './store';
 const low = (s: unknown) =>
@@ -207,16 +208,20 @@ export function compare(board: Board, inc: Parsed): Plan {
   // Links have no lasting id, so they match by what they say.
   const key = (l: Link) => {
       const e = l.dir === '->' ? [l.from, l.to] : [l.from, l.to].sort();
-      return JSON.stringify([l.dir, ...e, l.label]);
+      return JSON.stringify([l.dir, ...e, l.label, ...(isLoose(l) ? [l.start, l.end, l.on] : [])]);
     },
     ends = (l: Link) => JSON.stringify([l.from, l.to].sort());
   const there = (l: Link): Link => ({
     ...l,
-    from: back.get(l.from) ?? '\0' + l.from,
-    to: back.get(l.to) ?? '\0' + l.to,
+    from: l.from && (back.get(l.from) ?? '\0' + l.from),
+    to: l.to && (back.get(l.to) ?? '\0' + l.to),
+    ...(l.on ? { on: back.get(l.on) ?? '\0' + l.on } : {}),
   }); // board links, in import ids
+  // Most texts leave out arrows tied to nothing, so they are missing only from one that has some.
+  const drawn = inc.links.some(isLoose);
   const left = board.links
     .filter((l) => {
+      if (isLoose(l)) return drawn && !inc.isPart;
       const a = must(board, l.from),
         b = must(board, l.to);
       return covered(a) && covered(b);
@@ -227,14 +232,20 @@ export function compare(board: Board, inc: Parsed): Plan {
     return i < 0 ? null : left.splice(i, 1)[0].l;
   };
   const line = (l: Link, get: (id: string) => Block | undefined) =>
-      `${name(get(l.from))} ${SHOW[l.dir]} ${name(get(l.to))}`,
+      `${l.from ? name(get(l.from)) : 'The map'} ${SHOW[l.dir]} ${l.to ? name(get(l.to)) : 'the map'}`,
     inNew = (id: string) => {
       const n = news.get(id);
       return (n && mentioned(inc, n) && find(board, map.get(id))) || n;
     },
     inOld = (id: string) => find(board, id);
-  for (const n of inc.links.filter((n) => !take(n, key))) {
-    const a = take(n, ends);
+  const rest = inc.links.filter((n) => {
+    const a = take(n, key);
+    if (a && writeLook(n) && writeLook({ ...n, on: undefined }) !== writeLook({ ...a, on: undefined }))
+      add('changed', line(n, inNew), 'look of the link', { what: 'link', id: a.id, link: n });
+    return !a;
+  });
+  for (const n of rest) {
+    const a = !isLoose(n) && take(n, ends);
     if (a)
       add(
         'changed',
@@ -340,18 +351,24 @@ export function apply(board: Board, plan: Plan) {
     board.blocks = board.blocks.filter((b) => !gone.has(b.id));
   }
   const cut = new Set(is('removed', 'link').map((i) => i.id));
-  board.links = board.links.filter((l) => !cut.has(l.id) && !gone.has(l.from) && !gone.has(l.to));
-  const real = (l: Link) => {
-    const from = ids.get(l.from),
-      to = ids.get(l.to);
+  board.links = board.links.filter((l) => !cut.has(l.id) && !goesWith(l, gone as Set<string>));
+  const real = (l: Link): Omit<Link, 'id'> | null => {
+    const from = l.from && ids.get(l.from),
+      to = l.to && ids.get(l.to),
+      look = lookOf(l);
+    if (isLoose(l)) {
+      const on = l.on && ids.get(l.on),
+        lost = (l.from && !from) || (l.to && !to) || (l.on && !on);
+      return lost ? null : { ...structuredClone(l), from: from!, to: to!, ...(on ? { on } : {}) };
+    }
     return from && to && from !== to && find(board, from) && find(board, to)
-      ? { from, to, dir: l.dir, label: l.label }
+      ? { from, to, dir: l.dir, label: l.label, ...look }
       : null;
   };
   for (const i of is('changed', 'link')) {
     const l = board.links.find((x) => x.id === i.id),
       n = real(i.link!);
-    if (l && n) Object.assign(l, n);
+    if (l && n) Object.assign(l, n, { id: l.id });
   }
   let c = board.links.length;
   for (const i of is('added', 'link')) {
@@ -359,7 +376,7 @@ export function apply(board: Board, plan: Plan) {
     if (!n) continue;
     do c++;
     while (board.links.some((l) => l.id === 'l' + c));
-    board.links.push({ id: 'l' + c, ...n });
+    board.links.push({ ...n, id: 'l' + c });
   }
   for (const i of is('added', 'idea')) board.inbox.push(i.idea);
   for (const i of is('removed', 'idea')) {

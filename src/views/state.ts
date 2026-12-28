@@ -16,6 +16,7 @@ import {
 } from '../core/cells';
 import { fieldName } from '../core/formats';
 import { followKind } from '../core/kinds';
+import { goesWith } from '../core/links';
 import { patterns } from '../core/projects';
 import { find, freeSpot, GAP, kidsOf, layout, must, randomColor, reflow, within } from '../core/layout';
 import * as store from '../core/store';
@@ -230,7 +231,7 @@ export function endEdit() {
     if (!it.title.trim() && !it.kind && !it.note && !it.fields.length && !kidsOf(S.board, id).length) {
       change((b) => {
         b.blocks = b.blocks.filter((x) => x.id !== id);
-        b.links = b.links.filter((l) => l.from !== id && l.to !== id);
+        b.links = b.links.filter((l) => !goesWith(l, new Set([id])));
       }, 'cell' + id);
       set({ order: order.filter((x) => x !== id), last: last === id ? null : last });
       return;

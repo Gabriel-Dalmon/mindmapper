@@ -2,6 +2,7 @@
 import { parse } from './formats';
 import { bringPatterns, followKind } from './kinds';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
+import { canvasOf, isLoose, shift } from './links';
 import { patterns } from './projects';
 import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
@@ -60,6 +61,7 @@ export function addParts(got: Parsed, { root, into, centre }: Where) {
   got.detail = S.board.detail;
   prepare(got);
   const tops = got.blocks.filter((b) => !b.parent);
+  const moved = { x: 0, y: 0 };
   change((b) => {
     if (tops.length) {
       const m = layout(got),
@@ -68,6 +70,8 @@ export function addParts(got: Parsed, { root, into, centre }: Where) {
         w = Math.max(...tops.map((t) => t.x + m.get(t.id)!.w)) - x0,
         h = Math.max(...tops.map((t) => t.y + m.get(t.id)!.h)) - y0,
         at = freeSpot(b, into ?? root, w, h, into ? 0 : centre.x - w / 2, into ? 0 : centre.y - h / 2);
+      moved.x = Math.round(at.x) - x0;
+      moved.y = Math.round(at.y) - y0;
       for (const t of tops) {
         t.x += Math.round(at.x) - x0;
         t.y += Math.round(at.y) - y0;
@@ -81,7 +85,12 @@ export function addParts(got: Parsed, { root, into, centre }: Where) {
     for (const l of got.links) {
       do n++;
       while (b.links.some((x) => x.id === 'l' + n));
-      b.links.push({ ...l, id: 'l' + n });
+      const it = { ...l, id: 'l' + n };
+      if (isLoose(l) && canvasOf(got, l) === null) {
+        shift([it], moved.x, moved.y);
+        if (!l.from && !l.to && root) it.on = root;
+      }
+      b.links.push(it);
     }
     if (into && find(b, into)) {
       must(b, into).open = true;

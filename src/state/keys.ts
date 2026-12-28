@@ -28,8 +28,9 @@ const NUDGE: Record<string, [x: number, y: number] | undefined> = {
 };
 /** Leaves one thing at a time, the innermost first. */
 function escape() {
-  const { linking, panel, sel, link, root } = ui.getState();
-  if (linking) ui.setState({ linking: null });
+  const { linking, drawing, panel, sel, link, root } = ui.getState();
+  if (drawing) ui.setState({ drawing: null });
+  else if (linking) ui.setState({ linking: null });
   else if (panel) closePanel();
   else if (sel || link) select(null);
   else if (root) enter(rootOf(S.board, root));

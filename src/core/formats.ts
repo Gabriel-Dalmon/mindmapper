@@ -12,11 +12,12 @@ import type {
   Rect,
   Structure,
 } from './types';
-import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, REF_MARK, within } from './layout';
+import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, extent, FONT, REF_MARK, within } from './layout';
 import { shownValue, sumIn, sumOut } from './totals';
 import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
 import { cleanRefs, HERE, refsOut } from './refs';
 import { cleanShape, shapePath, writeShape } from './shape';
+import { cleanEnds, dashOf, isLoose, joining, lookOf, readLook, readSpot, writeLook, writeSpot } from './links';
 const one = (s: unknown) =>
   String(s ?? '')
     .replace(/\s+/g, ' ')
@@ -68,7 +69,11 @@ export function part(board: Content, id: string | null): Part {
   const top = id && find(board, id);
   if (!top) return board;
   const inner = new Set(board.blocks.filter((b) => within(board, b.id, id)).map((b) => b.id)),
-    ends = (l: Link) => Number(inner.has(l.from)) + Number(inner.has(l.to));
+    // a loose end leads nowhere, so not out of the part either
+    ends = (l: Link) => {
+      if (!l.from && !l.to) return inner.has(l.on ?? '') ? 2 : 0;
+      return Number(!l.from || inner.has(l.from)) + Number(!l.to || inner.has(l.to));
+    };
   return {
     ...board,
     name: one(top.title) || 'Untitled',
@@ -77,7 +82,7 @@ export function part(board: Content, id: string | null): Part {
     links: board.links.filter((l) => ends(l) === 2),
     blocks: board.blocks.filter((b) => inner.has(b.id)).map((b) => (b.id === id ? { ...b, parent: null } : b)),
     outside: board.links
-      .filter((l) => ends(l) === 1)
+      .filter((l) => ends(l) === 1 && !isLoose(l))
       .map((l) => {
         const o = must(board, inner.has(l.from) ? l.to : l.from);
         return { ...l, other: o.id, title: one(o.title) || 'Untitled' };
@@ -104,7 +109,8 @@ export interface Want {
 // Content only by default. `layout` adds colours, positions, sizes and folding, which makes it lossless.
 export function toMarkdown(board: Part, { layout = false, hidden = true }: Want = {}) {
   const has = (f: (b: Block) => unknown) => board.blocks.some(f),
-    dirs = new Set(board.links.map((l) => l.dir)),
+    links = layout ? board.links : joining(board.links), // an arrow tied to nothing is only drawn
+    dirs = new Set(links.map((l) => l.dir)),
     help = ['- [id] title (kind)' + (layout ? ' {colour} @x,y =WxH' : '')];
   if (has((b) => b.parent)) help.push('an indented block is inside the one above it');
   if (has((b) => b.fields?.length)) help.push('"name: value" lines are fields of the block');
@@ -123,6 +129,8 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
     );
   if (board.inbox?.length) help.push('Inbox lists ideas not placed yet');
   if (layout) help.push('x grows right and y down, in pixels from the parent');
+  if (layout && links.some((l) => writeLook(l) || isLoose(l)))
+    help.push('~ under a link is how it looks, and @x,y in place of a block is a loose end: keep these as they are');
   if (layout && has((b) => b.shape)) help.push('~ is the outline of a drawn block: keep these lines as they are');
   const out = [`# ${one(board.name)}`];
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
@@ -157,11 +165,15 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
       }
     };
   walk(null, '');
-  if (board.links.length)
+  if (links.length)
     out.push(
       '',
       '## Links',
-      ...board.links.map((l) => `- ${l.from} ${l.dir} ${l.to}${l.label ? ': ' + one(l.label) : ''}`),
+      ...links.flatMap((l) => {
+        const look = layout && writeLook(l),
+          [from, to] = [l.from || writeSpot(l.start!), l.to || writeSpot(l.end!)];
+        return [`- ${from} ${l.dir} ${to}${l.label ? ': ' + one(l.label) : ''}`, ...(look ? ['  ~ ' + look] : [])];
+      }),
     );
   if (board.outside?.length)
     out.push(
@@ -207,7 +219,7 @@ export function toMermaid(board: Content) {
     }
   };
   walk(null, '  ');
-  for (const l of board.links) {
+  for (const l of joining(board.links)) {
     const inside = within(board, l.from, l.to) || within(board, l.to, l.from); // Mermaid cannot link a box to its own contents
     out.push(
       `  ${inside ? '%% ' : ''}${ids.get(l.from)} ${{ '->': '-->', '<->': '<-->', '--': '---' }[l.dir]}${l.label ? `|"${code(l.label)}"|` : ''} ${ids.get(l.to)}`,
@@ -238,11 +250,11 @@ function toStates(board: Content) {
       if (/^(start|initial)( state)?$/i.test(b.kind)) out.push(`${ind}[*] --> ${id}`);
       if (/^(end|final)( state)?$/i.test(b.kind)) out.push(`${ind}${id} --> [*]`);
     }
-    for (const l of board.links)
+    for (const l of joining(board.links))
       if (parent.get(l.from) === p && parent.get(l.to) === p) out.push(...arrow(l).map((t) => ind + t));
   };
   walk(null, '  ');
-  const cross = board.links.filter((l) => parent.get(l.from) !== parent.get(l.to));
+  const cross = joining(board.links).filter((l) => parent.get(l.from) !== parent.get(l.to));
   if (cross.length)
     out.push(
       '  %% Mermaid cannot draw these transitions between levels:',
@@ -253,13 +265,20 @@ function toStates(board: Content) {
 
 /* JSON: content first, for other programs; everything about looks sits apart in `layout`. */
 export function toJSON(board: Part, { layout = true, hidden = true }: Want = {}) {
-  const link = (l: Link) => ({ from: l.from, to: l.to, type: l.label, direction: DIRS[l.dir] });
+  const link = (l: Link) => ({ from: l.from || null, to: l.to || null, type: l.label, direction: DIRS[l.dir] }),
+    links = layout ? board.links : joining(board.links),
+    looks = links.flatMap((l, i) => {
+      const { start, end, on } = l,
+        o = { ...lookOf(l), ...(start && { start }), ...(end && { end }), ...(on && { on }) };
+      return Object.keys(o).length ? [[i, o]] : [];
+    });
   const doc: Loose = {
     format: 'mindmapper',
     version: 2,
     about:
       'blocks: nested through parent (a block id, or null at the top). fields: data of the block. subgraph: its contents have their own canvas. links: type is the relation, direction is one-way (from -> to), two-way or plain. inbox: ideas not placed yet.' +
       (board.kinds?.length ? ' kinds: the fields a new block of that kind starts with.' : '') +
+      (layout && links.some(isLoose) ? ' A link with a null end only points there on the drawing.' : '') +
       (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : '') +
       (board.blocks.some((b) => b.refs)
         ? ` refs: other boards, or blocks on them, that a block points to; board "${HERE}" is this one.`
@@ -292,7 +311,7 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
       if (b.refs) o.refs = refsOut(board, b);
       return o;
     }),
-    links: board.links.map(link),
+    links: links.map(link),
     inbox: board.inbox || [],
   };
   if (board.outside?.length) doc.outsideLinks = board.outside.map((l) => ({ ...link(l), otherTitle: l.title }));
@@ -315,6 +334,7 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
           },
         ]),
       ),
+      ...(looks.length ? { links: Object.fromEntries(looks) } : {}), // by place in the list
     };
   return JSON.stringify(doc, null, 2);
 }
@@ -323,7 +343,8 @@ function fromJSON(raw: Loose): Parsed {
   const own = (o: Loose | undefined, k: string) =>
       o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined,
     given = new Map<string, Given>(),
-    looks = own(raw?.layout, 'blocks');
+    looks = own(raw?.layout, 'blocks'),
+    drawn = own(raw?.layout, 'links');
   const blocks = (Array.isArray(raw?.blocks) ? (raw.blocks as Loose[]) : [])
     .filter((r) => r && typeof r === 'object')
     .map((r) => {
@@ -362,10 +383,11 @@ function fromJSON(raw: Loose): Parsed {
       });
       return b;
     });
-  const links = (Array.isArray(raw?.links) ? (raw.links as Loose[]) : []).filter(Boolean).map((l) => ({
+  const links = (Array.isArray(raw?.links) ? (raw.links as Loose[]) : []).filter(Boolean).map((l, i) => ({
     ...l,
-    from: String(l.from),
-    to: String(l.to),
+    ...own(drawn, String(i)),
+    from: String(l.from ?? ''),
+    to: String(l.to ?? ''),
     label: l.label ?? l.type,
     dir: l.dir ?? ARROWS.find((k) => DIRS[k] === l.direction),
   }));
@@ -431,7 +453,7 @@ export function toLinksCSV(board: Part) {
   for (const l of board.outside || []) by.set(l.other, l.title);
   return csv([
     ['from', 'from title', 'type', 'to', 'to title', 'direction'],
-    ...[...board.links, ...(board.outside || [])].map((l) => [
+    ...[...joining(board.links), ...(board.outside || [])].map((l) => [
       l.from,
       by.get(l.from),
       l.label,
@@ -512,15 +534,17 @@ export function clean(raw: Loose): Content {
     }
   }
   let n = 0;
-  for (const l of Array.isArray(raw?.links) ? raw.links : [])
-    if (l && by.has(l.from) && by.has(l.to) && l.from !== l.to)
+  const known = new Map(blocks.map((b) => [b.id, !!b.graph]));
+  for (const l of Array.isArray(raw?.links) ? raw.links : []) {
+    const ends = l && cleanEnds(l, known);
+    if (ends)
       links.push({
         id: 'l' + ++n,
-        from: l.from,
-        to: l.to,
+        ...ends,
         dir: ARROWS.includes(l.dir) ? l.dir : '->',
         label: one(l.label),
       });
+  }
   const kinds = cleanKinds(raw?.kinds);
   return {
     structure: STRUCTURES.includes(raw?.structure) ? raw.structure : 'free',
@@ -543,7 +567,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
   if (text.startsWith('{')) return fromJSON(JSON.parse(text));
   const used = new Set(taken),
     blocks: Loose[] = [],
-    pending: RegExpMatchArray[] = [],
+    pending: { m: RegExpMatchArray; look: Loose }[] = [],
     rename = new Map<string, string>();
   let n = 0,
     name = '',
@@ -633,6 +657,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
       if (last && drawn[2]) last.area = { x: drawn[2], y: drawn[3], w: drawn[4] };
       continue;
     }
+    const look = bullets && inLinks && line.match(/^\s+~ (.+)$/);
+    if (look) {
+      if (pending.length) pending.at(-1)!.look = readLook(look[1]);
+      continue;
+    }
     const m = line.match(/^(\s*)(?:([-*])\s+)?(.*)$/)!;
     if (bullets && !m[2]) {
       const f = last && !inLinks && line.match(/^\s+\\?([^:]+):(?:\s+(.*))?$/);
@@ -642,7 +671,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
     const tag = !inLinks && m[3].match(/^\[([\w-]+)\]\s+(.*)$/),
       link = !tag && m[3].match(/^(.+?)\s+(<->|->|<-|--)\s+(.+?)(?:\s*:\s*(.*))?$/);
     if (link) {
-      pending.push(link);
+      pending.push({ m: link, look: {} });
       continue;
     }
     if (inLinks) continue;
@@ -671,14 +700,19 @@ export function parse(text: string, taken: string[] = []): Parsed {
     given.set(last.id, { id: !!tag, color: !!t[3], pos: !!t[4], size: !!t[6] });
     stack.push({ ind, id: last.id });
   }
-  const links = pending.map(([, a, dir, b, label]) => {
+  const links = pending.map(({ m: [, a, dir, b, label], look }) => {
     const get = (s: string): string => {
       s = s.replace(/^\[(.*)\]$|^"(.*)"$/, '$1$2').trim();
       return rename.get(s) || (blocks.find((x) => x.title.toLowerCase() === s.toLowerCase()) || add(s)).id;
     };
-    const A = get(a),
-      B = get(b);
-    return dir === '<-' ? { from: B, to: A, dir: '->', label } : { from: A, to: B, dir, label };
+    const start = readSpot(a),
+      end = readSpot(b),
+      A = start ? '' : get(a),
+      B = end ? '' : get(b),
+      on = look.on && (rename.get(look.on) ?? look.on);
+    return dir === '<-'
+      ? { ...look, on, from: B, to: A, start: end, end: start, dir: '->', label }
+      : { ...look, on, from: A, to: B, start, end, dir, label };
   });
   for (const b of blocks)
     for (const r of (b.refs ?? []) as Loose[]) if (r.board === HERE) r.block = rename.get(r.block) ?? r.block;
@@ -693,7 +727,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
 
 export function toPNG(board: Content, root: string | null = null): Promise<Blob | null> {
   const map = layout(board, root),
-    box = bounds(map);
+    box = extent(board, map, root);
   if (!box) return Promise.resolve(null);
   const W = box.w + 64,
     H = box.h + 64,
@@ -776,11 +810,22 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
     }
   };
   const rs = [...map.values()].filter((r) => r.visible).sort((a, b) => a.depth - b.depth),
-    es = edges(board, map);
+    es = edges(board, map, root);
   rs.filter((r) => r.box || r.b.shape).forEach(draw);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (const { link, d, tip } of es) {
+    const w = link.width ?? 2.5;
+    g.strokeStyle = link.color ? hexOf(link.color) : '#211d2e';
+    g.lineWidth = w;
+    g.setLineDash((dashOf(link.line, w) ?? '').split(' ').filter(Boolean).map(Number));
+    g.stroke(new Path2D(d));
+    g.setLineDash([]);
+    if (tip) g.stroke(new Path2D(tip));
+  }
+  g.lineCap = 'butt';
+  g.lineJoin = 'miter';
   g.strokeStyle = '#211d2e';
-  g.lineWidth = 2.5;
-  for (const e of es) g.stroke(new Path2D(e.d));
   rs.filter((r) => !r.box && !r.b.shape).forEach(draw);
   g.font = FONT.k;
   g.textAlign = 'center';

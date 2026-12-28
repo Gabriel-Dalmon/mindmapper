@@ -85,7 +85,7 @@ interface Place extends Entry {
   over: string;
 }
 function here(): Place {
-  const { root, sel, link, panel, walk, show, views, atlas, list, shaping } = ui.getState(),
+  const { root, sel, link, panel, walk, show, views, atlas, list, shaping, drawing } = ui.getState(),
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
     const canvas = write({ board: '', project: atlas }),
@@ -110,7 +110,7 @@ function here(): Place {
     if (panel?.name === 'block' || panel?.name === 'link') {
       r.edit = true;
       over = panel.name + ' ' + panel.id;
-    } else if (panel || shaping) over = '!';
+    } else if (panel || shaping || drawing) over = '!';
   }
   const url = write(r);
   return { url, key: url + (over === '!' ? '!' : ''), canvas: write({ board: r.board, in: r.in }), over };
@@ -187,7 +187,7 @@ export function apply(r: Route, fresh: boolean) {
   if (was.walk && (!r.walk || r.board !== S.board.id)) endWalk();
   if (was.show && (!r.show || r.board !== S.board.id)) endShow();
   if (was.views && (!r.views || r.board !== S.board.id)) closeViews();
-  ui.setState({ panel: null, linking: null, atlas: null });
+  ui.setState({ panel: null, linking: null, drawing: null, atlas: null });
   if (!known || (r.board !== S.board.id && !open(r.board)))
     return toast('That board is not in this browser. Boards stay where they were made.');
   const { board } = S,

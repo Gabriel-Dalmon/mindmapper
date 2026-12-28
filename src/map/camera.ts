@@ -1,7 +1,7 @@
 // Where the map is looking. Moves with every frame of a gesture, so it goes straight to the page and never through React.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { areaOf, bounds, layout } from '../core/layout';
+import { areaOf, extent, layout, union } from '../core/layout';
 import { tinted } from '../core/tint';
 import { get, put, S } from '../core/store';
 import type { Board, Box, RectMap, Spot } from '../core/types';
@@ -56,14 +56,12 @@ function area() {
   const y = p ? Math.min(h - 120, Math.max(0, p.bottom - r.top)) : $('legend').hidden ? 0 : 48;
   return { y, w: r.width, h: h - y };
 }
-/** All there is to see: the blocks, and around those of a subgraph the shape of its block. */
+/** All there is to see: the blocks and arrows, and around those of a subgraph the shape of its block. */
 function whole(): Box | null {
   const map = scene(),
-    all = [bounds(map), areaOf(S.board, ui.getState().root, map)].filter((b) => b !== null);
-  if (!all.length) return null;
-  const x = Math.min(...all.map((b) => b.x)),
-    y = Math.min(...all.map((b) => b.y));
-  return { x, y, w: Math.max(...all.map((b) => b.x + b.w)) - x, h: Math.max(...all.map((b) => b.y + b.h)) - y };
+    { root } = ui.getState(),
+    all = [extent(S.board, map, root), areaOf(S.board, root, map)].filter((b) => b !== null);
+  return all.length ? union(all) : null;
 }
 export function fit() {
   const b = whole(),
@@ -95,11 +93,22 @@ export function inSight(id: string) {
   return !!r && x! < a.w && x! + r.w * camera.z > 0 && y! < a.y + a.h && y! + r.h * camera.z > a.y;
 }
 export function centre(id: string) {
-  const r = scene().get(id),
-    a = area();
-  if (!r) return;
-  let z = Math.min(1.2, Math.max(camera.z, 0.75));
-  if (r.w * z > a.w - 24) z = Math.max(0.3, (a.w - 24) / r.w);
+  const r = scene().get(id);
+  if (r) centreOn(r, area());
+}
+/** Shows something whole, moving the map only if it has to. */
+export function reveal(r: Box) {
+  const a = area(),
+    x = r.x * camera.z + camera.x,
+    y = r.y * camera.z + camera.y,
+    g = 20;
+  if (x > g && y > a.y + g && x + r.w * camera.z < a.w - g && y + r.h * camera.z < a.y + a.h - g) return;
+  const z = Math.min(camera.z, (a.w - 56) / Math.max(1, r.w), (a.h - 56) / Math.max(1, r.h));
+  centreOn(r, a, Math.max(0.2, z));
+}
+function centreOn(r: Box, a: ReturnType<typeof area>, at?: number) {
+  let z = at ?? Math.min(1.2, Math.max(camera.z, 0.75));
+  if (!at && r.w * z > a.w - 24) z = Math.max(0.3, (a.w - 24) / r.w);
   camera.z = z;
   camera.x = a.w / 2 - (r.x + r.w / 2) * z;
   camera.y = a.y + (r.h * z > a.h - 24 ? 16 - r.y * z : a.h / 2 - (r.y + r.h / 2) * z);

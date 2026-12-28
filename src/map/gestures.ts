@@ -6,6 +6,7 @@ import { find, isRegion, must, ownSize, PAD, reflow, within } from '../core/layo
 import { contains } from '../core/shape';
 import type { Box, Rect, Spot } from '../core/types';
 import { select } from '../state/actions';
+import { dropGrip, gripAt, pullGrip, tapGrip, type Held } from '../state/links';
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
 import { ui, type Lift } from '../state/ui';
 import { box, camera, forgetFrame, scene, toWorld, view, zoom } from './camera';
@@ -22,10 +23,14 @@ export interface Handlers {
   create(p: Spot): void;
   moved(id: string, into: string | null): void;
   linkTo(id: string | null, p: Spot): void;
+  /** A tap while an arrow is drawn. */
+  drawTo(p: Spot): void;
 }
 /** One finger or the mouse, from down to up. */
 interface Drag {
   mode: 'press' | 'pan' | 'move' | 'size' | 'dot' | 'area';
+  /** Part of the selected link. */
+  grip?: Held;
   id: string | null;
   link?: string;
   ref?: string;
@@ -96,6 +101,7 @@ function reset() {
 }
 // What a gesture that ended without a proper finger-up leaves to finish.
 function letGo(was: Drag | null) {
+  if (was?.grip) ui.setState({ aim: null });
   if (was?.move) ui.setState({ lift: null });
   else if (was?.size && was.moved) change((b) => reflow(b, was.id!), was.size.key);
 }
@@ -252,6 +258,12 @@ function down(e: PointerEvent) {
     drag = { ...fresh(), hold: holdAt(toWorld(e.clientX, e.clientY)) };
     return;
   }
+  const line = at.closest<HTMLElement>('[data-link]')?.dataset.link,
+    grip = now().link ? gripAt(toWorld(e.clientX, e.clientY), !!line && line === now().link) : undefined;
+  if (grip) {
+    drag = { ...fresh(), grip };
+    return;
+  }
   const corner = at.closest<HTMLElement>('[data-corner]')?.dataset.corner as Corner | undefined,
     lies = corner && area();
   if (corner && lies) {
@@ -262,15 +274,16 @@ function down(e: PointerEvent) {
     id = el?.dataset.id || null,
     r = scene().get(id ?? ''),
     mouse = e.pointerType === 'mouse',
-    fold = !!at.closest('.fold');
+    fold = !!at.closest('.fold'),
+    aiming = !!(now().linking || now().drawing);
   drag = {
     ...fresh(),
     id,
-    link: at.closest<HTMLElement>('[data-link]')?.dataset.link,
+    link: line,
     // names on a card too small to read are not what was meant
     ref: camera.z > 0.6 ? at.closest<HTMLElement>('[data-ref]')?.dataset.ref : undefined,
     fold,
-    lift: !!id && !fold && !now().linking && (mouse || !!at.closest('.grip') || (now().sel === id && !r?.box)),
+    lift: !!id && !fold && !aiming && (mouse || !!at.closest('.grip') || (now().sel === id && !r?.box)),
   };
   if (r && at.closest('.size')) {
     drag.mode = 'size';
@@ -282,7 +295,7 @@ function down(e: PointerEvent) {
     el.classList.add('press');
   } // answer the finger at once
   // Long press lifts small blocks only: resting a thumb on a big one is nearly always the start of a pan.
-  if (id && !mouse && !now().linking && !fold && !r?.box)
+  if (id && !mouse && !aiming && !fold && !r?.box)
     hold = setTimeout(() => {
       if (drag?.mode === 'press') {
         drag.was = now().sel;
@@ -323,6 +336,13 @@ function move(e: PointerEvent) {
       x: p.x + (drag.x - drag.px) / camera.z,
       y: p.y + (drag.y - drag.py) / camera.z,
     });
+  }
+  if (drag.grip) {
+    drag.mode = 'dot';
+    const { p } = drag.grip;
+    pullGrip(drag.grip, { x: p.x + (drag.x - drag.px) / camera.z, y: p.y + (drag.y - drag.py) / camera.z });
+    S.at = Date.now();
+    return;
   }
   if (drag.area) {
     drag.mode = 'area';
@@ -448,6 +468,11 @@ function up(e: PointerEvent) {
     return; // a slow tap is still a tap
   }
   drag = null;
+  if (d.grip) {
+    const { p } = d.grip;
+    if (!d.moved) return lost ? undefined : tapGrip(d.grip);
+    return dropGrip(d.grip, { x: p.x + (d.x - d.px) / camera.z, y: p.y + (d.y - d.py) / camera.z });
+  }
   if (d.size) {
     const { key } = d.size;
     if (d.moved) change((b) => reflow(b, d.id!), key);
@@ -462,6 +487,7 @@ function up(e: PointerEvent) {
   }
   const p = toWorld(d.px, d.py);
   if (now().shaping) return tapHold(d.hold, p);
+  if (now().drawing) return on.drawTo(p);
   if (now().linking) return on.linkTo(d.id, p);
   if (d.id && d.fold) return foldTap(d.id);
   if (d.id && d.ref) return on.tapRef(d.id, d.ref);

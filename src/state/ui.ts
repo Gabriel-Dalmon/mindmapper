@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
 import type { ProjectText } from '../core/projecttext';
-import type { Dot, Parsed, RectMap } from '../core/types';
+import type { Dot, Parsed, RectMap, Spot } from '../core/types';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
 import type { ThemeId } from '../themes/themes';
@@ -81,6 +81,10 @@ export interface Ui {
   linking: string | null;
   lift: Lift | null;
   shaping: Shaping | null;
+  /** An arrow being drawn, and where it starts: on a block, or at a place. */
+  drawing: { first?: { id: string; p: Spot } } | null;
+  /** The block that the end of a link in hand would be tied to. */
+  aim: string | null;
   panel: Panel | null;
   /** What a sorted idea becomes. */
   filing: 'block' | 'note';
@@ -118,6 +122,8 @@ export const useUi = create<Ui>()(() => ({
   linking: null,
   lift: null,
   shaping: null,
+  drawing: null,
+  aim: null,
   panel: null,
   filing: 'block',
   walk: null,

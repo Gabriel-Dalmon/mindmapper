@@ -1,7 +1,8 @@
 // Pure geometry: turns a board into absolute rectangles and link lines.
-import type { Block, Board, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
+import type { Block, Board, Box, Content, Dot, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
-import { fitShape, meet, outline, room, stretch, UNIT } from './shape';
+import { bendsAt, canvasOf, isLoose } from './links';
+import { around, fitShape, meet, outline, pathThrough, room, soften, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
 import { untold } from './tags';
 export const PAD = 14,
@@ -387,10 +388,27 @@ const leave = (r: Rect, ox: number, oy: number, t: number): Point => {
   );
   return [r.x + hw + x + dx * s, r.y + hh + y + dy * s];
 };
-const head = (x: number, y: number, a: number) =>
-  `M${x - 12 * Math.cos(a - 0.5)} ${y - 12 * Math.sin(a - 0.5)}L${x} ${y}L${x - 12 * Math.cos(a + 0.5)} ${y - 12 * Math.sin(a + 0.5)}`;
+const head = (x: number, y: number, a: number, w: number) => {
+  const n = Math.max(12, 5 + 2.4 * w);
+  return `M${x - n * Math.cos(a - 0.5)} ${y - n * Math.sin(a - 0.5)}L${x} ${y}L${x - n * Math.cos(a + 0.5)} ${y - n * Math.sin(a + 0.5)}`;
+};
+/** The point a part `f` of the way along a line. */
+function part(line: Point[], f: number): Spot {
+  const long = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1]));
+  let left = f * long.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < long.length; i++) {
+    if (left <= long[i] || i === long.length - 1) {
+      const t = long[i] ? left / long[i] : 0,
+        [a, b] = [line[i], line[i + 1]];
+      return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t };
+    }
+    left -= long[i];
+  }
+  return { x: line[0][0], y: line[0][1] };
+}
 
-export function edges(board: Drawable, map: RectMap): Edge[] {
+/** `root` is the canvas `map` was made for: links with a loose end show only on their own. */
+export function edges(board: Drawable, map: RectMap, root: string | null = null): Edge[] {
   const shown = (id: string) => {
     let r = map.get(id);
     while (r && !r.visible) r = map.get(r.b.parent ?? '');
@@ -404,53 +422,104 @@ export function edges(board: Drawable, map: RectMap): Edge[] {
       .map((r): Box => (r.face ? { ...r.face, x: r.x + r.face.x, y: r.y + r.face.y } : r));
   for (const link of board.links) {
     const a = shown(link.from),
-      b = shown(link.to);
-    if (!a || !b || a === b) continue;
-    const key = [a.b.id, b.b.id].sort().join('|'),
-      n = count.get(key) || 0;
-    count.set(key, n + 1);
-    let p: Point, q: Point;
-    // a block and what it holds are joined at the left
-    const start = (r: Rect): Point => (r.poly ? rim(r, ...aim(r), -1, 0) : [r.x, r.y + r.h / 2]),
-      wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]);
-    if (within(board, b.b.id, a.b.id)) {
-      q = start(b);
-      p = wall(a, q);
-    } else if (within(board, a.b.id, b.b.id)) {
-      p = start(a);
-      q = wall(b, p);
+      b = shown(link.to),
+      w = link.width ?? 3;
+    let p: Point,
+      q: Point,
+      frame: [Point, Point],
+      via: Point[] = [];
+    if (a && b) {
+      if (a === b) continue;
+      const key = [a.b.id, b.b.id].sort().join('|'),
+        n = count.get(key) || 0;
+      count.set(key, n + 1);
+      // a block and what it holds are joined at the left
+      const start = (r: Rect): Point => (r.poly ? rim(r, ...aim(r), -1, 0) : [r.x, r.y + r.h / 2]),
+        wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]),
+        holds = within(board, b.b.id, a.b.id),
+        held = within(board, a.b.id, b.b.id);
+      if (holds) {
+        q = start(b);
+        p = wall(a, q);
+        frame = [p, q];
+      } else if (held) {
+        p = start(a);
+        q = wall(b, p);
+        frame = [p, q];
+      } else frame = [aim(a), aim(b)];
+      via = bendsAt(frame, link.via);
+      if (!holds && !held) {
+        p = clip(a, ...(via[0] ?? aim(b)));
+        q = clip(b, ...(via.at(-1) ?? aim(a)));
+      }
+      p = p!;
+      q = q!;
+      if (!via.length) {
+        const off = n ? Math.ceil(n / 2) * (n % 2 ? 26 : -26) : 0,
+          t = Math.atan2(q[1] - p[1], q[0] - p[0]);
+        // The offset follows a fixed direction so A-B and B-A separate rather than overlap.
+        const flip = a.b.id > b.b.id ? -1 : 1,
+          ox = -Math.sin(t) * off * flip,
+          oy = Math.cos(t) * off * flip;
+        if (off && !holds && !held) {
+          p = leave(a, ox, oy, t);
+          q = leave(b, ox, oy, t + Math.PI);
+        } else {
+          p = [p[0] + ox, p[1] + oy];
+          q = [q[0] + ox, q[1] + oy];
+        }
+      }
     } else {
-      p = clip(a, ...aim(b));
-      q = clip(b, ...aim(a));
+      // an end tied to nothing lies on one canvas only
+      if (!isLoose(link) || canvasOf(board, link) !== root) continue;
+      const at = (r: Rect | undefined, free?: Spot): Point | null => (r ? aim(r) : free ? [free.x, free.y] : null),
+        A = at(a, link.start),
+        B = at(b, link.end);
+      if (!A || !B) continue;
+      frame = [A, B];
+      via = bendsAt(frame, link.via);
+      p = a ? clip(a, ...(via[0] ?? B)) : A;
+      q = b ? clip(b, ...(via.at(-1) ?? A)) : B;
     }
-    const off = n ? Math.ceil(n / 2) * (n % 2 ? 26 : -26) : 0,
-      t = Math.atan2(q[1] - p[1], q[0] - p[0]);
-    // The offset follows a fixed direction so A-B and B-A separate rather than overlap.
-    const flip = a.b.id > b.b.id ? -1 : 1,
-      ox = -Math.sin(t) * off * flip,
-      oy = Math.cos(t) * off * flip;
-    if (off && !within(board, b.b.id, a.b.id) && !within(board, a.b.id, b.b.id)) {
-      p = leave(a, ox, oy, t);
-      q = leave(b, ox, oy, t + Math.PI);
-    } else {
-      p = [p[0] + ox, p[1] + oy];
-      q = [q[0] + ox, q[1] + oy];
-    }
-    let d = `M${p}L${q}`;
-    if (link.dir !== '--') d += head(...q, t);
-    if (link.dir === '<->') d += head(...p, t + Math.PI);
+    let dots = [p, ...via, q].map(([x, y]): Dot => ({ x, y }));
+    if (!link.angled) for (let i = 1; i <= via.length; i++) dots = soften(dots, i);
+    // where a line comes from as it reaches its end
+    const turn = (end: Dot, last: Dot, pull?: Point) =>
+        Math.atan2(end.y - last.y - (pull?.[1] ?? 0), end.x - last.x - (pull?.[0] ?? 0)),
+      last = dots.length - 1,
+      line = outline(dots, false);
+    let tip = '';
+    if (link.dir !== '--') tip += head(...q, turn(dots[last], dots[last - 1], dots[last - 1].out), w);
+    if (link.dir === '<->') tip += head(...p, turn(dots[0], dots[1], dots[1].in), w);
     // Slide the label along its line to a place where it covers no block.
     ctx.font = FONT.k;
     const half = ctx.measureText(link.label || '').width / 2 + 11;
-    const spot = (f: number) => ({ x: p[0] + (q[0] - p[0]) * f, y: p[1] + (q[1] - p[1]) * f });
+    const spot = (f: number) => part(line, f);
     const open = (c: Spot) =>
       !leaves.some((r) => c.x + half > r.x && c.x - half < r.x + r.w && c.y + 12 > r.y && c.y - 12 < r.y + r.h) &&
       !labels.some((o) => Math.abs(o.x - c.x) < o.half + half && Math.abs(o.y - c.y) < 24);
-    const at = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find(open) || spot(0.5);
+    const at =
+      (link.label && [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find(open)) || spot(0.5);
     if (link.label) labels.push({ ...at, half });
-    out.push({ link, d, ...at, a: a.b.id, b: b.b.id });
+    out.push({ link, d: pathThrough(dots, false), tip, ...at, a: a?.b.id ?? '', b: b?.b.id ?? '', dots, frame });
   }
   return out;
+}
+/** All that is drawn: the blocks, with links that bend or lie loose around them. */
+export function extent(board: Drawable, map: RectMap, root: string | null = null): Box | null {
+  const all = [bounds(map)].filter((b) => b !== null);
+  if (board.links.some((l) => l.via || isLoose(l)))
+    for (const { link, dots } of edges(board, map, root)) {
+      const { x, y, w, h } = around(outline(dots, false)),
+        g = (link.width ?? 3) * 1.5 + 6;
+      all.push({ x: x - g, y: y - g, w: w + 2 * g, h: h + 2 * g });
+    }
+  return all.length ? union(all) : null;
+}
+export function union(all: Box[]): Box {
+  const x = Math.min(...all.map((b) => b.x)),
+    y = Math.min(...all.map((b) => b.y));
+  return { x, y, w: Math.max(...all.map((b) => b.x + b.w)) - x, h: Math.max(...all.map((b) => b.y + b.h)) - y };
 }
 
 export function bounds(map: RectMap): Box | null {

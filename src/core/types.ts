@@ -51,10 +51,23 @@ export interface Block {
 }
 export interface Link {
   id: string;
+  /** Blocks. '' for an end tied to nothing, which then lies at `start` or `end` on the canvas. */
   from: string;
   to: string;
   dir: Direction;
   label: string;
+  start?: Spot;
+  end?: Spot;
+  /** The subgraph it lies in, when neither end is tied to a block. Left out for the board itself. */
+  on?: string;
+  /** How it looks; each is left out when it is as usual. `width` is in pixels. */
+  color?: string;
+  width?: number;
+  line?: 'dashed' | 'dotted';
+  /** Where it bends, relative to its two ends. See links.ts. */
+  via?: Point[];
+  /** Bends are corners, not curves. */
+  angled?: true;
 }
 /** What new blocks of a kind start with. */
 export interface KindPattern {
@@ -158,8 +171,14 @@ export type RectMap = Map<string, Rect>;
 export type Drawable = Pick<Content, 'blocks' | 'links'> & Partial<Pick<Content, 'detail' | 'structure'>>;
 export interface Edge extends Spot {
   link: Link;
-  /** SVG path. */
+  /** SVG paths: the line, and its arrowheads. */
   d: string;
+  tip: string;
+  /** The blocks it is seen to join, '' for a loose end. */
   a: string;
   b: string;
+  /** The line itself: both ends, and the bends between them. */
+  dots: Dot[];
+  /** What its bends are measured from. */
+  frame: [Point, Point];
 }

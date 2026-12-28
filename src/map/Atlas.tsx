@@ -250,7 +250,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
         <div className="world" ref={world}>
           <svg className="lines" aria-hidden="true">
             {lines.map((e) => (
-              <LinkLine key={e.link.id} id={e.link.id} tone="" d={e.d} />
+              <LinkLine key={e.link.id} id={e.link.id} tone="" d={e.d} tip={e.tip} />
             ))}
           </svg>
           {[...shown].map(
