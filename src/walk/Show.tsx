@@ -5,6 +5,7 @@ import { endShow, stepShow, untitled } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { Picture } from '../ui/Picture';
 import { Tagged } from '../ui/Tagged';
 
 /** Presenting: one block at a time, large, without hidden notes or anything to edit. */
@@ -31,6 +32,7 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
   return (
     <div className="slide" style={{ '--c': hexOf(b.color), '--t': inkOn(b.color) } as CSSProperties}>
       <div className="page here">
+        <Picture b={b} />
         {b.kind && <small>{b.kind}</small>}
         <h2 tabIndex={-1} ref={title}>
           {untitled(b)}

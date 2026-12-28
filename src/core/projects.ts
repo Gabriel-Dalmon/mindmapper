@@ -1,10 +1,11 @@
 // Projects: a name for a set of boards, and where each stands on the project's own map. Each has a key of its own,
 // so boards say nothing about it. A board is in one project at most.
-import { bringPatterns, cleanKinds } from './kinds';
+import { bringPatterns, cleanKinds, followKind, patternOf, setKindLook, setPattern } from './kinds';
+import { firstPattern, kindKey, readProjectKinds } from './looks';
 import { find } from './layout';
 import { keyOf } from './refs';
-import { dump, edit, get, makeId, prepare, PROJECT, put, remove } from './store';
-import type { Board, Content, KindPattern, Loose, Project } from './types';
+import { dump, edit, get, makeId, prepare, PROJECT, put, projectsAt, remove } from './store';
+import type { Block, Board, Content, KindPattern, Loose, Project } from './types';
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
 export const nameFor = (s: unknown) =>
@@ -51,8 +52,23 @@ export function createProject(name: string, boards: string[] = []) {
 export function patterns(board: Pick<Board, 'id' | 'kinds'>): { kinds?: KindPattern[] } {
   const all = { kinds: projectOf(board.id)?.kinds };
   bringPatterns(all, board);
+  for (const p of board.kinds ?? []) if (p.look) setKindLook(all, p.name, p.look); // a board may look its own way
   return all;
 }
+/** Gives a block all that comes with its kind. The first of its kind on a board may bring a pattern the app knows. */
+export function giveKind(board: Board, b: Block) {
+  const first = firstPattern(b.kind),
+    others = board.blocks.some((x) => x.id !== b.id && kindKey(x.kind) === kindKey(b.kind));
+  if (first && !others && !patternOf(patterns(board), b.kind)) setPattern(board, first);
+  followKind(patterns(board), b);
+}
+// Asked for on every layout, so it is only read again after a project changed.
+let known: { at: number; by: Map<string, KindPattern[] | undefined> } = { at: -1, by: new Map() };
+readProjectKinds((id) => {
+  if (known.at !== projectsAt) known = { at: projectsAt, by: new Map() };
+  if (!known.by.has(id)) known.by.set(id, projectOf(id)?.kinds);
+  return known.by.get(id);
+});
 export const withPatterns = <T extends Pick<Board, 'id' | 'kinds'>>(board: T): T => {
   const { kinds } = patterns(board);
   return kinds ? { ...board, kinds } : board;

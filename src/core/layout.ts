@@ -5,9 +5,11 @@ import { bendsAt, canvasOf, isLoose } from './links';
 import { around, fitShape, meet, outline, pathThrough, room, soften, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
 import { untold } from './tags';
+import { isLife, kindLooks, lifeOf } from './looks';
 export const PAD = 14,
   GAP = 14,
-  WIDTH = 168;
+  WIDTH = 168,
+  PORTRAIT = 136;
 export const COLORS = ['plain', 'yellow', 'coral', 'blue', 'green', 'lilac'] as const;
 export type ColorName = (typeof COLORS)[number];
 export type Palette = Record<ColorName, string>;
@@ -39,6 +41,7 @@ export function inkOn(c: string) {
 }
 const fonts = (family: string) => ({
   t: `700 16px ${family}`,
+  l: `700 21px ${family}`,
   k: `500 13px ${family}`,
   n: `400 14px ${family}`,
   f: `500 14px ${family}`,
@@ -174,12 +177,25 @@ export const isRegion = (b: Block | undefined): b is Block & { shape: NonNullabl
 /** The size a shape has when nothing in it asks for more. */
 export const ownSize = (b: Block): Size => ({ w: b.w || 220, h: b.h || 160 });
 
+/** Head and shoulders, where a portrait has no picture yet. */
+export function faceless(x: number, y: number, w: number, h: number) {
+  const r = Math.min(w, h) * 0.2,
+    cx = x + w / 2,
+    cy = y + h * 0.42,
+    b = y + h,
+    s = r * 1.9;
+  return (
+    `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` +
+    `M${cx - s} ${b}C${cx - s} ${cy + r * 1.1} ${cx + s} ${cy + r * 1.1} ${cx + s} ${b}Z`
+  );
+}
 /** The mark of a card with refs: an arrow leaving it, 9 px square. */
 export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 // `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
 export function layout(board: Drawable, root: string | null = null): RectMap {
   const kids = new Map<string | null, Block[]>(),
-    map: RectMap = new Map();
+    map: RectMap = new Map(),
+    lookOfKind = kindLooks(board);
   for (const b of board.blocks) {
     const p = b.parent || null;
     const g = kids.get(p);
@@ -191,7 +207,22 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       open = !!b.graph || !ks.length || b.open !== false,
       box = open && !b.graph && ks.length > 0;
     const own = ownSize(b);
-    let w = b.shape ? Math.min(300, Math.max(WIDTH, own.w * 0.7)) : Math.max(96, b.w || WIDTH),
+    // a drawn shape is its own look, and what holds blocks cannot be a bare name
+    const wants = b.shape ? 'card' : (b.look ?? lookOfKind(b.kind)),
+      look = wants === 'label' && ks.length ? 'card' : wants,
+      framed = look === 'portrait',
+      lh = look === 'label' ? 26 : 20;
+    let w = b.shape
+        ? Math.min(300, Math.max(WIDTH, own.w * 0.7))
+        : Math.max(
+            96,
+            b.w ||
+              (framed
+                ? PORTRAIT
+                : look === 'label'
+                  ? Math.min(280, Math.ceil(widest([b.title || 'Untitled'], FONT.l)) + 2 * PAD)
+                  : WIDTH),
+          ),
       low = 0;
     const inner = ks.map(size);
     // a shape inside may be drawn further out than it stands; the contents then start further in
@@ -206,7 +237,10 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const max = w - 2 * PAD,
       usual = board.detail || 'summary',
       level = b.full ? 'full' : usual,
-      fields = b.fields ? shownFields(board, b) : [],
+      whole = b.fields ? shownFields(board, b) : [],
+      life = framed ? lifeOf(whole) : '',
+      // the dates of a life are read from its frame, until all is shown
+      fields = framed && level !== 'full' ? whole.filter((f) => !isLife(f)) : whole,
       set = fields.filter((f) => f.value),
       empty = fields.filter((f) => !f.value).map((f) => f.name);
     const long = set.length
@@ -217,16 +251,21 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       line = usual === 'summary' && long ? cut(long, set.length ? FONT.f : FONT.n, max) : '';
     const more =
       usual === 'names'
-        ? !!(b.kind || b.note || fields.length)
+        ? !!((b.kind && !framed) || b.note || fields.length)
         : usual === 'summary' &&
           (line !== long ||
             set.length > 1 ||
             (b.full && empty.length > 0) || // nothing to open them for, but a way to close them
             (set.length ? !!b.note : (b.note || '').trim() !== long.trim()));
     const corner = b.graph ? 'enter' : ks.length ? (open ? 'open' : 'shut') : more ? (b.full ? 'open' : 'shut') : '';
-    const title = wrap(b.title || 'Untitled', FONT.t, max - (corner ? 24 : 0));
+    const pictured = framed || (!b.shape && !!b.picture && look === 'card'),
+      title = wrap(b.title || 'Untitled', look === 'label' ? FONT.l : FONT.t, max - (corner && !pictured ? 24 : 0));
     const count = b.graph ? (ks.length ? ks.length + ' inside' : 'empty subgraph') : open ? '' : ks.length + ' inside';
-    const info = (level === 'names' ? [count] : [b.kind, count, b.detail ? 'hidden note' : ''])
+    const info = (
+      level === 'names'
+        ? [count]
+        : [framed && level !== 'full' ? life : look === 'label' ? '' : b.kind, count, b.detail ? 'hidden note' : '']
+    )
       .filter(Boolean)
       .join(', ');
     const kind = info ? wrap(info, FONT.k, max) : [];
@@ -246,34 +285,45 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
         : level === 'summary' && !set.length && line
           ? [line]
           : [];
-    const kindY = 12 + title.length * 20,
-      rowsY = kindY + kind.length * 18 + 5,
-      noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
-    const names = level === 'names',
-      away = untold(b).length > 0,
-      marks = [names && more && 'more', away && 'refs', names && b.detail && 'hidden'].filter((m) => !!m) as string[];
-    const end = note.length
+    const frameAt = framed ? 10 : 0,
+      picW = w - 2 * frameAt,
+      natural = Math.round(picW * (framed ? 1.12 : 0.56));
+    /** Everything under a picture `picH` high. */
+    const stack = (picH: number) => {
+      const titleY = pictured ? frameAt + picH + (framed ? 7 : 9) : 12,
+        kindY = titleY + title.length * lh,
+        rowsY = kindY + kind.length * 18 + 5,
+        noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
+      const end = note.length
         ? noteY + note.length * 19
         : rows.length
           ? rowsY + rows.length * 19
-          : kindY + kind.length * 18,
-      head = end + (away ? 20 : marks.length ? 16 : 12),
-      marksY = end + 4;
+          : kindY + kind.length * 18;
+      return { picH, titleY, kindY, rowsY, noteY, head: end + (away ? 20 : marks.length ? 16 : 12), marksY: end + 4 };
+    };
+    const names = level === 'names',
+      away = untold(b).length > 0,
+      marks = [names && more && 'more', away && 'refs', names && b.detail && 'hidden'].filter((m) => !!m) as string[];
+    let at = stack(natural);
+    // a card sized by hand gives its picture the room its words leave
+    if (pictured && b.h && !ks.length)
+      at = stack(Math.round(Math.max(natural * 0.5, natural + b.h - Math.max(48, at.head))));
+    const { picH, titleY, kindY, rowsY, noteY, head, marksY } = at;
     let mini: Rect['mini'] = null;
     if (b.graph && inner.length) {
       // a small picture of the graph inside
-      const at = inner.map((k) => ({ x: k.b.x + k.sx, y: k.b.y + k.sy, w: k.w, h: k.h })),
-        x0 = Math.min(...at.map((k) => k.x)),
-        y0 = Math.min(...at.map((k) => k.y));
-      const bw = Math.max(...at.map((k) => k.x + k.w)) - x0,
-        bh = Math.max(...at.map((k) => k.y + k.h)) - y0,
+      const spots = inner.map((k) => ({ x: k.b.x + k.sx, y: k.b.y + k.sy, w: k.w, h: k.h })),
+        x0 = Math.min(...spots.map((k) => k.x)),
+        y0 = Math.min(...spots.map((k) => k.y));
+      const bw = Math.max(...spots.map((k) => k.x + k.w)) - x0,
+        bh = Math.max(...spots.map((k) => k.y + k.h)) - y0,
         s = Math.min((w - 2 * PAD) / bw, 80 / bh, 0.4);
       mini = {
         y: head,
         h: bh * s,
         rects: inner.map((k, i) => ({
-          x: (at[i].x - x0) * s,
-          y: (at[i].y - y0) * s,
+          x: (spots[i].x - x0) * s,
+          y: (spots[i].y - y0) * s,
           w: k.w * s,
           h: k.h * s,
           color: k.b.color || 'plain',
@@ -329,7 +379,11 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       box,
       corner,
       open,
+      look,
+      ...(pictured ? { pic: { x: frameAt, y: frameAt, w: picW, h: picH } } : {}),
       title,
+      titleY,
+      lh,
       kind,
       rows,
       note,

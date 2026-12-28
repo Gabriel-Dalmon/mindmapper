@@ -13,6 +13,7 @@ const FULL = 'There is not enough storage in this browser, so that was not saved
 export function projectsChanged(ok = true) {
   if (!ok) return toast(FULL);
   touched();
+  ui.setState({ looks: ui.getState().looks + 1 }); // it may say how a kind looks
   boardsChanged();
 }
 export function saveProject(p: Project) {

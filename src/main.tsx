@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startBackup } from './core/backup';
 import { parse } from './core/formats';
+import { sweep } from './core/pictures';
 import * as store from './core/store';
 import { S } from './core/store';
 import { TEMPLATES } from './core/templates';
@@ -51,6 +52,7 @@ document.fonts
   .catch(() => {});
 startBackup();
 setTimeout(boardsChanged, 400);
+if (!guard.unsafe) setTimeout(sweep, 4000);
 setTimeout(guard.started, 100);
 addEventListener('pagehide', guard.started); // reloading at once is not a failed start
 const report = () => openPanel({ name: 'problem' });

@@ -249,6 +249,64 @@
   stroke: var(--t);
   stroke-width: 1;
 }
+/* Pictures, and looks other than a card */
+.b .pic {
+  position: absolute;
+  object-fit: cover;
+  object-position: 50% 30%;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: color-mix(in srgb, var(--bg) 60%, var(--c));
+  pointer-events: none;
+}
+.none-yet {
+  stroke: none;
+  fill: var(--c);
+}
+.b.box .pic {
+  margin: -2px 0 0 -2px;
+}
+.pictured .fold svg {
+  z-index: 1;
+  padding: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink);
+}
+.b.portrait,
+.portrait .pic {
+  border-radius: calc(var(--radius-card) / 3);
+}
+.b.portrait:not(.graph, .box) {
+  box-shadow:
+    inset 0 0 0 2px var(--edge),
+    inset 0 -4px 0 var(--edge);
+}
+.portrait .pic {
+  outline: 3px solid var(--bg);
+  outline-offset: -1px;
+}
+.b.portrait pre {
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+.b.portrait .marks {
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.b.label {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+}
+.label .t {
+  font-size: 21px;
+  line-height: 26px;
+}
+
 /* A drawn shape: the block is only a frame, so that a tap beside the line goes past it. */
 .b.shape,
 .b.shape.box {

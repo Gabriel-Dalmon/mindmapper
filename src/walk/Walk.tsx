@@ -8,6 +8,7 @@ import { useReach } from '../state/refs';
 import { ui, useBoard, useUi } from '../state/ui';
 import { Button, TextArea } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { Picture } from '../ui/Picture';
 import { Tagged } from '../ui/Tagged';
 
 const colours = ({ color }: Pick<Block, 'color'> = { color: 'plain' }) =>
@@ -115,6 +116,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
   return (
     <div className="page">
       <div className="here" style={colours(b)}>
+        <Picture b={b} />
         <small>{[b.kind, path && 'in ' + path].filter(Boolean).join(', ')}</small>
         <h2 tabIndex={-1} ref={name}>
           {untitled(b)}

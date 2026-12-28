@@ -53,6 +53,8 @@ export const TEMPLATES: Record<string, string> = {
 - Market square -- Docks: canal`,
   'Family tree': `# Family tree
 Structure: tree
+Fields of person: born, died [portrait]
+
 - Grandmother (person) {lilac}
   born: 1941
 - Grandfather (person) {lilac}

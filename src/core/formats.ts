@@ -1,5 +1,6 @@
 import type {
   Block,
+  Box,
   Content,
   Detail,
   Direction,
@@ -12,9 +13,25 @@ import type {
   Rect,
   Structure,
 } from './types';
-import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, extent, FONT, REF_MARK, within } from './layout';
+import {
+  COLORS,
+  faceless,
+  isColor,
+  hexOf,
+  inkOn,
+  find,
+  must,
+  layout,
+  edges,
+  extent,
+  FONT,
+  REF_MARK,
+  within,
+} from './layout';
 import { shownValue, sumIn, sumOut } from './totals';
 import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
+import { isLook } from './looks';
+import { isPictureId, loaded } from './pictures';
 import { cleanRefs, HERE, refsOut } from './refs';
 import { cleanShape, shapePath, writeShape } from './shape';
 import { cleanEnds, dashOf, isLoose, joining, lookOf, readLook, readSpot, writeLook, writeSpot } from './links';
@@ -136,7 +153,9 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
   if (board.partOf) out.push(`Part of: ${board.partOf}`);
-  out.push(...(board.kinds ?? []).map((p) => writePattern(p, layout)));
+  out.push(
+    ...(board.kinds ?? []).filter((p) => layout || p.fields.length || !p.look).map((p) => writePattern(p, layout)),
+  );
   out.push('', `<!-- ${help.join('; ')}. -->`, '', '## Blocks');
   const kids = kidMap(board),
     walk = (parent: string | null, ind: string) => {
@@ -155,6 +174,7 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
           out.push(
             `${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
           );
+        if (layout && b.look) out.push(`${ind}  ~ look ${b.look}`);
         if (layout && b.shape)
           out.push(`${ind}  ~ ${writeShape(b.shape)}${b.area ? ` @${b.area.x},${b.area.y},${b.area.w}` : ''}`);
         for (const r of refsOut(board, b))
@@ -288,10 +308,11 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
     structure: board.structure || 'free',
     ...(board.kinds?.length
       ? {
-          kinds: board.kinds.map(({ name, fields, color }) => ({
+          kinds: board.kinds.map(({ name, fields, color, look }) => ({
             name,
             fields,
             ...(layout && color ? { color } : {}),
+            ...(layout && look ? { look } : {}),
           })),
         }
       : {}),
@@ -331,6 +352,8 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
             ...(b.full ? { full: true } : {}),
             ...(b.shape ? { shape: writeShape(b.shape) } : {}),
             ...(b.area ? { area: b.area } : {}),
+            ...(b.look ? { look: b.look } : {}),
+            ...(b.picture ? { picture: b.picture } : {}),
           },
         ]),
       ),
@@ -372,6 +395,8 @@ function fromJSON(raw: Loose): Parsed {
         ['full', 'full'],
         ['shape', 'shape'],
         ['area', 'area'],
+        ['look', 'look'],
+        ['picture', 'picture'],
       ])
         b[to] ??= l[from];
       if (l.folded === true) b.open = false;
@@ -518,6 +543,8 @@ export function clean(raw: Loose): Content {
       [ax, ay, aw] = ['x', 'y', 'w'].map((k) => num(r.area?.[k]));
     if (shape) b.shape = shape;
     if (shape && ax != null && ay != null && aw) b.area = { x: ax, y: ay, w: Math.max(80, aw) };
+    if (isLook(r.look)) b.look = r.look;
+    if (isPictureId(r.picture)) b.picture = r.picture;
     blocks.push(b);
   }
   const by = new Map(blocks.map((b) => [b.id, b]));
@@ -651,6 +678,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
       if (last) (last.refs ||= []).push({ board: ref[1], block: ref[2], title: ref[3] });
       continue;
     }
+    const shownAs = bullets && !inLinks && line.match(/^\s+~ look (\w+)\s*$/);
+    if (shownAs) {
+      if (last) last.look = shownAs[1];
+      continue;
+    }
     const drawn = bullets && !inLinks && line.match(/^\s+~ ([-\d,;~ ]+?)(?: @(-?\d+),(-?\d+),(\d+))?\s*$/);
     if (drawn) {
       if (last) last.shape = drawn[1];
@@ -725,10 +757,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
   };
 }
 
-export function toPNG(board: Content, root: string | null = null): Promise<Blob | null> {
+export async function toPNG(board: Content & { id?: string }, root: string | null = null): Promise<Blob | null> {
   const map = layout(board, root),
     box = extent(board, map, root);
-  if (!box) return Promise.resolve(null);
+  if (!box) return null;
+  const pics = await loaded([...map.values()].filter((r) => r.pic && r.visible).flatMap((r) => r.b.picture ?? []));
   const W = box.w + 64,
     H = box.h + 64,
     z = Math.min(2, 6000 / Math.max(W, H)),
@@ -745,7 +778,37 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
   const text = (r: Rect, ls: string[], y: number, lh: number, font: string) => {
     g.font = font;
     const [fx, fy] = corner(r);
-    ls.forEach((l, i) => g.fillText(l, fx + 14, fy + y + lh * (i + 0.5)));
+    const mid = r.look === 'portrait';
+    g.textAlign = mid ? 'center' : 'left';
+    ls.forEach((l, i) => g.fillText(l, mid ? fx + r.w / 2 : fx + 14, fy + y + lh * (i + 0.5)));
+    g.textAlign = 'left';
+  };
+  const picture = (r: Rect, at: Box, body: Path2D) => {
+    const x = r.x + at.x,
+      y = r.y + at.y,
+      img = pics.get(r.b.picture ?? ''),
+      frame = r.look === 'portrait';
+    g.save();
+    g.clip(body);
+    g.beginPath();
+    g.rect(x, y, at.w, at.h);
+    g.clip();
+    g.fillStyle = '#ffffff99';
+    g.fillRect(x, y, at.w, at.h);
+    if (img) {
+      // fills the place, cut at the sides or mostly below, as on screen
+      const k = Math.max(at.w / img.width, at.h / img.height),
+        [w, h] = [img.width * k, img.height * k];
+      g.drawImage(img, x + (at.w - w) / 2, y + (at.h - h) * 0.3, w, h);
+    } else {
+      g.fillStyle = hexOf(r.b.color);
+      g.fill(new Path2D(faceless(x, y, at.w, at.h)));
+    }
+    g.restore();
+    if (!frame) return;
+    g.strokeStyle = '#fff';
+    g.lineWidth = 3;
+    g.strokeRect(x, y, at.w, at.h);
   };
   const draw = (r: Rect) => {
     const col = hexOf(r.b.color);
@@ -762,12 +825,13 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
       g.strokeStyle = col;
       g.lineWidth = 2;
       g.stroke(body);
-    } else {
+    } else if (r.look !== 'label') {
       g.fillStyle = col;
       g.fill(body);
     }
-    g.fillStyle = r.box ? '#211d2e' : inkOn(r.b.color);
-    text(r, r.title, 12, 20, FONT.t);
+    if (r.pic) picture(r, r.pic, body);
+    g.fillStyle = r.box || r.look === 'label' ? '#211d2e' : inkOn(r.b.color);
+    text(r, r.title, r.titleY, r.lh, r.look === 'label' ? FONT.l : FONT.t);
     text(r, r.kind, r.kindY, 18, FONT.k);
     text(r, r.rows, r.rowsY, 19, FONT.f);
     text(r, r.note, r.noteY, 19, FONT.n);

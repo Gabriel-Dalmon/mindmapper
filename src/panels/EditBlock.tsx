@@ -19,6 +19,7 @@ import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
 import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
+import { LookField } from './LookField';
 import { NoteField } from './NoteField';
 import { Refs } from './Refs';
 import { ShapeField } from './ShapeField';
@@ -75,6 +76,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
           }, key)
         }
       />
+      <LookField b={b} />
       <ShapeField b={b} />
       <h3>Links</h3>
       <LinkList id={id} />

@@ -1,8 +1,8 @@
 // A block's kind, and what every new block of that kind starts with.
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
-import { covers, dropPattern, followKind, patternFrom, patternOf, setPattern } from '../core/kinds';
+import { covers, dropPattern, patternFrom, patternOf, setKindLook, setPattern } from '../core/kinds';
 import { must, reflow } from '../core/layout';
-import { patterns, project } from '../core/projects';
+import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
 import type { Block, Board, Project } from '../core/types';
@@ -13,7 +13,6 @@ import { useBoard } from '../state/ui';
 import { Button, Chips, Field, TextInput } from '../ui/controls';
 
 const stepOf = (id: string) => 'kind' + id;
-const follow = (b: Board, it: Block) => followKind(patterns(b), it);
 function edit(id: string, fn: (b: Board, it: Block) => void, key = '') {
   change((b) => {
     fn(b, must(b, id));
@@ -22,7 +21,7 @@ function edit(id: string, fn: (b: Board, it: Block) => void, key = '') {
 }
 /** Runs once a typed kind is whole, so a shorter kind passed on the way never counts. Part of the same undo step. */
 function typed(id: string) {
-  if (keepStep(stepOf(id))) edit(id, follow, stepOf(id));
+  if (keepStep(stepOf(id))) edit(id, giveKind, stepOf(id));
 }
 
 export function KindField({ b }: { b: Block }) {
@@ -68,7 +67,7 @@ export function KindField({ b }: { b: Block }) {
             id,
             (board, it) => {
               it.kind = k;
-              follow(board, it);
+              giveKind(board, it);
             },
             stepOf(id),
           );
@@ -84,7 +83,8 @@ export function KindPattern({ b }: { b: Block }) {
   const board = useBoard(),
     kind = b.kind.trim(),
     home = useProject(),
-    has = patternOf(patterns(board), kind),
+    known = patternOf(patterns(board), kind),
+    has = known && (known.fields.length || known.color) ? known : undefined, // a look alone is shown elsewhere
     mine = patternFrom(b);
   if (!kind || (!has && !mine.fields.length)) return null;
   // In a project it holds for every board there.
@@ -94,13 +94,19 @@ export function KindPattern({ b }: { b: Block }) {
     saveProject(next);
     toast(said, 'Undo', () => saveProject({ ...(project(home!.id) ?? home!), kinds: home!.kinds }));
   };
-  const save = () =>
-    home
-      ? inProject(`Saved for every board in ${home.name}`, (p) => setPattern(p, mine))
-      : change((x) => setPattern(x, mine));
+  const put = (to: Pick<Board, 'kinds'>) => {
+    const look = patternOf(to, kind)?.look;
+    setPattern(to, look ? { ...mine, look } : mine);
+  };
+  const forget = (from: Pick<Board, 'kinds'>) => {
+    const look = patternOf(from, kind)?.look;
+    dropPattern(from, kind);
+    if (look) setKindLook(from, kind, look);
+  };
+  const save = () => (home ? inProject(`Saved for every board in ${home.name}`, (p) => put(p)) : change((x) => put(x)));
   const drop = () => {
-    if (patternOf(board, kind)) change((x) => dropPattern(x, kind));
-    if (home && patternOf(home, kind)) inProject('Removed', (p) => dropPattern(p, kind));
+    if (patternOf(board, kind)) change((x) => forget(x));
+    if (home && patternOf(home, kind)) inProject('Removed', (p) => forget(p));
   };
   if (!has)
     return (
@@ -119,7 +125,7 @@ export function KindPattern({ b }: { b: Block }) {
         {same ? 'these fields' + color : has.fields.length ? has.fields.join(', ') + color : 'a colour'}.
       </span>
       {!same && mine.fields.length > 0 && <Button onClick={save}>Update</Button>}
-      {!b.fields.length && has.fields.length > 0 && <Button onClick={() => edit(b.id, follow)}>Use here</Button>}
+      {!b.fields.length && has.fields.length > 0 && <Button onClick={() => edit(b.id, giveKind)}>Use here</Button>}
       <Button aria-label="Remove pattern" onClick={drop}>
         Remove
       </Button>
