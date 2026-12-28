@@ -63,6 +63,8 @@ A project (`src/core/projects.ts`) names a set of boards and says where each sta
 
 Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks of all its boards in one table to filter, sort, edit and export. An edit goes to the block's own board, open or not.
 
+A project can be kept as a template (`src/core/starters.ts`): a set of boards that every project started from it gets a copy of.
+
 As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.
 
 ### Addresses

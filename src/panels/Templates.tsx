@@ -9,6 +9,7 @@ import { boardsChanged, closePanel, openPanel, plural, toast } from '../state/ac
 import { startBoard } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
+import { StarterList } from './Starters';
 import { Sheet } from './Sheet';
 
 /** Read again when one changes. */
@@ -82,6 +83,7 @@ export function Templates({ id }: { id?: string }) {
           <ListRow key={t.id} title={t.name} sub={about(t)} onPick={() => openPanel({ name: 'templates', id: t.id })} />
         ))}
       </ul>
+      <StarterList />
     </Sheet>
   );
 }

@@ -8,6 +8,8 @@ Read README.md first: it has the commands, the file map and the release steps.
 - A feature belongs here if it makes data quicker to enter, easier to read or clearer to export.
 - Boards and backups from every earlier version must still open: keep the `blockplan.*` storage keys and let `clean()` handle anything unknown.
 - Templates people save live under `blockplan.template.*`. They are never listed, searched or counted as boards.
+- Project templates live under `blockplan.starter.*`, each with its boards inside. Whatever is kept for people has to be in the backup too (`src/core/backup.ts`).
+- A field value of `=sum` is a rule, not text: show it with `shownFields()` or `textOf()` (`src/core/totals.ts`, `src/core/cells.ts`).
 - Projects live under `blockplan.project.*`, and boards do not mention them. New boards are made with `startBoard()`, so they join the project on screen.
 - Anything that gives a block its kind calls `followKind()` with `patterns(board)`, so the block gets the fields that kind starts with.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.

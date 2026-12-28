@@ -3,10 +3,11 @@ import type { Board, Content, Loose } from './types';
 import { clean } from './formats';
 import { layout, reflow, arrange, kidsOf } from './layout';
 import { HERE, repoint } from './refs';
-/** Where boards, the templates people made and projects are kept, each under a key of its own. */
+/** Where boards, the templates people made, projects and project templates are kept, each under a key of its own. */
 export const BOARD = 'blockplan.board.',
   TEMPLATE = 'blockplan.template.',
-  PROJECT = 'blockplan.project.';
+  PROJECT = 'blockplan.project.',
+  STARTER = 'blockplan.starter.';
 const mem = new Map<string, string>();
 export let ok = true;
 export const get = (k: string): string | null => {
