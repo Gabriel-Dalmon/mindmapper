@@ -5,7 +5,7 @@ import { bendsAt, canvasOf, isLoose } from './links';
 import { around, fitShape, meet, outline, pathThrough, room, soften, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
 import { untold } from './tags';
-import { isLife, kindLooks, lifeOf } from './looks';
+import { isLife, kindLooks, kindTags, lifeOf } from './looks';
 export const PAD = 14,
   GAP = 14,
   WIDTH = 168,
@@ -195,7 +195,8 @@ export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 export function layout(board: Drawable, root: string | null = null): RectMap {
   const kids = new Map<string | null, Block[]>(),
     map: RectMap = new Map(),
-    lookOfKind = kindLooks(board);
+    lookOfKind = kindLooks(board),
+    tagged = kindTags(board);
   for (const b of board.blocks) {
     const p = b.parent || null;
     const g = kids.get(p);
@@ -243,6 +244,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       fields = framed && level !== 'full' ? whole.filter((f) => !isLife(f)) : whole,
       set = fields.filter((f) => f.value),
       empty = fields.filter((f) => !f.value).map((f) => f.name);
+    const said = tagged(b.kind) ? b.kind : '';
     const long = set.length
         ? set.length > 1
           ? set.map((f) => f.value).join(' · ')
@@ -251,7 +253,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       line = usual === 'summary' && long ? cut(long, set.length ? FONT.f : FONT.n, max) : '';
     const more =
       usual === 'names'
-        ? !!((b.kind && !framed) || b.note || fields.length)
+        ? !!(said || b.note || fields.length)
         : usual === 'summary' &&
           (line !== long ||
             set.length > 1 ||
@@ -262,9 +264,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       title = wrap(b.title || 'Untitled', look === 'label' ? FONT.l : FONT.t, max - (corner && !pictured ? 24 : 0));
     const count = b.graph ? (ks.length ? ks.length + ' inside' : 'empty subgraph') : open ? '' : ks.length + ' inside';
     const info = (
-      level === 'names'
-        ? [count]
-        : [framed && level !== 'full' ? life : look === 'label' ? '' : b.kind, count, b.detail ? 'hidden note' : '']
+      level === 'names' ? [count] : [said, framed && level !== 'full' ? life : '', count, b.detail ? 'hidden note' : '']
     )
       .filter(Boolean)
       .join(', ');

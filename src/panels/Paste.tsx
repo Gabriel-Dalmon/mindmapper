@@ -21,8 +21,8 @@ export function Paste({ parent }: { parent: string | null }) {
   };
   if (!lines)
     return (
-      <Sheet title={parent ? `Paste inside ${nameOf(S.board, parent)}` : 'Paste anything'}>
-        <p>A list, a table from a spreadsheet, meeting notes, a message. You see it as blocks before it is added.</p>
+      <Sheet title={parent ? `Paste inside ${nameOf(S.board, parent)}` : 'Paste text'}>
+        <p>Paste a list, a table or notes. You check the blocks before they are added.</p>
         <TextArea
           id="f-paste"
           ref={box}
@@ -62,7 +62,7 @@ export function Paste({ parent }: { parent: string | null }) {
   };
   return (
     <Sheet title="Preview">
-      <p>Arrows change the level of a line with all that is under it. Untick what you do not need.</p>
+      <p>Untick what you don’t need. Arrows move a line in or out.</p>
       <Row>
         <Button look="fill" disabled={!blocks} onClick={add}>
           Add {plural(blocks, 'block')}

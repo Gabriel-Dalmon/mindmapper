@@ -52,7 +52,7 @@ test('a shape is drawn with taps, bent by a finger, and becomes a block', async 
   expect(made.shape).toHaveLength(5);
   expect(made.shape![3]).toMatchObject({ soft: true });
   await expect(app.block('Garden').locator('.body')).toBeVisible();
-  await app.press('Adjust shape…');
+  await app.press('Edit shape…');
   await app.tool('Cancel').tap();
   expect((await app.board()).blocks.at(-1)!.shape).toEqual(made.shape);
 });
@@ -130,6 +130,6 @@ test('a card with contents turns into an oval and back, and they stay where they
   await expect(app.block('Ground floor').first()).toBeVisible();
   const now = await at();
   expect(Math.abs(now[0] - was[0]) + Math.abs(now[1] - was[1])).toBeLessThan(4);
-  await app.press('Back to a card');
+  await app.press('Remove shape');
   await expect(page.locator('.b.shape')).toHaveCount(0);
 });

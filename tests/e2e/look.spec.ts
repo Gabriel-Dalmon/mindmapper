@@ -39,7 +39,7 @@ test('light and dark can be chosen, or follow the device', async ({ app, page })
   await app.ready();
   expect(await back()).toBe(dark);
   await page.locator('#boards').tap();
-  await app.press('Like device');
+  await app.press('Auto');
   expect(await back()).toBe(light);
   await page.emulateMedia({ colorScheme: 'dark' });
   expect(await back()).toBe(dark);

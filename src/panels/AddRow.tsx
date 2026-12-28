@@ -23,7 +23,7 @@ export function AddRow({ id }: { id: string }) {
   if (!board)
     return (
       <Sheet title="Add block">
-        <p>This project has no boards yet. Add one on its map first.</p>
+        <p>This project has no boards yet. Add one from its map.</p>
       </Sheet>
     );
   const add = () => {
@@ -68,9 +68,7 @@ export function AddRow({ id }: { id: string }) {
           Add
         </Button>
       </Row>
-      <p role="status">
-        {said || 'It goes below everything else on that board. Enter adds it and waits for the next.'}
-      </p>
+      <p role="status">{said}</p>
     </Sheet>
   );
 }

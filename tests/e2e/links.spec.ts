@@ -56,10 +56,10 @@ test('a link is styled in its panel, and bent and untied on the map', async ({ a
   await app.tap([194, 550]);
   const sheet = page.locator('#sheet');
   await sheet.getByRole('button', { name: 'blue' }).tap();
-  await app.press('Thick');
+  await page.getByRole('slider', { name: 'Thickness' }).fill('6');
   await app.press('Dashed');
   expect((await links(app))[0]).toMatchObject({ color: 'blue', width: 7, line: 'dashed' });
-  await app.press('Normal');
+  await page.getByRole('slider', { name: 'Thickness' }).fill('3');
   await app.press('Solid');
   await app.press('plain');
   expect((await links(app))[0]).toEqual(TOWN.links[0]);
@@ -74,7 +74,7 @@ test('a link is styled in its panel, and bent and untied on the map', async ({ a
   // the far end: to nowhere, then back to its block
   await app.drag(await dot(app, '.on', 1), [110, -40]);
   expect((await links(app))[0]).toMatchObject({ from: 'm', to: '' });
-  await expect(page.locator('#toast')).toContainText('No longer tied to Inn');
+  await expect(page.locator('#toast')).toContainText('Disconnected from Inn');
   await app.drag(await dot(app, '.on', 1), [-100, 60]);
   const back = (await links(app))[0];
   expect(back).toMatchObject({ from: 'm', to: 'i' });

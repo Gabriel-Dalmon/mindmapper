@@ -3,7 +3,7 @@ import { isColor, rootOf } from './layout';
 import type { Content, Link, LinkStyle, Loose, Point, Spot } from './types';
 
 /** Thicknesses to choose from. Any number between is fine too. */
-export const WIDTHS = [1.5, 3, 7, 18] as const,
+export const WIDTHS = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 18, 24, 32] as const,
   USUAL = 3,
   LINES = ['solid', 'dashed', 'dotted'] as const,
   /** What a theme can say of a link. */

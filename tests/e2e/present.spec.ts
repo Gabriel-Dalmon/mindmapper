@@ -26,7 +26,7 @@ test.beforeEach(({ app }) => app.start([FLATS]));
 test('two blocks stand side by side with their fields lined up', async ({ app, page }) => {
   await app.block('Canal').tap();
   await app.tool('Edit').tap();
-  await app.press('Compare with…');
+  await app.press('Compare…');
   await expect(page.locator('#sheet .go').first()).toContainText('Station'); // the same kind first
   await page.locator('#sheet .go').first().tap();
   await expect(page.locator('.compare thead')).toContainText('CanalStation');

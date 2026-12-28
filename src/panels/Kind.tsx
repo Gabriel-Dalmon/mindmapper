@@ -1,13 +1,13 @@
 // A block's kind, and what every new block of that kind starts with.
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
-import { covers, dropPattern, patternFrom, patternOf, styleKind } from '../core/kinds';
+import { covers, patternFrom, patternOf, styleKind } from '../core/kinds';
 import { must, reflow } from '../core/layout';
 import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
 import type { Block, Board, Project, Theme } from '../core/types';
 import { $, isEnter } from '../dom';
-import { toast } from '../state/actions';
+import { toast, undoToast } from '../state/actions';
 import { saveProject, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button, Chips, Field, TextInput } from '../ui/controls';
@@ -95,36 +95,25 @@ export function KindPattern({ b }: { b: Block }) {
     toast(said, 'Undo', () => saveProject({ ...(project(home!.id) ?? home!), kinds: home!.kinds }));
   };
   const put = (to: Theme) => styleKind(to, kind, { fields: mine.fields });
-  /** The fields go, and a colour that only new ones got. How they all look is the theme's. */
-  const forget = (from: Theme) => {
-    const { look, linked, color } = patternOf(from, kind) ?? {};
-    dropPattern(from, kind);
-    styleKind(from, kind, { look, color: linked && color });
+  const save = () => {
+    const said = `Fields saved for new “${kind}” blocks`;
+    if (home) return inProject(said, (p) => put(p));
+    change((x) => put(x));
+    undoToast(said);
   };
-  const save = () => (home ? inProject(`Saved for every board in ${home.name}`, (p) => put(p)) : change((x) => put(x)));
-  const drop = () => {
-    if (patternOf(board, kind)) change((x) => forget(x));
-    if (home && patternOf(home, kind)) inProject('Removed', (p) => forget(p));
-  };
-  if (!has)
-    return (
-      <div className="said pattern">
-        <Button onClick={save}>Start every new “{kind}” with these fields</Button>
-      </div>
-    );
-  const same = covers(mine, has),
-    color = has.color && !has.linked ? ' and a colour' : '';
+  // Nothing to say when they agree: what a kind starts with can be seen and changed in the theme.
+  if (has && (covers(mine, { name: has.name, fields: has.fields }) || !has.fields.length)) return null;
   return (
     <div className="said pattern">
-      <span>
-        Every new “{kind}”{home && patternOf(home, kind) ? ` in ${home.name}` : ''} starts with{' '}
-        {same ? 'these fields' + color : has.fields.length ? has.fields.join(', ') + color : 'a colour'}.
-      </span>
-      {!same && mine.fields.length > 0 && <Button onClick={save}>Update</Button>}
-      {!b.fields.length && has.fields.length > 0 && <Button onClick={() => edit(b.id, giveKind)}>Use here</Button>}
-      <Button aria-label="Remove pattern" onClick={drop}>
-        Remove
-      </Button>
+      {has && (
+        <span>
+          New “{kind}” blocks start with {has.fields.join(', ')}
+        </span>
+      )}
+      {mine.fields.length > 0 && (
+        <Button onClick={save}>{has ? 'Use these' : `Save fields for new “${kind}” blocks`}</Button>
+      )}
+      {has && !b.fields.length && <Button onClick={() => edit(b.id, giveKind)}>Add them</Button>}
     </div>
   );
 }

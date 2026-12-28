@@ -12,6 +12,8 @@ export function Swatches({
   value,
   onPick,
   plain,
+  label = 'Colour',
+  none,
 }: {
   /** Whose colour it is, so that quick changes undo as one. */
   id: string;
@@ -19,6 +21,9 @@ export function Swatches({
   onPick: (color: string, key: string) => void;
   /** What no colour looks like, where that is not the plain one of cards. */
   plain?: string;
+  label?: string;
+  /** Offers to say nothing about the colour. */
+  none?: { label: string; onPick: () => void };
 }) {
   const board = useBoard(),
     theme = patterns(board),
@@ -47,7 +52,8 @@ export function Swatches({
   );
   return (
     <>
-      <div className="row sw" role="group" aria-label="Colour">
+      <div className="row sw" role="group" aria-label={label}>
+        {none && <Button className="unset" aria-label={none.label} aria-pressed={!value} onClick={none.onPick} />}
         {COLORS.map(swatch)}
         <Button
           className="pick"

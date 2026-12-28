@@ -198,8 +198,7 @@ export function apply(r: Route, fresh: boolean) {
   if (was.show && (!r.show || r.board !== S.board.id)) endShow();
   if (was.views && (!r.views || r.board !== S.board.id)) closeViews();
   ui.setState({ panel: null, linking: null, drawing: null, atlas: null });
-  if (!known || (r.board !== S.board.id && !open(r.board)))
-    return toast('That board is not in this browser. Boards stay where they were made.');
+  if (!known || (r.board !== S.board.id && !open(r.board))) return toast('This board is not in this browser.');
   const { board } = S,
     block = r.block && find(board, r.block) ? r.block : null,
     link = r.link && board.links.some((l) => l.id === r.link) ? r.link : null,
@@ -229,7 +228,7 @@ export function apply(r: Route, fresh: boolean) {
     else ui.setState({ sel: null, link });
   } else {
     select(null);
-    if (r.block || r.link || (r.in && !inside)) toast('What this address points to is no longer on the board.');
+    if (r.block || r.link || (r.in && !inside)) toast('This block or link is no longer on the board.');
   }
 }
 /** Call once, when the first board is on screen. */

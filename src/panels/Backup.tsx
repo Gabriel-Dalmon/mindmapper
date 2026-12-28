@@ -53,7 +53,7 @@ export function BackupReminder() {
   };
   return (
     <div id="backup-due" className="said">
-      <span>{s.at ? `${s.changed} changed since your last backup.` : 'Your boards have never been backed up.'}</span>
+      <span>{s.at ? `${s.changed} changed since the last backup.` : 'Your boards are not backed up yet.'}</span>
       <Button look="act" onClick={backUp}>
         Back up
       </Button>
@@ -70,20 +70,16 @@ export function BackupSection() {
     void navigator.storage?.persisted?.().then(setLasting, () => {});
   }, []);
   const keeping = !store.saved
-    ? 'This browser is not saving your latest changes. Back up now, before you leave.'
+    ? 'This browser is not saving your changes. Back up before you leave.'
     : 'Boards are kept in this browser only' +
-      (lasting === null
-        ? '.'
-        : lasting
-          ? '. It has agreed not to clear them by itself.'
-          : ', and it may clear them if space runs low.');
+      (lasting === null ? '.' : lasting ? '.' : ', and it may clear them if space runs low.');
   return (
     <div id="backup">
       <h3>Backup</h3>
       <p>
         {s.at
-          ? `Last backup: ${when(s.at)}. ${s.changed ? s.changed + ' changed since.' : 'Nothing has changed since.'}`
-          : 'Last backup: never.'}
+          ? `Last backup: ${when(s.at)}. ${s.changed ? s.changed + ' changed since.' : 'No changes since.'}`
+          : 'No backup yet.'}
       </p>
       <p>{keeping}</p>
       <Row>
@@ -101,21 +97,18 @@ export function CopyBackup({ made }: { made: Made }) {
     done(made);
     boardsChanged();
     openPanel({ name: 'boards' });
-    toast('Noted as your last backup');
+    toast('Backup recorded');
   };
   return (
     <Sheet title="Back up by copying">
-      <p>
-        The file was not saved, so there is no backup yet. Try again from Boards, or copy the text and keep it in a note
-        or message to yourself.
-      </p>
+      <p>The file could not be saved. Copy this text and keep it somewhere safe instead.</p>
       <Code id="f-backup" ref={box} value={made.text} aria-label="Backup text" />
       {damagedNote(made) && <p>{damagedNote(made).slice(2)}.</p>}
       <Row>
         <Button look="fill" onClick={() => copyText(made.text, box.current)}>
           Copy
         </Button>
-        <Button onClick={stored}>I have stored it</Button>
+        <Button onClick={stored}>I saved it</Button>
       </Row>
     </Sheet>
   );
@@ -139,29 +132,23 @@ export function Restore({ text: first }: { text: string }) {
       setText(t);
       look(t);
     } catch {
-      setError('That file could not be opened.');
+      setError('This file cannot be opened.');
     }
   };
   return (
-    <Sheet title="Restore a backup">
-      <Field label="Choose the backup file">
+    <Sheet title="Restore backup">
+      <Field label="Backup file">
         <input id="f-restore-file" type="file" accept=".json,.txt" onChange={file} />
       </Field>
       <Field label="Or paste its text">
-        <TextArea
-          id="f-restore"
-          className="code"
-          value={text}
-          placeholder="Paste the backup text here"
-          onText={setText}
-        />
+        <TextArea id="f-restore" className="code" value={text} placeholder="Backup text" onText={setText} />
       </Field>
       <p role="alert" className="bad">
         {error}
       </p>
       <Row>
         <Button look="fill" onClick={() => look(text)}>
-          Look inside
+          Next
         </Button>
       </Row>
     </Sheet>
@@ -170,16 +157,16 @@ export function Restore({ text: first }: { text: string }) {
 
 const compared = (i: Item) => {
   const what = i.template ? 'template' : 'board';
-  if (i.same) return `Same as the ${what} here`;
+  if (i.same) return `Same as your ${what}`;
   if (!i.mine) return 'Not on this device';
-  if (i.newer) return `Newer than the ${what} here`;
-  return i.updated === i.mine.updated ? `Differs from the ${what} here` : `The ${what} here is newer`;
+  if (i.newer) return `Newer than your ${what}`;
+  return i.updated === i.mine.updated ? `Differs from your ${what}` : `Your ${what} is newer`;
 };
 const grouped = ({ mine, project }: Group) =>
   !mine
     ? 'Not on this device'
     : project.boards.some((b) => !mine.boards.some((m) => m.id === b.id))
-      ? 'Adds its boards to the project here'
+      ? 'Adds its boards to your project'
       : 'Already here';
 export function PickBoards({ found }: { found: Found }) {
   const [items, setItems] = useState(found.items),
@@ -202,7 +189,7 @@ export function PickBoards({ found }: { found: Found }) {
     const did = restoreBoards(chosen, together, sets, found.pictures);
     if (!did)
       return setError(
-        'There is not enough storage in this browser, so nothing was restored and your boards are as they were. Tick fewer boards, or delete some first.',
+        'This browser is out of storage, so nothing was restored. Tick fewer boards, or delete some first.',
       );
     const settle = () => {
       // the open board may have been replaced, or be gone after an undo
@@ -216,7 +203,7 @@ export function PickBoards({ found }: { found: Found }) {
     toast(`${chosenText} restored`, 'Undo', () => {
       const ok = did.back();
       settle();
-      toast(ok ? 'Restore undone' : 'That could not be undone completely');
+      toast(ok ? 'Restore undone' : 'Some of it could not be undone');
     });
   };
   return (
@@ -257,7 +244,7 @@ export function PickBoards({ found }: { found: Found }) {
                 onChange={(e) => set(i, { how: e.target.value as Item['how'], on: true })}
               >
                 <option value="both">Keep both</option>
-                <option value="replace">{i.newer ? 'Replace the older one here' : 'Replace the one here'}</option>
+                <option value="replace">{i.newer ? 'Replace yours (older)' : 'Replace yours'}</option>
               </select>
             )}
           </li>
@@ -292,11 +279,7 @@ export function PickBoards({ found }: { found: Found }) {
                 <b>{k.starter.name}</b>
                 <small>Project template, {many(k.starter.content.length, 'board')}</small>
                 <small>
-                  {k.same
-                    ? 'Same as the one here'
-                    : k.taken
-                      ? 'Differs from the one here. Keeps both'
-                      : 'Not on this device'}
+                  {k.same ? 'Same as yours' : k.taken ? 'Differs from yours. Both are kept' : 'Not on this device'}
                 </small>
               </span>
             </label>
@@ -308,7 +291,7 @@ export function PickBoards({ found }: { found: Found }) {
       </p>
       <Row>
         <Button look="fill" disabled={!chosenText} onClick={restore}>
-          {chosenText ? `Restore ${chosenText}` : 'Nothing ticked'}
+          {chosenText ? `Restore ${chosenText}` : 'Nothing selected'}
         </Button>
         <Button onClick={() => openPanel({ name: 'boards' })}>Cancel</Button>
       </Row>

@@ -28,7 +28,7 @@ const row = (page: import('@playwright/test').Page, name: string) =>
 test('a kind and a label are styled on the theme page, and one of each still differs', async ({ app, page }) => {
   await app.start([CAST]);
   await page.locator('#boards').tap();
-  await app.press('Theme of this board…');
+  await app.press('Board theme…');
   await row(page, 'person').tap();
   await app.press('lilac');
   await app.press('Portrait');
@@ -36,7 +36,7 @@ test('a kind and a label are styled on the theme page, and one of each still dif
   expect(await color(page, 'Ada')).toBe(await color(page, 'Ben'));
   await row(page, 'road').tap();
   await app.press('blue');
-  await app.press('Wide');
+  await page.getByRole('slider', { name: 'Thickness' }).fill('9');
   await expect(page.locator('#lines path.l.own.wide')).toHaveCount(2);
   const b = await app.board();
   expect(b.kinds).toEqual([{ name: 'person', fields: [], color: 'lilac', linked: true, look: 'portrait' }]);
@@ -48,10 +48,10 @@ test('a kind and a label are styled on the theme page, and one of each still dif
   await app.tool('Edit').tap();
   await app.press('green');
   expect(await color(page, 'Ben')).toBe(await color(page, 'Inn'));
-  await app.press('Back to the theme');
+  await app.press('Reset');
   expect(await color(page, 'Ben')).toBe(await color(page, 'Ada'));
   await app.press('coral');
-  await app.press('Every “person” here');
+  await app.press('This board');
   expect(await color(page, 'Ada')).toBe(await color(page, 'Ben'));
   expect((await app.board()).kinds![0].color).toBe('coral');
   await page.locator('#undo').tap();
@@ -69,14 +69,14 @@ test('a project’s theme holds on its boards, and a theme goes from one to anot
   });
   const saga = () => page.evaluate(() => JSON.parse(localStorage.getItem('blockplan.project.p')!));
   await page.locator('#boards').tap();
-  await app.press('Theme of this board…');
+  await app.press('Board theme…');
   await app.press('Saga');
   await row(page, 'person').tap();
   await app.press('blue');
   expect((await saga()).kinds).toEqual([{ name: 'person', fields: [], color: 'blue', linked: true }]);
   expect(await app.board()).not.toHaveProperty('kinds');
   const blue = await color(page, 'Ada');
-  await app.press('Use another theme…');
+  await app.press('Import…');
   await page.locator('#sheet .go', { hasText: 'More' }).tap();
   expect(await color(page, 'Inn')).toBe(blue);
   await page.locator('#toast').getByRole('button', { name: 'Undo' }).tap();
@@ -87,7 +87,7 @@ test('a project’s theme holds on its boards, and a theme goes from one to anot
   await row(page, 'person').tap();
   await app.press('green');
   expect(await color(page, 'Ada')).toBe(await color(page, 'Inn'));
-  await app.press('Use for all of Saga');
+  await app.press('Apply to all of Saga');
   expect((await saga()).kinds[0].color).toBe('green');
   expect(await app.board()).not.toHaveProperty('kinds');
 });
@@ -103,7 +103,7 @@ test('an export has the theme only when asked, and a theme can be pasted', async
     .locator('#f-import')
     .fill('{"format":"mindmapper-theme","name":"Roads","linkStyles":[{"name":"road","width":7}]}');
   await app.press('Open as new board');
-  await app.press('Use on Cast');
+  await app.press('Apply to Cast');
   await expect(page.locator('#lines path.l.wide')).toHaveCount(2);
   expect((await app.board()).linkStyles).toEqual([{ name: 'road', width: 7 }]);
 });

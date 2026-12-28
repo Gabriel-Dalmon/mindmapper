@@ -43,7 +43,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         <TextInput
           id="f-title"
           value={b.title}
-          placeholder="Name this block"
+
           autoFocus={focus}
           onText={rename}
           onKeyDown={(e) => e.key === 'Enter' && closePanel()}
@@ -52,27 +52,15 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
       <KindField b={b} />
       <FieldsEditor id={id} />
       <KindPattern b={b} />
-      <NoteField
-        id={id}
-        part="note"
-        label="Note"
-        value={b.note}
-        placeholder="Anything worth remembering. @ names a block"
-      />
-      <NoteField
-        id={id}
-        part="detail"
-        label="Hidden note"
-        value={b.detail}
-        placeholder="Only shown here, when the card is open"
-      />
+      <NoteField id={id} part="note" label="Note" value={b.note} placeholder="Type @ to mention a block" />
+      <NoteField id={id} part="detail" label="Hidden note" value={b.detail} placeholder="Never shown on the card" />
       <LookField b={b} />
       <ShapeField b={b} />
       <h3>Links</h3>
       <LinkList id={id} />
       <Row>
         <Button onClick={() => startLink(id)}>Link to…</Button>
-        <Button onClick={() => openPanel({ name: 'path', id })}>Find a path to…</Button>
+        <Button onClick={() => openPanel({ name: 'path', id })}>Find a path…</Button>
       </Row>
       <Refs id={id} show={refs} />
       <Named id={id} />
@@ -88,25 +76,21 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
       )}
       <Totals b={b} />
       <h3>Subgraph</h3>
-      <p>
-        {b.graph
-          ? 'This block holds a whole graph on its own canvas.'
-          : 'Give this block its own canvas, with a whole graph inside.'}
-      </p>
+      {!b.graph && <p>Gives this block a map of its own.</p>}
       <Row>
         {b.graph ? (
           <Button look="fill" onClick={() => enter(id)}>
             Open subgraph
           </Button>
         ) : (
-          <Button onClick={() => makeSubgraph(id)}>Make a subgraph</Button>
+          <Button onClick={() => makeSubgraph(id)}>Make subgraph</Button>
         )}
-        <Button onClick={() => openPanel({ name: 'insert', into: id })}>Put a saved board inside…</Button>
-        {b.graph && <Button onClick={() => flatten(id)}>Show contents here</Button>}
+        <Button onClick={() => openPanel({ name: 'insert', into: id })}>Insert a board…</Button>
+        {b.graph && <Button onClick={() => flatten(id)}>Show contents on card</Button>}
       </Row>
       <Field label="Placed in">
         <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto(id, e.target.value || null)}>
-          <option value="">The board itself</option>
+          <option value="">{board.name}</option>
           {board.blocks
             .filter((x) => !within(board, x.id, id))
             .map((x) => (
@@ -129,8 +113,8 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
             Tidy contents
           </Button>
         )}
-        <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to another board…</Button>
-        <Button onClick={() => openPanel({ name: 'compare', id, also: [] })}>Compare with…</Button>
+        <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to board…</Button>
+        <Button onClick={() => openPanel({ name: 'compare', id, also: [] })}>Compare…</Button>
         <Button onClick={() => duplicate(id)}>Duplicate</Button>
         <Button look="bad" onClick={() => removeBlock(id)}>
           Delete
@@ -143,7 +127,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
 function LinkList({ id }: { id: string }) {
   const board = useBoard(),
     links = board.links.filter((l) => l.from === id || l.to === id);
-  if (!links.length) return <p>Not linked to anything yet.</p>;
+  if (!links.length) return <p>No links yet.</p>;
   const line = (l: Link) => {
     const out = l.from === id,
       other = out ? l.to : l.from,
@@ -155,7 +139,7 @@ function LinkList({ id }: { id: string }) {
     return (
       <ListRow
         key={l.id}
-        title={sign + (other ? nameOf(board, other) : 'a place on the map')}
+        title={sign + (other ? nameOf(board, other) : 'a spot on the map')}
         sub={[l.label, far].filter(Boolean).join(', ')}
         onPick={() => (other ? jump(other) : tapLink(l.id))}
       >

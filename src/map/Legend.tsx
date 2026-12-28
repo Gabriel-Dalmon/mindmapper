@@ -14,7 +14,7 @@ export function Legend() {
     named = all.filter((t) => t.color !== 'plain');
   return (
     <div id="legend" hidden={!all.length}>
-      <Button aria-label="Back to own colours" onClick={() => setTint(null)}>
+      <Button aria-label="Stop colouring by field" onClick={() => setTint(null)}>
         ×
       </Button>
       <ul aria-label="What the colours mean">

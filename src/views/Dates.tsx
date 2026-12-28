@@ -20,10 +20,7 @@ export function Dates() {
     { field } = useDateField();
   if (!field)
     return (
-      <p className="vnone">
-        Give blocks a field with a date and they line up here. Try 2026-05-14, 14 May, May 2026, 1941, 300 BC, 14:30 or
-        Day 12.
-      </p>
+      <p className="vnone">No dates yet. Add a field with one, such as 14 May 2026, 1941, 300 BC, 14:30 or Day 12.</p>
     );
   const { spans, without, next } = timeline(
     board,

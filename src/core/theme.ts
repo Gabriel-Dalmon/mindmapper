@@ -2,31 +2,41 @@
 // Nothing is copied into blocks and links: they are drawn by the theme until they say otherwise themselves.
 import { cleanKinds, cleanLinkStyles, patternOf, setPattern, styleOf, styleLink } from './kinds';
 import { kindKey, themeOfProject } from './looks';
+import { sameBorder } from './border';
 import { STYLE_KEYS, USUAL } from './links';
-import type { Block, Board, Content, Link, LinkStyle, Loose, LookName, Theme } from './types';
+import type { Block, Board, Border, Content, Link, LinkStyle, Loose, LookName, Theme } from './types';
 
 type Themed = Theme & { id?: string };
 export interface Rules {
   /** Undefined where the theme says nothing. */
   color(kind: string): string | undefined;
   look(kind: string): LookName | undefined;
+  border(kind: string): Border | undefined;
+  /** Whether cards say their kind. */
+  tag(kind: string): boolean | undefined;
   link(label: string): Partial<LinkStyle>;
 }
 /** What holds on a board: its own theme over that of its project. */
 export function rulesOf(board: Themed): Rules {
   const colors = new Map<string, string>(),
     looks = new Map<string, LookName>(),
+    borders = new Map<string, Border>(),
+    tags = new Map<string, boolean>(),
     links = new Map<string, Partial<LinkStyle>>();
   for (const t of [board.id ? themeOfProject(board.id) : undefined, board]) {
     for (const p of t?.kinds ?? []) {
       if (p.linked && p.color) colors.set(kindKey(p.name), p.color);
       if (p.look) looks.set(kindKey(p.name), p.look);
+      if (p.border) borders.set(kindKey(p.name), p.border);
+      if (p.tag !== undefined) tags.set(kindKey(p.name), p.tag);
     }
     for (const s of t?.linkStyles ?? []) links.set(kindKey(s.name), { ...links.get(kindKey(s.name)), ...s });
   }
   return {
     color: (kind) => (colors.size ? colors.get(kindKey(kind)) : undefined),
     look: (kind) => (looks.size ? looks.get(kindKey(kind)) : undefined),
+    border: (kind) => (borders.size ? borders.get(kindKey(kind)) : undefined),
+    tag: (kind) => (tags.size ? tags.get(kindKey(kind)) : undefined),
     link: (label) => (links.size && links.get(kindKey(label))) || {},
   };
 }
@@ -52,12 +62,15 @@ export function themed<T extends Content>(board: T): T {
   const rules = rulesOf(board);
   let same = true;
   const paint = (b: Block) => {
-    const color = rules.color(b.kind);
-    if (!color || b.ownColor || color === b.color) return b;
+    const color = (!b.ownColor && rules.color(b.kind)) || b.color,
+      says = b.border ?? rules.border(b.kind),
+      border = says?.width ? says : undefined;
+    if (color === b.color && border === b.border) return b;
     same = false;
     const old = blocks.get(b);
-    if (old?.color === color) return old;
-    const it = { ...b, color };
+    if (old?.color === color && sameBorder(old.border, border)) return old;
+    const it: Block = { ...b, color, border };
+    if (!border) delete it.border;
     blocks.set(b, it);
     return it;
   };
@@ -109,7 +122,7 @@ export const themeText = (name: string, t: Theme) =>
       format: FORMAT,
       version: 1,
       about:
-        'how blocks and links look. kinds: by the kind of a block, with its colour, its look and the fields a new one starts with. linkStyles: by the label of a link.',
+        'how blocks and links look. kinds: by the kind of a block, with its colour, look, border, whether cards show the kind (tag), and the fields a new one starts with. linkStyles: by the label of a link.',
       name,
       ...themeOf(t),
     },
@@ -135,10 +148,17 @@ export function addTheme(to: Theme, from: Theme) {
   for (const s of from.linkStyles ?? []) styleLink(to, s.name, { ...styleOf(to, s.name), ...s });
 }
 
+/** A block that says something itself of how it looks. */
+export const ownLook = (b: Block) => !!(b.ownColor || b.look || b.border);
+export function follow(b: Block) {
+  delete b.ownColor;
+  delete b.look;
+  delete b.border;
+}
 /** How many blocks of a kind, or links of a label, there are, and how many look their own way. */
 export function countKind(boards: Board[], kind: string) {
   const all = boards.flatMap((b) => b.blocks).filter((b) => kindKey(b.kind) === kindKey(kind));
-  return { all: all.length, own: all.filter((b) => b.ownColor || b.look).length };
+  return { all: all.length, own: all.filter(ownLook).length };
 }
 export const hasOwn = (l: Link) => STYLE_KEYS.some((k) => l[k] !== undefined);
 export function countLabel(boards: Board[], label: string) {
@@ -147,11 +167,7 @@ export function countLabel(boards: Board[], label: string) {
 }
 /** Makes every block of a kind on a board look as the theme says. */
 export function freeKind(board: Pick<Content, 'blocks'>, kind: string) {
-  for (const b of board.blocks)
-    if (kindKey(b.kind) === kindKey(kind)) {
-      delete b.ownColor;
-      delete b.look;
-    }
+  for (const b of board.blocks) if (kindKey(b.kind) === kindKey(kind)) follow(b);
 }
 export function freeLabel(board: Pick<Content, 'links'>, label: string) {
   for (const l of board.links) if (kindKey(l.label) === kindKey(label)) for (const k of STYLE_KEYS) delete l[k];

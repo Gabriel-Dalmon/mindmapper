@@ -28,10 +28,7 @@ export function ExportBlocks({ id }: { id: string }) {
   return (
     <Sheet title="Export list">
       <Segmented label="Format" options={FORMATS} value={format} onPick={setFormat} />
-      <p>
-        {plural(rows.length, 'block')}, filtered and sorted as in the list, with notes but not hidden notes. This is for
-        reading elsewhere; to bring edits back in, export the project instead.
-      </p>
+      <p>{plural(rows.length, 'block')}, as filtered and sorted in the list. Hidden notes are left out.</p>
       <Code id="f-out" ref={box} value={text} aria-label="Exported text" />
       <Row>
         <Button look="fill" onClick={() => copyText(text, box.current)}>

@@ -11,8 +11,8 @@ export function Problem() {
   return (
     <Sheet title="Report a problem">
       <p>
-        If the app stopped responding, copy this and send it to whoever helps you with it. It lists recent taps and
-        technical details, not what you wrote on your boards.
+        If the app froze, copy this and send it to whoever helps you. It holds recent taps and technical details, not
+        your boards.
       </p>
       <Row>
         <Button look="fill" onClick={() => copyText(text, box.current)}>

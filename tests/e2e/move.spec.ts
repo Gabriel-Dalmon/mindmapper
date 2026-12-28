@@ -27,7 +27,7 @@ const titles = async (app: App, id: string) => (await app.saved()).find((b) => b
 const open = async (app: App, title: string) => {
   await app.block(title).tap();
   await app.tool('Edit').tap();
-  await app.press('Move to another board…');
+  await app.press('Move to board…');
 };
 test.beforeEach(({ app }) => app.start([PLAN, TOWN, LONE], KEYS));
 
@@ -50,7 +50,7 @@ test('a subgraph moves, leaves a pointer that leads there, and Undo restores bot
 });
 test('to a new board: it takes the name and the contents, and joins the project', async ({ app, page }) => {
   await open(app, 'Vault');
-  await app.press('To a new board');
+  await app.press('New board');
   await expect.poll(async () => (await app.saved()).length).toBe(4);
   const made = (await app.saved()).find((b) => b.name === 'Vault')!;
   expect(made.blocks.map((b) => b.title)).toEqual(['Diamond']);
@@ -71,6 +71,6 @@ test('without a pointer it says which links go; a later edit is not undone with 
   await app.block('Watchman').tap();
   await page.keyboard.press('ArrowRight');
   await page.locator('#toast').getByRole('button', { name: 'Undo' }).tap();
-  await expect(page.locator('#toast')).toContainText('can no longer be undone');
+  await expect(page.locator('#toast')).toContainText('cannot be undone');
   expect(await titles(app, 'lone')).toEqual(['Vault', 'Diamond']);
 });

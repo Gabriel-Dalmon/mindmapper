@@ -144,8 +144,8 @@ export function dropGrip(h: Held, to: Spot) {
     was = endOf(h);
   set({ aim: null });
   if (id) change((b) => setEnd(b, h, id, to), h.key);
-  else if (!mayLoosen(h)) toast('This link leads into a subgraph, so both its ends stay tied to blocks');
-  else if (was) undoToast(`No longer tied to ${nameOf(S.board, was)}`);
+  else if (!mayLoosen(h)) toast('Links into a subgraph need a block at both ends');
+  else if (was) undoToast(`Disconnected from ${nameOf(S.board, was)}`);
 }
 /** A tap on a bend takes it out. */
 export function tapGrip(h: Held) {

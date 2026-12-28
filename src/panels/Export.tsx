@@ -18,10 +18,10 @@ const FORMATS: [Format, string][] = [
   ['mermaid', 'Mermaid'],
 ];
 const ABOUT: Record<Format, string> = {
-  ai: 'An outline people and AIs can read. An edited copy can be imported back.',
-  json: 'For other apps and backups. Content and layout are kept apart.',
-  csv: 'For spreadsheets: one row per block or link, one column per field.',
-  mermaid: 'For tools that draw Mermaid diagrams.',
+  ai: 'Readable text. You can edit it and import it back.',
+  json: 'For other apps. You can import it back.',
+  csv: 'For spreadsheets.',
+  mermaid: 'For Mermaid diagram tools.',
 };
 interface Options {
   format: Format;
@@ -120,12 +120,12 @@ export function Export() {
       )}
       {(o.format === 'ai' || o.format === 'json') && (
         <Check id="f-layout" checked={o[key]} onPick={(on) => set({ [key]: on })}>
-          Include layout (positions, sizes, colours)
+          Include layout
         </Check>
       )}
       {(o.format === 'ai' || o.format === 'json') && !isEmpty(themeOf(board)) && (
         <Check id="f-with-theme" checked={o[look]} onPick={(on) => set({ [look]: on })}>
-          Include theme (how kinds and links look)
+          Include theme
         </Check>
       )}
       {o.format !== 'mermaid' && !(csv && o.table === 'links') && board.blocks.some((b) => b.detail) && (
@@ -134,7 +134,7 @@ export function Export() {
         </Check>
       )}
       {(o.format === 'ai' || o.format === 'json') && board.blocks.some((b) => b.picture) && (
-        <p>Pictures stay out of this text. A backup has them.</p>
+        <p>Pictures are left out. Use a backup to keep them.</p>
       )}
       <Code id="f-out" ref={box} value={text} aria-label="Exported text" />
       <Row>
@@ -145,9 +145,7 @@ export function Export() {
           {csv ? 'Save table' : `Save .${ext}`}
         </Button>
         {whole.blocks.length + whole.links.length > 0 && (
-          <Button onClick={() => download('png', toPNG(tinted(whole, tint), root))}>
-            {root ? 'Save picture of this subgraph' : 'Save picture'}
-          </Button>
+          <Button onClick={() => download('png', toPNG(tinted(whole, tint), root))}>Save picture</Button>
         )}
         {whole.blocks.length > 0 && <Button onClick={() => openPanel({ name: 'present' })}>Present…</Button>}
         <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>

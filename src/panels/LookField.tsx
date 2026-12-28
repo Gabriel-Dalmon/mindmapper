@@ -4,13 +4,15 @@ import { styleKind } from '../core/kinds';
 import { must, reflow } from '../core/layout';
 import { LOOKS } from '../core/looks';
 import { keep, pictureOf, shrink } from '../core/pictures';
-import { change, S } from '../core/store';
-import { rulesOf } from '../core/theme';
+import { change, keepStep, S } from '../core/store';
+import { follow, ownLook, rulesOf } from '../core/theme';
 import type { Block, Board, LookName, Project } from '../core/types';
 import { toast } from '../state/actions';
 import { spread } from '../state/theme';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Segmented } from '../ui/controls';
+import { BorderField } from './BorderField';
+import { LookHead } from './LookHead';
 import { Styled } from './Styled';
 import { Swatches } from './Swatches';
 
@@ -30,10 +32,6 @@ export function LookField({ b }: { b: Block }) {
       fn(must(x, id), x);
       reflow(x, id);
     });
-  const follow = (it: Block) => {
-    delete it.look;
-    delete it.ownColor;
-  };
   const pick = (to: LookName) =>
     alter((it) => {
       if (to === usual) delete it.look;
@@ -42,13 +40,23 @@ export function LookField({ b }: { b: Block }) {
   const all = (to: Project | null) =>
     spread(
       to,
-      (t) => styleKind(t, kind, { ...(b.look && { look: b.look }), ...(b.ownColor && { color: b.color }) }),
+      (t) =>
+        styleKind(t, kind, {
+          ...(b.look && { look: b.look }),
+          ...(b.ownColor && { color: b.color }),
+          ...(b.border && { border: b.border }),
+        }),
       (x) => {
         // or the board would go on saying otherwise
-        if (to) styleKind(x, kind, { ...(b.look && { look: undefined }), ...(b.ownColor && { color: undefined }) });
+        if (to)
+          styleKind(x, kind, {
+            ...(b.look && { look: undefined }),
+            ...(b.ownColor && { color: undefined }),
+            ...(b.border && { border: undefined }),
+          });
         follow(must(x, id));
       },
-      `Every “${kind}” ${to ? 'in ' + to.name : 'on this board'} now looks like this`,
+      `Applied to every “${kind}” in ${to ? to.name : 'this board'}`,
     );
   const add = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -57,16 +65,16 @@ export function LookField({ b }: { b: Block }) {
     setBusy(true);
     try {
       const made = keep(await shrink(f));
-      if (!made) toast('There is not enough storage in this browser for that picture.');
+      if (!made) toast('This browser is out of storage, so the picture was not added.');
       else if (S.board.id === board.id && S.board.blocks.some((x) => x.id === id)) alter((it) => (it.picture = made));
     } catch {
-      toast('This browser cannot read that picture. Try a JPEG or PNG.');
+      toast('This picture cannot be read. Try a JPEG or PNG.');
     }
     setBusy(false);
   };
   return (
     <>
-      <h3>Look</h3>
+      <LookHead />
       <Swatches
         id={id}
         value={(!b.ownColor && rules.color(kind)) || b.color}
@@ -84,17 +92,24 @@ export function LookField({ b }: { b: Block }) {
           <Button disabled={busy} onClick={() => file.current!.click()}>
             {busy ? 'Reading…' : picture ? 'Change picture…' : 'Add picture…'}
           </Button>
-          {b.picture && <Button onClick={() => alter((it) => delete it.picture)}>Remove picture</Button>}
+          {b.picture && <Button onClick={() => alter((it) => delete it.picture)}>Remove</Button>}
           <input id="f-picture" ref={file} type="file" accept="image/*" hidden onChange={add} />
         </div>
       )}
-      <Styled
-        name={kind}
-        own={!!(b.look || b.ownColor)}
-        theme={!!(rules.look(kind) || rules.color(kind))}
-        onSpread={all}
-        onFollow={() => alter(follow)}
+      <BorderField
+        id={id}
+        value={b.border}
+        usual={rules.border(kind)}
+        onPick={(border, key) => {
+          keepStep(key);
+          change((x) => {
+            const it = must(x, id);
+            if (border) it.border = border;
+            else delete it.border;
+          }, key);
+        }}
       />
+      <Styled name={kind} own={ownLook(b)} onSpread={all} onFollow={() => alter(follow)} />
     </>
   );
 }

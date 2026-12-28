@@ -39,7 +39,7 @@ test('point to a block on another board, go there, come back and remove it', asy
   await app.start([HOUSE, TOWN]);
   await app.block('Shed').tap();
   await app.tool('Edit').tap();
-  await app.press('Point to…');
+  await app.press('Add shortcut…');
   await expect(page.locator('#sheet li')).toHaveText([/Town/]); // the other boards, not this one
   await page.locator('#f-target').fill('mil');
   await page.locator('.found li button').tap();
@@ -55,7 +55,7 @@ test('point to a block on another board, go there, come back and remove it', asy
   await expect(app.block('Mill')).toBeInViewport();
   await at(page, '#/town/block/m');
   await app.tool('Edit').tap();
-  await expect(page.locator('#sheet')).toContainText('Pointed to by');
+  await expect(page.locator('#sheet')).toContainText('Shortcuts to here');
   await expect(row(page, 'Shed')).toContainText('House');
   await page.goBack();
   await page.goBack();
@@ -97,7 +97,7 @@ test('current names are shown, and what is gone says so and can go', async ({ ap
   await expect(page.locator('#sheet')).not.toContainText('Old name');
   await expect(row(page, 'Mill')).toContainText('Town');
   for (const name of ['Lost / Thing', 'Town / Zoo']) {
-    await expect(row(page, name)).toContainText('Missing');
+    await expect(row(page, name)).toContainText('Not found');
     await expect(row(page, name).locator('.go')).toBeDisabled();
     await row(page, name)
       .getByRole('button', { name: /^Remove/ })
@@ -125,7 +125,7 @@ test('a board put inside another points at its own copied blocks; so does a dupl
   await app.start([TOWN, inner]);
   await app.block('Mill').tap();
   await app.tool('Edit').tap();
-  await app.press('Put a saved board inside…');
+  await app.press('Insert a board…');
   await row(page, 'House').locator('.go').tap();
   await expect(page.locator('#toast')).toContainText('now inside');
   const { blocks } = await app.board(),
@@ -153,7 +153,7 @@ test('walking goes on over there, and Back returns', async ({ app, page }) => {
   const name = page.locator('#walk h2'),
     door = (t: string) => page.locator('.door', { hasText: t });
   await expect(name).toHaveText('Shed');
-  await expect(page.locator('#walk')).toContainText('On other boards');
+  await expect(page.locator('#walk')).toContainText('Shortcuts to other boards');
   await expect(door('Lost / Thing')).toBeDisabled();
   await page.locator('#f-jot').fill('Seen');
   await door('Mill').tap();

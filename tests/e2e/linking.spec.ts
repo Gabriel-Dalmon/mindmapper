@@ -70,13 +70,13 @@ test('an @name leads to its block from the card, the map and a walk, and leaves 
 test('a name in a note is suggested on the card and for the whole project', async ({ app, page }) => {
   await app.block('Inn').tap();
   await app.tool('Edit').tap();
-  await expect(page.locator('#sheet h3', { hasText: 'Named here' })).toBeVisible();
+  await expect(page.locator('#sheet h3', { hasText: 'Suggested shortcuts' })).toBeVisible();
   await app.press('Done');
   await page.locator('#crumbs button', { hasText: 'Tale' }).tap();
   await page.locator('#atlas nav').getByRole('button', { name: 'Edit' }).tap();
-  await app.press('Suggested links…');
+  await app.press('Suggested shortcuts…');
   await expect(page.locator('#sheet li')).toHaveCount(1);
-  await app.press('Point to Kay');
+  await app.press('Add shortcut to Kay');
   await expect(page.locator('#sheet li')).toHaveCount(0);
   await expect.poll(async () => (await app.board()).blocks[1].refs?.length).toBe(1);
   await page.locator('#toast button').tap();
@@ -85,7 +85,7 @@ test('a name in a note is suggested on the card and for the whole project', asyn
 test('a path is listed and lit up on the map', async ({ app, page }) => {
   await app.block('Mill').tap();
   await app.tool('Edit').tap();
-  await app.press('Find a path to…');
+  await app.press('Find a path…');
   await page.locator('#f-pick').fill('ford');
   await page.locator('#sheet li button', { hasText: 'Ford' }).tap();
   await expect(page.locator('.way .go')).toHaveText(['Mill', 'Innroad', 'Fordlinked']);

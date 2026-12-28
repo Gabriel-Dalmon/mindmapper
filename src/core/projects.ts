@@ -66,7 +66,8 @@ export function patterns(board: Theme & { id: string }): Theme {
     all: Theme = { kinds: home?.kinds, linkStyles: home?.linkStyles };
   bringPatterns(all, board);
   for (const p of board.kinds ?? []) {
-    if (p.look) styleKind(all, p.name, { look: p.look });
+    const { look, border, tag } = p;
+    styleKind(all, p.name, { ...(look && { look }), ...(border && { border }), ...(tag !== undefined && { tag }) });
     if (p.linked) styleKind(all, p.name, { color: p.color });
   }
   for (const s of board.linkStyles ?? []) styleLink(all, s.name, s);

@@ -33,13 +33,13 @@ export function Refs({ id, show }: { id: string; show?: boolean }) {
       <ListRow
         key={keyOf(r)}
         title={to ? (to.b ? untitled(to.b) : to.board.name) : r.title}
-        sub={to ? whereabouts(board.id, to.board, to.b) : 'Missing. It may have been deleted.'}
+        sub={to ? whereabouts(board.id, to.board, to.b) : 'Not found. It may have been deleted.'}
         off={!to}
         onPick={() => visit(r)}
       >
         <Button
           look="act"
-          aria-label={`Remove pointer to ${r.title}`}
+          aria-label={`Remove shortcut to ${r.title}`}
           onClick={() => edit(id, (old) => old.filter((o) => keyOf(o) !== keyOf(r)))}
         >
           Remove
@@ -49,10 +49,10 @@ export function Refs({ id, show }: { id: string; show?: boolean }) {
   };
   return (
     <>
-      <h3 ref={title}>Points to</h3>
-      {refs.length ? <ul>{refs.map(line)}</ul> : <p>Another board, or a block on any board.</p>}
+      <h3 ref={title}>Shortcuts</h3>
+      {refs.length ? <ul>{refs.map(line)}</ul> : <p>To another board, or a block on any board.</p>}
       <Row>
-        <Button onClick={() => openPanel({ name: 'point', id })}>Point to…</Button>
+        <Button onClick={() => openPanel({ name: 'point', id })}>Add shortcut…</Button>
       </Row>
       <Pointers boards={boards} block={id} />
     </>
@@ -78,13 +78,13 @@ function Pointers({ boards, block }: { boards: Board[]; block?: string }) {
   if (block)
     return (
       <>
-        <h3>Pointed to by</h3>
+        <h3>Shortcuts to here</h3>
         {list}
       </>
     );
   return (
     <details className="pointed">
-      <summary>Pointed to by {plural(from.length, 'block')}</summary>
+      <summary>{plural(from.length, 'shortcut')} to this board</summary>
       {list}
     </details>
   );
@@ -102,7 +102,7 @@ export function PointTo({ id }: { id: string }) {
     openPanel({ name: 'block', id, refs: true });
   };
   return (
-    <Sheet title="Point to">
+    <Sheet title="Add shortcut">
       <TextInput
         id="f-target"
         type="search"
@@ -117,9 +117,7 @@ export function PointTo({ id }: { id: string }) {
         <Results query={query} pick={{ id, onPick: pick }} />
       ) : (
         <>
-          <p>
-            {others.length ? 'Pick a board, or search for a block on any board.' : 'Search for a block to point to.'}
-          </p>
+          <p>{others.length ? 'Pick a board, or search for a block.' : 'Search for a block.'}</p>
           <ul>
             {others.map((b) => (
               <ListRow key={b.id} title={b.name} sub={plural(b.blocks.length, 'block')} onPick={() => pick(b)} />

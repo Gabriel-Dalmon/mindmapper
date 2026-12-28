@@ -74,7 +74,7 @@ function follow() {
     return restore();
   }
   if (clean(board)) restore();
-  if (!store.saved) toast('This browser is not saving. Export your board before you leave.');
+  if (!store.saved) toast('This browser is not saving. Back up before you leave.');
 }
 /** Drops whatever points at something that is gone. True when the subgraph on screen was. */
 function clean(board: Board) {
@@ -147,7 +147,7 @@ export function enter(root: string | null) {
   if (sorting) fit();
   else restore();
 }
-const GONE = 'What this points to is no longer there.';
+const GONE = 'The target of this shortcut no longer exists.';
 /** Goes to where a ref points. A subgraph is entered, unless its own block is wanted; any other block is shown on the map. */
 export function visit({ board, block }: Pick<Ref, 'board' | 'block'>, inside = true) {
   if (board !== S.board.id && !store.open(board)) return toast(GONE);

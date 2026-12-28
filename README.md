@@ -65,7 +65,7 @@ Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks o
 
 An end of a link can also be tied to nothing and lie at a place on the canvas. A link's colour, thickness, dashes and bends are part of the layout: in Markdown they are a line starting with `~` under the link.
 
-A board and a project each have a theme (`src/core/theme.ts`): the colour, look and starting fields of each kind of block, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
+A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 
 Pictures are shrunk and kept apart from boards (`src/core/pictures.ts`); backups carry them, text exports do not.
 
@@ -89,7 +89,7 @@ Addresses work only in the browser that holds the board. Opening something adds 
 
 ### Adding a theme
 
-Copy one of the objects in `src/themes/themes.ts`, change its values and add it to `THEMES`. It then shows up under **Boards → Look**. TypeScript tells you if a value is missing, and `npm test` if a text would be hard to read in light or dark mode.
+Copy one of the objects in `src/themes/themes.ts`, change its values and add it to `THEMES`. It then shows up under **Boards → Appearance**. TypeScript tells you if a value is missing, and `npm test` if a text would be hard to read in light or dark mode.
 
 Styles use only the theme's variables (`var(--accent)`, `var(--radius-card)`), never a colour of their own. A new variable goes into `Theme` in `src/themes/theme.ts`, and then every theme has to give it a value.
 

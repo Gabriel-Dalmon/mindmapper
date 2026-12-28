@@ -60,7 +60,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
   };
   return (
     <Sheet title="Project">
-      <Field label="Name of the project">
+      <Field label="Project name">
         <TextInput
           id="f-project"
           value={typed.saved === p.name ? typed.text : p.name}
@@ -79,7 +79,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
             Open project
           </Button>
         )}
-        {atlas !== id && <Button onClick={() => openList(id)}>List all blocks</Button>}
+        {atlas !== id && <Button onClick={() => openList(id)}>List</Button>}
         <Button onClick={() => openList(id, 'dates')}>Timeline</Button>
         {atlas === id && (
           <Button
@@ -92,13 +92,13 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
           </Button>
         )}
         <Button onClick={() => openPanel({ name: 'theme', id })}>Theme…</Button>
-        <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested links…</Button>
+        <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested shortcuts…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
-        <Button onClick={() => saveProjectFile(p)}>Save as a file</Button>
+        <Button onClick={() => saveProjectFile(p)}>Save file</Button>
         <Button onClick={() => openPanel({ name: 'starter', id })}>Save as template…</Button>
       </Row>
-      <p>The file holds all of it, to keep or to hand over. Restore opens it in another browser.</p>
-      <h3>Boards in it</h3>
+      <p>Save file keeps the whole project. Open it elsewhere with Restore.</p>
+      <h3>Boards</h3>
       <ul>
         {[...all]
           .sort((a, b) => a.name.localeCompare(b.name))
@@ -120,7 +120,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
           Delete project
         </Button>
       </Row>
-      <p>Deleting a project keeps its boards.</p>
+      <p>Its boards are kept.</p>
     </Sheet>
   );
 }
@@ -143,16 +143,13 @@ export function ExportProject({ id }: { id: string }) {
   return (
     <Sheet title={`Export ${p.name}`}>
       <Segmented label="Format" options={FORMATS} value={format} onPick={setFormat} />
-      <p>
-        {plural(boards.length, 'board')} in one text, with what points from one to another. An edited copy can be
-        imported back, board by board.
-      </p>
+      <p>{plural(boards.length, 'board')} in one text. You can edit it and import it back.</p>
       <Check id="f-layout" checked={layout} onPick={setLayout}>
-        Include layout (positions, sizes, colours)
+        Include layout
       </Check>
       {boards.some((b) => !isEmpty(themeOf(b))) && (
         <Check id="f-with-theme" checked={theme} onPick={setTheme}>
-          Include theme (how kinds and links look)
+          Include theme
         </Check>
       )}
       {boards.some((b) => b.blocks.some((k) => k.detail)) && (
@@ -183,7 +180,7 @@ export function ImportProject({ got }: { got: ProjectText }) {
     home = known.length ? projectOf(known[0].id!) : here;
   const openAll = () => {
     const id = createProject(got.name);
-    if (!id) return toast('There is not enough storage in this browser, so nothing was opened.');
+    if (!id) return toast('This browser is out of storage, so nothing was opened.');
     for (const g of got.boards) startBoard(g.inc, id, g.id ?? undefined);
     openAtlas(id);
   };

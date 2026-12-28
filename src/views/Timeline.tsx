@@ -304,7 +304,7 @@ function Timeline(p: { place: string; found: ReturnType<typeof barsOf>; query: s
       <p className="vnone">
         {p.query
           ? 'No block with a date matches.'
-          : 'Give blocks a field with a date and they are drawn here. Two fields, such as start and end or born and died, make a bar. So does 1914–1918 in one field.'}
+          : 'No dates yet. Add a field with one, such as 14 May 2026 or 1914–1918. Start and end fields draw a bar.'}
       </p>
     );
   return (

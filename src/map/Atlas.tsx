@@ -146,7 +146,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
         {!content.blocks.length && (
           <div className="none">
             <b>No boards yet</b>
-            <span>Use Add for a new board, or Edit to bring in ones you have.</span>
+            <span>Add a new one, or use Edit to pick existing ones.</span>
           </div>
         )}
         <ToastBar />

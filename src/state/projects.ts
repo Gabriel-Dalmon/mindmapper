@@ -8,7 +8,7 @@ import type { Board, Loose, Project } from '../core/types';
 import { boardsChanged, closePanel, openPanel, toast } from './actions';
 import { ui, useBoard, useUi, type ProjectPage } from './ui';
 
-const FULL = 'There is not enough storage in this browser, so that was not saved.';
+const FULL = 'This browser is out of storage, so nothing was saved.';
 /** After anything about a project changed. */
 export function projectsChanged(ok = true) {
   if (!ok) return toast(FULL);
@@ -89,7 +89,7 @@ export function sendBlock(id: string, target: Board, how: How, fresh = false) {
   toast(`${title} moved to ${fresh ? 'a new board' : target.name}`, 'Undo', () => {
     // both sides go back together, or not at all
     if (S.board !== after || did.entries.some((e) => get(e.key) !== e.raw))
-      return toast('The boards were changed since, so this can no longer be undone.');
+      return toast('The boards have changed since, so this cannot be undone.');
     if (leave) leave();
     const ok = did.back();
     undo();

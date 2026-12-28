@@ -72,7 +72,7 @@ export function cancelShape() {
   const { shaping } = now();
   set({ shaping: null });
   if (shaping?.past.length)
-    toast('Drawing left out', 'Bring back', () => S.board.id === now().board && set({ shaping, panel: null }));
+    toast('Drawing discarded', 'Undo', () => S.board.id === now().board && set({ shaping, panel: null }));
 }
 
 /** What a finger can take hold of. `i` is a dot, or the dot a side starts from. */
@@ -122,7 +122,7 @@ export function tapHold(h: Hold | undefined, p: Spot) {
   if (!s.closed) {
     if (h?.i === 0 && s.dots.length > 2) return closeShape();
     if (h) return;
-    if (s.dots.length >= MOST) return toast('That is as many dots as a shape can have');
+    if (s.dots.length >= MOST) return toast('This shape cannot have more dots');
     return step({ dots: [...s.dots, { x: p.x, y: p.y }] });
   }
   if (h?.what === 'side') {

@@ -7,7 +7,7 @@ import { THEMES, type ThemeId } from '../themes/themes';
 import { Button, Segmented } from '../ui/controls';
 
 const MODES: [Mode, string][] = [
-  ['auto', 'Like device'],
+  ['auto', 'Auto'],
   ['light', 'Light'],
   ['dark', 'Dark'],
 ];
@@ -16,7 +16,7 @@ export function ThemePicker() {
   const { theme, mode } = useUi();
   return (
     <>
-      <h3>Look of the app</h3>
+      <h3>Appearance</h3>
       <div className="themes" role="group" aria-label="Theme">
         {(Object.entries(THEMES) as [ThemeId, Theme][]).map(([id, t]) => (
           <Button

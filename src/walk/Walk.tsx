@@ -71,7 +71,7 @@ function RefDoors({ refs, here }: { refs?: Ref[]; here: string }) {
     if (!to)
       return (
         <Button key={keyOf(r)} className="door" disabled>
-          <small>Missing</small>
+          <small>Not found</small>
           <b>{r.title}</b>
         </Button>
       );
@@ -85,8 +85,8 @@ function RefDoors({ refs, here }: { refs?: Ref[]; here: string }) {
   };
   return (
     <>
-      <Doors title="Points to">{mine.map(door)}</Doors>
-      <Doors title="On other boards">{others.map(door)}</Doors>
+      <Doors title="Shortcuts">{mine.map(door)}</Doors>
+      <Doors title="Shortcuts to other boards">{others.map(door)}</Doors>
     </>
   );
 }
@@ -152,7 +152,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
             id="f-jot"
             rows={1}
             value={jot}
-            placeholder="Jot something down here"
+            placeholder="Add to the note"
             aria-label="Add to this note"
             onText={(jot) => ui.setState({ jot })}
           />
@@ -167,15 +167,15 @@ function Here({ board, b }: { board: Board; b: Block }) {
           </Button>
         </div>
         <Doors title="Go to">{mine.filter((l) => !into(l)).map(via)}</Doors>
-        <Doors title="Leads here">{mine.filter(into).map(via)}</Doors>
+        <Doors title="Comes from">{mine.filter(into).map(via)}</Doors>
         <Doors title="Inside">
           {kidsOf(board, id).map((k) => (
             <Door key={k.id} to={k} how={k.kind} />
           ))}
         </Doors>
-        {up && <Doors title="Step out">{[<Door key={up.id} to={up} how={up.kind} />]}</Doors>}
+        {up && <Doors title="Part of">{[<Door key={up.id} to={up} how={up.kind} />]}</Doors>}
         <RefDoors refs={b.refs} here={board.id} />
-        {!mine.length && !b.refs && <p>No links from here yet.</p>}
+        {!mine.length && !b.refs && <p>No links yet.</p>}
       </div>
     </div>
   );
