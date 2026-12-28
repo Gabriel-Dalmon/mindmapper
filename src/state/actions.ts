@@ -75,7 +75,7 @@ function clean(board: Board) {
   let root = was;
   while (root && !find(board, root)?.graph) root = rootOf(board, root);
   const gone =
-    ((panel?.name === 'block' || panel?.name === 'point') && !find(board, panel.id)) ||
+    ((panel?.name === 'block' || panel?.name === 'point' || panel?.name === 'moveOut') && !find(board, panel.id)) ||
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);

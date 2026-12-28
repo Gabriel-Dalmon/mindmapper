@@ -1,8 +1,10 @@
 // What a person can do with projects.
 import { touched } from '../core/backup';
 import { createProject, moveBoard, project, projectOf, removeProject, saveProject as save } from '../core/projects';
-import { create, open, S } from '../core/store';
-import type { Loose, Project } from '../core/types';
+import { nameOf } from '../core/layout';
+import { moveOut, type How } from '../core/move';
+import { create, get, open, S, undo } from '../core/store';
+import type { Board, Loose, Project } from '../core/types';
 import { boardsChanged, closePanel, openPanel, toast } from './actions';
 import { ui, useBoard, useUi } from './ui';
 
@@ -68,5 +70,26 @@ export function deleteProject(p: Project) {
   toast(`${p.name} deleted. Its boards are still here.`, 'Undo', () => {
     back();
     projectsChanged();
+  });
+}
+/** Moves a block of the open board to another one. A new board joins the project on screen. */
+export function sendBlock(id: string, target: Board, how: How, fresh = false) {
+  const from = S.board,
+    title = nameOf(from, id),
+    into = fresh ? projectOf(from.id)?.id : undefined;
+  const did = moveOut(id, target, how);
+  if (!did) return toast(FULL);
+  const after = S.board,
+    leave = into && moveBoard(target.id, into);
+  ui.setState({ panel: null, sel: how.stay ? id : null });
+  projectsChanged();
+  toast(`${title} moved to ${fresh ? 'a new board' : target.name}`, 'Undo', () => {
+    // both sides go back together, or not at all
+    if (S.board !== after || did.entries.some((e) => get(e.key) !== e.raw))
+      return toast('The boards were changed since, so this can no longer be undone.');
+    if (leave) leave();
+    const ok = did.back();
+    undo();
+    projectsChanged(ok);
   });
 }

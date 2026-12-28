@@ -55,6 +55,8 @@ A link joins two blocks on one board and is drawn. A ref (`Block.refs`, `src/cor
 
 The board is `this` for what is in the same text, since a text gets its board id only when it is opened.
 
+`src/core/move.ts` moves a block to another board: refs to it follow on every board, and it can stay behind as a pointer.
+
 ### Projects
 
 A project (`src/core/projects.ts`) names a set of boards and says where each stands on the project's own map, `src/map/Atlas.tsx`. It has a storage key of its own and boards do not mention it, so earlier versions and backups are unaffected. A board is in one project at most. What a kind starts with is shared by all boards of a project; `patterns()` works it out.
