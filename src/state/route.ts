@@ -23,6 +23,7 @@ import {
   walkBack,
 } from './actions';
 import { openAtlas } from './projects';
+import { cancelShape } from './shape';
 import { ui } from './ui';
 
 export interface Route {
@@ -84,7 +85,7 @@ interface Place extends Entry {
   over: string;
 }
 function here(): Place {
-  const { root, sel, link, panel, walk, show, views, atlas, list } = ui.getState(),
+  const { root, sel, link, panel, walk, show, views, atlas, list, shaping } = ui.getState(),
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
     const canvas = write({ board: '', project: atlas }),
@@ -109,7 +110,7 @@ function here(): Place {
     if (panel?.name === 'block' || panel?.name === 'link') {
       r.edit = true;
       over = panel.name + ' ' + panel.id;
-    } else if (panel) over = '!';
+    } else if (panel || shaping) over = '!';
   }
   const url = write(r);
   return { url, key: url + (over === '!' ? '!' : ''), canvas: write({ board: r.board, in: r.in }), over };
@@ -176,6 +177,7 @@ export const isHere = (id: string) => dump().some((d) => d.id === id);
 export function apply(r: Route, fresh: boolean) {
   const known = isHere(r.board),
     was = ui.getState();
+  if (was.shaping) cancelShape();
   if (r.project) {
     if (was.walk) endWalk();
     if (was.show) endShow();

@@ -246,6 +246,172 @@
   stroke: var(--t);
   stroke-width: 1;
 }
+/* A drawn shape: the block is only a frame, so that a tap beside the line goes past it. */
+.b.shape,
+.b.shape.box {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  outline: none;
+  pointer-events: none;
+}
+.b.shape.box pre,
+.shape.box .marks {
+  margin: 0;
+}
+.b.shape .size,
+.b.shape .grip,
+.b.shape .fold {
+  pointer-events: auto;
+}
+.b .body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.body path {
+  pointer-events: all;
+  fill: var(--c);
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.box > .body path {
+  fill: color-mix(in srgb, var(--c) 24%, var(--bg));
+  stroke: var(--c);
+}
+.graph > .body path {
+  stroke: var(--t);
+  filter: drop-shadow(5px 5px 0 var(--ink));
+}
+.sel > .body path,
+.near > .body path {
+  stroke: var(--hot);
+  stroke-width: 4;
+}
+.near > .body path {
+  stroke-dasharray: 9 7;
+}
+.drop > .body path {
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+.b .face {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Drawing one */
+.shaping > .b,
+.shaping > .lab,
+.shaping > .lines {
+  opacity: 0.45;
+}
+#shaping {
+  position: absolute;
+  z-index: 750;
+  pointer-events: none;
+}
+#shaping .lines,
+#bounds .lines {
+  z-index: 0;
+}
+#shaping path {
+  fill: none;
+  stroke: var(--hot);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+#shaping .drawn {
+  fill: color-mix(in srgb, var(--c) 55%, transparent);
+}
+#shaping .pull {
+  stroke-width: 1.5;
+}
+.dot {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.dot::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 3px;
+  border: 3px solid var(--hot);
+  background: var(--bg);
+  transform: scale(var(--iz, 1));
+}
+.dot.soft::before,
+.dot.in::before,
+.dot.out::before {
+  border-radius: 50%;
+}
+.dot.side::before {
+  inset: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hot);
+  opacity: 0.6;
+}
+.dot.in::before,
+.dot.out::before {
+  inset: -7px;
+  border-width: 2px;
+}
+.dot.on::before,
+.dot.first::before {
+  background: var(--hot);
+}
+.dot.first::before {
+  inset: -12px;
+}
+
+/* Around the contents of a subgraph */
+#bounds path {
+  fill: color-mix(in srgb, var(--c) 9%, transparent);
+  stroke: color-mix(in srgb, var(--c) 60%, var(--dot));
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+  vector-effect: non-scaling-stroke;
+}
+#bounds i {
+  position: absolute;
+  width: 0;
+  height: 0;
+  cursor: nwse-resize;
+}
+#bounds .ne,
+#bounds .sw {
+  cursor: nesw-resize;
+}
+#bounds i::before,
+#bounds i::after {
+  content: '';
+  position: absolute;
+  inset: -22px;
+  transform: scale(var(--iz, 1));
+}
+#bounds i::after {
+  inset: -5px;
+  border: 2px solid var(--soft);
+  border-width: 2px 0 0 2px;
+  opacity: 0.6;
+}
+#bounds .ne::after {
+  border-width: 2px 2px 0 0;
+}
+#bounds .sw::after {
+  border-width: 0 0 2px 2px;
+}
+#bounds .se::after {
+  border-width: 0 2px 2px 0;
+}
 #empty,
 .none {
   position: absolute;

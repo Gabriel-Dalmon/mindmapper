@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
 import type { ProjectText } from '../core/projecttext';
-import type { Parsed, RectMap } from '../core/types';
+import type { Dot, Parsed, RectMap } from '../core/types';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
 import type { ThemeId } from '../themes/themes';
@@ -53,6 +53,18 @@ export interface Lift {
   /** The block it would be dropped into. */
   into: string | null;
 }
+/** A shape being drawn or changed. Its dots stand where they are on the canvas. */
+export interface Shaping {
+  /** The block that gets it, or null for a new one in `parent`. */
+  id: string | null;
+  parent: string | null;
+  color: string;
+  dots: Dot[];
+  closed: boolean;
+  /** The chosen dot. */
+  at: number | null;
+  past: { dots: Dot[]; closed: boolean }[];
+}
 export interface Toast {
   text: string;
   label?: string;
@@ -68,6 +80,7 @@ export interface Ui {
   link: string | null;
   linking: string | null;
   lift: Lift | null;
+  shaping: Shaping | null;
   panel: Panel | null;
   /** What a sorted idea becomes. */
   filing: 'block' | 'note';
@@ -104,6 +117,7 @@ export const useUi = create<Ui>()(() => ({
   link: null,
   linking: null,
   lift: null,
+  shaping: null,
   panel: null,
   filing: 'block',
   walk: null,

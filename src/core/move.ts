@@ -77,6 +77,7 @@ export function carry(from: Board, id: string, target: Board, { stay, contents }
       const { x, y, w, title, kind, color, parent } = root;
       const left: Block = { id, title, kind, note: '', detail: '', fields: [], color, parent, x, y, open: true };
       if (w) left.w = w;
+      if (root.shape) Object.assign(left, { shape: root.shape, h: root.h }); // a region stays on its map
       setRefs(left, [ref]);
       here.blocks[here.blocks.indexOf(root)] = left;
     }

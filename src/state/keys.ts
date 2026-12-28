@@ -17,6 +17,7 @@ import {
   stepShow,
 } from './actions';
 import { closeAtlas, showBoard } from './projects';
+import { cancelShape, finishShape, removeDot, undoDot } from './shape';
 import { ui } from './ui';
 
 const NUDGE: Record<string, [x: number, y: number] | undefined> = {
@@ -45,7 +46,16 @@ function atlasKey(e: KeyboardEvent) {
 }
 function key(e: KeyboardEvent) {
   if (viewKey(e)) return;
-  const { walk, linking, sel, atlas, show } = ui.getState();
+  const { walk, linking, sel, atlas, show, shaping } = ui.getState();
+  if (shaping) {
+    const on = e.target instanceof HTMLButtonElement;
+    if (e.key === 'Escape') cancelShape();
+    else if (e.key === 'Enter' && !on) finishShape();
+    else if (e.key === 'Delete' || e.key === 'Backspace') removeDot();
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') undoDot();
+    else return;
+    return e.preventDefault();
+  }
   if (walk) {
     if (e.key === 'Escape') endWalk();
     return;

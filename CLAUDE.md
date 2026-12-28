@@ -10,6 +10,8 @@ Read README.md first: it has the commands, the file map and the release steps.
 - Templates people save live under `blockplan.template.*`. They are never listed, searched or counted as boards.
 - Project templates live under `blockplan.starter.*`, each with its boards inside. Whatever is kept for people has to be in the backup too (`src/core/backup.ts`).
 - A field value of `=sum` is a rule, not text: show it with `shownFields()` or `textOf()` (`src/core/totals.ts`, `src/core/cells.ts`).
+- A block with a `shape` (`src/core/shape.ts`) is drawn as large as its contents need, but its own `w` and `h` never follow: a `Rect` says where it is drawn (`sx`, `sy`) and where its contents are measured from (`ox`, `oy`). Shapes push nothing aside and are never pushed.
+- An @name in a note leads where the ref of that name does, and the ref goes when the name does (`src/core/tags.ts`).
 - Projects live under `blockplan.project.*`, and boards do not mention them. New boards are made with `startBoard()`, so they join the project on screen.
 - Anything that gives a block its kind calls `followKind()` with `patterns(board)`, so the block gets the fields that kind starts with.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.

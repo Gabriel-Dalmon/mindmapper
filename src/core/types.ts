@@ -14,6 +14,13 @@ export interface Ref {
   /** What it was called when it was made, for when the target cannot be found. */
   title: string;
 }
+/** One dot of a drawn shape. `in` and `out` pull the line on either side of it, measured from the dot. */
+export interface Dot extends Spot {
+  in?: Point;
+  out?: Point;
+  /** The line runs smoothly through it. */
+  soft?: true;
+}
 export interface Block {
   id: string;
   title: string;
@@ -37,6 +44,10 @@ export interface Block {
   full?: true;
   /** Left out when there are none. */
   refs?: Ref[];
+  /** Drawn instead of a card, in thousandths of `w` and `h`. What is inside is placed from the shape's own corner. */
+  shape?: Dot[];
+  /** Where the shape lies around the contents of its subgraph, once someone has set it. Its height follows from its width. */
+  area?: { x: number; y: number; w: number };
 }
 export interface Link {
   id: string;
@@ -118,7 +129,7 @@ export interface Rect extends Box {
   b: Block;
   depth: number;
   visible: boolean;
-  mini: { y: number; h: number; rects: (Box & { color: string })[] } | null;
+  mini: { y: number; h: number; rects: (Box & { color: string; shape?: Dot[] })[] } | null;
   head: number;
   box: boolean;
   corner: '' | 'enter' | 'open' | 'shut';
@@ -133,6 +144,14 @@ export interface Rect extends Box {
   noteY: number;
   marksY: number;
   inner: Rect[];
+  /** How far it is drawn from where the board has it, and where its contents are measured from. */
+  sx: number;
+  sy: number;
+  ox: number;
+  oy: number;
+  /** For a shape: its outline, and where its text goes. Both from its own corner. */
+  poly?: Point[];
+  face?: Box;
 }
 export type RectMap = Map<string, Rect>;
 /** All that `layout` needs to know of a board. */

@@ -23,6 +23,7 @@ import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
 import { NoteField } from './NoteField';
 import { Refs } from './Refs';
+import { ShapeField } from './ShapeField';
 import { Sheet } from './Sheet';
 import { Named } from './Suggested';
 import { Totals } from './Totals';
@@ -67,6 +68,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         placeholder="Only shown here, when the card is open"
       />
       <Colours b={b} />
+      <ShapeField b={b} />
       <h3>Links</h3>
       <LinkList id={id} />
       <Row>

@@ -16,6 +16,7 @@ import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT,
 import { shownValue, sumIn, sumOut } from './totals';
 import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
 import { cleanRefs, HERE, refsOut } from './refs';
+import { cleanShape, shapePath, writeShape } from './shape';
 const one = (s: unknown) =>
   String(s ?? '')
     .replace(/\s+/g, ' ')
@@ -122,6 +123,7 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
     );
   if (board.inbox?.length) help.push('Inbox lists ideas not placed yet');
   if (layout) help.push('x grows right and y down, in pixels from the parent');
+  if (layout && has((b) => b.shape)) help.push('~ is the outline of a drawn block: keep these lines as they are');
   const out = [`# ${one(board.name)}`];
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
@@ -145,6 +147,8 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
           out.push(
             `${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
           );
+        if (layout && b.shape)
+          out.push(`${ind}  ~ ${writeShape(b.shape)}${b.area ? ` @${b.area.x},${b.area.y},${b.area.w}` : ''}`);
         for (const r of refsOut(board, b))
           out.push(`${ind}  => ${r.board}${r.block ? '/' + r.block : ''} ${one(r.title)}`);
         if (b.note) for (const l of b.note.split('\n')) out.push(`${ind}  >${l && ' ' + l}`);
@@ -306,6 +310,8 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
             color: b.color || 'plain',
             ...(b.open === false ? { folded: true } : {}),
             ...(b.full ? { full: true } : {}),
+            ...(b.shape ? { shape: writeShape(b.shape) } : {}),
+            ...(b.area ? { area: b.area } : {}),
           },
         ]),
       ),
@@ -343,6 +349,8 @@ function fromJSON(raw: Loose): Parsed {
         ['h', 'height'],
         ['color', 'color'],
         ['full', 'full'],
+        ['shape', 'shape'],
+        ['area', 'area'],
       ])
         b[to] ??= l[from];
       if (l.folded === true) b.open = false;
@@ -484,6 +492,10 @@ export function clean(raw: Loose): Content {
     const refs = cleanRefs(r.refs);
     if (refs.length) b.refs = refs;
     if (h > 0) b.h = h;
+    const shape = cleanShape(r.shape),
+      [ax, ay, aw] = ['x', 'y', 'w'].map((k) => num(r.area?.[k]));
+    if (shape) b.shape = shape;
+    if (shape && ax != null && ay != null && aw) b.area = { x: ax, y: ay, w: Math.max(80, aw) };
     blocks.push(b);
   }
   const by = new Map(blocks.map((b) => [b.id, b]));
@@ -615,6 +627,12 @@ export function parse(text: string, taken: string[] = []): Parsed {
       if (last) (last.refs ||= []).push({ board: ref[1], block: ref[2], title: ref[3] });
       continue;
     }
+    const drawn = bullets && !inLinks && line.match(/^\s+~ ([-\d,;~ ]+?)(?: @(-?\d+),(-?\d+),(\d+))?\s*$/);
+    if (drawn) {
+      if (last) last.shape = drawn[1];
+      if (last && drawn[2]) last.area = { x: drawn[2], y: drawn[3], w: drawn[4] };
+      continue;
+    }
     const m = line.match(/^(\s*)(?:([-*])\s+)?(.*)$/)!;
     if (bullets && !m[2]) {
       const f = last && !inLinks && line.match(/^\s+\\?([^:]+):(?:\s+(.*))?$/);
@@ -689,27 +707,30 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
   g.fillRect(0, 0, W, H);
   g.translate(32 - box.x, 32 - box.y);
   g.textBaseline = 'middle';
+  const corner = ({ x, y, face }: Rect) => [x + (face?.x ?? 0), y + (face?.y ?? 0)];
   const text = (r: Rect, ls: string[], y: number, lh: number, font: string) => {
     g.font = font;
-    ls.forEach((l, i) => g.fillText(l, r.x + 14, r.y + y + lh * (i + 0.5)));
+    const [fx, fy] = corner(r);
+    ls.forEach((l, i) => g.fillText(l, fx + 14, fy + y + lh * (i + 0.5)));
   };
   const draw = (r: Rect) => {
     const col = hexOf(r.b.color);
-    g.beginPath();
-    g.roundRect(r.x, r.y, r.w, r.h, 12);
+    const [fx, fy] = corner(r),
+      body = new Path2D(r.b.shape && shapePath(r.b.shape, r.w, r.h, r.x, r.y));
+    if (!r.b.shape) body.roundRect(r.x, r.y, r.w, r.h, 12);
     if (r.box) {
       g.fillStyle = '#fff';
-      g.fill();
+      g.fill(body);
       g.globalAlpha = 0.24;
       g.fillStyle = col;
-      g.fill();
+      g.fill(body);
       g.globalAlpha = 1;
       g.strokeStyle = col;
       g.lineWidth = 2;
-      g.stroke();
+      g.stroke(body);
     } else {
       g.fillStyle = col;
-      g.fill();
+      g.fill(body);
     }
     g.fillStyle = r.box ? '#211d2e' : inkOn(r.b.color);
     text(r, r.title, 12, 20, FONT.t);
@@ -717,8 +738,8 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
     text(r, r.rows, r.rowsY, 19, FONT.f);
     text(r, r.note, r.noteY, 19, FONT.n);
     {
-      let x = r.x + 14;
-      const y = r.y + r.marksY + 3;
+      let x = fx + 14;
+      const y = fy + r.marksY + 3;
       if (r.marks.includes('more'))
         for (let i = 0; i < 3; i++, x += 6) {
           g.beginPath();
@@ -743,22 +764,24 @@ export function toPNG(board: Content, root: string | null = null): Promise<Blob 
     }
     const mini = r.mini;
     for (const m of mini?.rects || []) {
-      g.beginPath();
-      g.roundRect(r.x + 14 + m.x, r.y + mini!.y + m.y, m.w, m.h, 3);
+      const x = fx + 14 + m.x,
+        y = fy + mini!.y + m.y,
+        body = new Path2D(m.shape && shapePath(m.shape, m.w, m.h, x, y));
+      if (!m.shape) body.roundRect(x, y, m.w, m.h, 3);
       g.fillStyle = hexOf(m.color);
-      g.fill();
+      g.fill(body);
       g.strokeStyle = '#211d2e';
       g.lineWidth = 1;
-      g.stroke();
+      g.stroke(body);
     }
   };
   const rs = [...map.values()].filter((r) => r.visible).sort((a, b) => a.depth - b.depth),
     es = edges(board, map);
-  rs.filter((r) => r.box).forEach(draw);
+  rs.filter((r) => r.box || r.b.shape).forEach(draw);
   g.strokeStyle = '#211d2e';
   g.lineWidth = 2.5;
   for (const e of es) g.stroke(new Path2D(e.d));
-  rs.filter((r) => !r.box).forEach(draw);
+  rs.filter((r) => !r.box && !r.b.shape).forEach(draw);
   g.font = FONT.k;
   g.textAlign = 'center';
   for (const e of es)
