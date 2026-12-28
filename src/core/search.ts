@@ -80,6 +80,7 @@ function inBoard(board: Board, words: string[]): Hit[] {
     }
     hits.push(hit);
   }
+  const end = (id: string) => (id ? nameOf(board, id) : 'the map');
   for (const l of board.links)
     if (l.label && has(l.label))
       hits.push({
@@ -87,7 +88,7 @@ function inBoard(board: Board, words: string[]): Hit[] {
         id: l.id,
         title: l.label.normalize('NFC'),
         path: '',
-        text: `Link: ${nameOf(board, l.from)} ${l.dir === '->' ? '→' : l.dir === '<->' ? '↔' : '—'} ${nameOf(board, l.to)}`,
+        text: `Link: ${end(l.from)} ${l.dir === '->' ? '→' : l.dir === '<->' ? '↔' : '—'} ${end(l.to)}`,
         rank: 2,
       });
   board.inbox.forEach((t, i) => {

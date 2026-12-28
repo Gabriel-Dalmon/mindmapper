@@ -51,11 +51,11 @@ export function pathThrough(dots: Dot[], closed = true) {
 export const shapePath = (dots: Dot[], w: number, h: number, x = 0, y = 0) =>
   pathThrough(stretch(dots, w / UNIT, h / UNIT, x, y));
 /** The outline as straight pieces, short enough to pass for curves. */
-export function outline(dots: Dot[]): Point[] {
+export function outline(dots: Dot[], closed = true): Point[] {
   const out: Point[] = [];
   dots.forEach((d, i) => {
     out.push([d.x, d.y]);
-    if (!isBent(dots, i)) return;
+    if (!isBent(dots, i) || (!closed && i === dots.length - 1)) return;
     const s = side(dots, i);
     for (let k = 1; k < 12; k++) {
       const p = along(s, k / 12);

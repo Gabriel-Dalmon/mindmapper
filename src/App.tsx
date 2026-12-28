@@ -7,6 +7,7 @@ import { fit } from './map/camera';
 import { Tool, type ToolProps } from './map/Tools';
 import { PanelHost } from './panels/Panel';
 import { addNext, editBlock, enter, openPanel, select, startLink, startWalk } from './state/actions';
+import { cancelArrow } from './state/links';
 import { openAtlas, useProject } from './state/projects';
 import { cancelShape, closeShape, finishShape, isSoft, removeDot, toggleSoft, undoDot } from './state/shape';
 import { ui, useBoard, useUi } from './state/ui';
@@ -86,7 +87,8 @@ function Toolbar({ inert }: { inert: boolean }) {
   const board = useBoard(),
     id = useUi((s) => s.sel),
     linking = useUi((s) => s.linking),
-    shaping = useUi((s) => s.shaping);
+    shaping = useUi((s) => s.shaping),
+    drawing = useUi((s) => !!s.drawing);
   let tools: ToolProps[];
   if (shaping) {
     const soft = isSoft(shaping);
@@ -103,7 +105,8 @@ function Toolbar({ inert }: { inert: boolean }) {
             { icon: 'done', text: 'Close shape', onPick: closeShape, main: true, off: shaping.dots.length < 3 },
           ] satisfies ToolProps[])),
     ];
-  } else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
+  } else if (drawing) tools = [{ icon: 'close', text: 'Cancel arrow', onPick: cancelArrow }];
+  else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
   else if (id)
     tools = [
       { icon: 'edit', text: 'Edit', onPick: () => editBlock(id) },

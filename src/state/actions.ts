@@ -20,6 +20,7 @@ import {
   WIDTH,
 } from '../core/layout';
 import { bringPatterns } from '../core/kinds';
+import { canvasOf, copied, goesWith, isLoose, nextLinkId, shift } from '../core/links';
 import { patterns } from '../core/projects';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
@@ -63,6 +64,8 @@ function follow() {
       linking: null,
       lift: null,
       shaping: null,
+      drawing: null,
+      aim: null,
       atlas: null,
       show: null,
       tint: store.get('blockplan.tint.' + board.id) || null,
@@ -90,7 +93,8 @@ function clean(board: Board) {
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);
-  const { shaping } = now();
+  const { shaping, drawing } = now();
+  if (drawing?.first?.id && !find(board, drawing.first.id)) set({ drawing: null });
   if (shaping && [shaping.id, shaping.parent].some((id) => id && !find(board, id))) set({ shaping: null });
   if (walk && !trail?.length) store.put('blockplan.walking', '');
   set({
@@ -139,7 +143,7 @@ export function jump(id: string) {
 }
 export function enter(root: string | null) {
   const sorting = now().panel?.name === 'sort';
-  set({ root, sel: null, link: null, toast: null, ...(sorting ? {} : { panel: null }) });
+  set({ root, sel: null, link: null, drawing: null, toast: null, ...(sorting ? {} : { panel: null }) });
   if (sorting) fit();
   else restore();
 }
@@ -156,7 +160,7 @@ export function visit({ board, block }: Pick<Ref, 'board' | 'block'>, inside = t
   go(block);
   centre(block);
 }
-export const startLink = (id: string) => set({ sel: id, link: null, linking: id, panel: null });
+export const startLink = (id: string) => set({ sel: id, link: null, linking: id, drawing: null, panel: null });
 export function tapLink(id: string, focus = false) {
   set({ link: id, sel: null });
   openPanel({ name: 'link', id, focus });
@@ -274,14 +278,22 @@ export const ARROWS: [Direction, string][] = [
   ['--', '— Plain'],
   ['<->', '↔ Two-way'],
 ];
-/** Adds a link of the kind used last. */
+/** The kind of arrow used last. */
+export const lastDirection = () => ARROWS.find(([d]) => d === store.get('blockplan.dir'))?.[0] ?? '->';
 export function addLink(b: Content, from: string, to: string): Link {
-  let n = b.links.length + 1;
-  while (b.links.some((l) => l.id === 'l' + n)) n++;
-  const dir = ARROWS.find(([d]) => d === store.get('blockplan.dir'))?.[0] ?? '->';
-  b.links.push({ id: 'l' + n, from, to, dir, label: '' });
+  b.links.push({ id: nextLinkId(b.links), from, to, dir: lastDirection(), label: '' });
   return b.links.at(-1)!;
 }
+/** Moves the loose ends on a canvas along when the blocks on it move. Fully loose arrows can change canvas with it. */
+function carryLoose(links: Link[], dx: number, dy: number, on?: string | null) {
+  shift(links, dx, dy);
+  for (const l of links)
+    if (on !== undefined && !l.from && !l.to) {
+      if (on) l.on = on;
+      else delete l.on;
+    }
+}
+const looseOn = (b: Content, canvas: string | null) => b.links.filter((l) => isLoose(l) && canvasOf(b, l) === canvas);
 export function createAt(p: Spot, from?: string | null) {
   const id = newId(S.board);
   change((b) => {
@@ -299,7 +311,7 @@ export function removeBlock(id: string) {
   change((b) => {
     const gone = new Set(inside(b));
     b.blocks = b.blocks.filter((x) => !gone.has(x.id));
-    b.links = b.links.filter((l) => !gone.has(l.from) && !gone.has(l.to));
+    b.links = b.links.filter((l) => !goesWith(l, gone));
   });
   set({ sel: null, panel: null });
   undoToast(n > 1 ? `${n} blocks deleted` : 'Block deleted');
@@ -318,10 +330,16 @@ export function duplicate(id: string) {
     const copies = src.map((s) => must(b, ids.get(s.id)!));
     repoint(b, copies, (r) => (r.board === b.id && ids.has(r.block!) ? { ...r, block: ids.get(r.block!) } : null));
     for (const s of src) if (s.id !== id) must(b, ids.get(s.id)!).parent = ids.get(s.parent!)!;
-    for (const l of links.filter((l) => ids.has(l.from) && ids.has(l.to)))
-      Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
+    const by = layout(b).get(ids.get(id)!)!.w + 14,
+      canvas = rootOf(b, id);
+    for (const l of links.slice()) {
+      const c = copied(l, ids);
+      if (!c) continue;
+      if (canvasOf(b, l) === canvas) shift([c], by, 0);
+      b.links.push({ id: nextLinkId(b.links), ...c });
+    }
     fresh = ids.get(id)!;
-    must(b, fresh).x += layout(b).get(fresh)!.w + 14;
+    must(b, fresh).x += by;
     reflow(b, fresh);
   });
   jump(fresh);
@@ -343,6 +361,10 @@ export function makeSubgraph(id: string) {
     const it = must(b, id),
       r = layout(b).get(id)!;
     if (it.shape && kidsOf(b, id).length) it.area = { x: r.sx, y: r.sy, w: r.w }; // it lies around them as it did
+    const inner = b.links.filter(
+      (l) => isLoose(l) && (l.from || l.to) && (l.from || l.to) !== id && within(b, l.from || l.to, id),
+    );
+    if (!it.graph) carryLoose(inner, -r.x - r.ox, -r.y - r.oy);
     it.graph = true;
     reflow(b, id);
   });
@@ -352,7 +374,9 @@ export function makeSubgraph(id: string) {
 export function flatten(id: string) {
   change((b) => {
     const it = must(b, id),
-      ks = kidsOf(b, id);
+      ks = kidsOf(b, id),
+      arrows = looseOn(b, id),
+      was = ks[0] && { x: ks[0].x, y: ks[0].y };
     it.graph = false;
     it.open = true;
     if (it.shape) {
@@ -367,6 +391,9 @@ export function flatten(id: string) {
       }
     }
     reflow(b, id);
+    const m = layout(b),
+      to = ks[0] ? m.get(ks[0].id)! : m.get(id)!;
+    carryLoose(arrows, to.x - to.sx - (was?.x ?? 0), to.y - to.sy - (was?.y ?? 0), rootOf(b, id));
   });
   jump(id);
 }
@@ -394,8 +421,11 @@ export function insertBoard(src: Board, into: string | null) {
     }
     bringPatterns(b, patterns(src));
     for (const s of src.blocks) must(b, ids.get(s.id)!).parent = (s.parent && ids.get(s.parent)) || id;
-    for (const l of src.links)
-      Object.assign(addLink(b, ids.get(l.from)!, ids.get(l.to)!), { dir: l.dir, label: l.label });
+    for (const l of src.links) {
+      const c = copied(l, ids, id)!;
+      if (canvasOf(src, l) === null) shift([c], 0, dy);
+      b.links.push({ id: nextLinkId(b.links), ...c });
+    }
     const copies = src.blocks.map((s) => must(b, ids.get(s.id)!));
     // what the board says about itself is now about its copy, down to the board as a whole
     repoint(b, copies, (r) => (r.board === src.id ? { board: b.id, block: r.block ? ids.get(r.block)! : id } : null));

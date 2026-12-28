@@ -1,7 +1,6 @@
-import { useState, type CSSProperties } from 'react';
-import { arrange, COLORS, find, hexOf, kidsOf, nameOf, pathOf, reflow, rootOf, within, must } from '../core/layout';
-import { change, keepStep } from '../core/store';
-import type { Block, Link } from '../core/types';
+import { arrange, find, kidsOf, nameOf, pathOf, reflow, rootOf, within, must } from '../core/layout';
+import { change } from '../core/store';
+import type { Link } from '../core/types';
 import {
   closePanel,
   duplicate,
@@ -18,7 +17,6 @@ import {
 } from '../state/actions';
 import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
-import { ColorPicker } from './ColorPicker';
 import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
 import { NoteField } from './NoteField';
@@ -26,6 +24,7 @@ import { Refs } from './Refs';
 import { ShapeField } from './ShapeField';
 import { Sheet } from './Sheet';
 import { Named } from './Suggested';
+import { Swatches } from './Swatches';
 import { Totals } from './Totals';
 
 export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; refs?: boolean }) {
@@ -67,7 +66,15 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         value={b.detail}
         placeholder="Only shown here, when the card is open"
       />
-      <Colours b={b} />
+      <Swatches
+        id={id}
+        value={b.color}
+        onPick={(c, key) =>
+          change((x) => {
+            must(x, id).color = c;
+          }, key)
+        }
+      />
       <ShapeField b={b} />
       <h3>Links</h3>
       <LinkList id={id} />
@@ -141,43 +148,6 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
   );
 }
 
-function Colours({ b }: { b: Block }) {
-  const board = useBoard(),
-    [mixing, setMixing] = useState<string[] | null>(null),
-    custom = [...new Set(board.blocks.map((x) => x.color).filter((c) => c.startsWith('#')))].slice(0, 13);
-  // While mixing, the swatches stay as they were: a new one could push the picker away under the finger.
-  const swatches = mixing ?? custom;
-  const set = (c: string, key: string) => {
-    keepStep(key); // a whole drag in the picker undoes in one step, however long it takes
-    change((x) => {
-      must(x, b.id).color = c;
-    }, key);
-  };
-  const swatch = (c: string) => (
-    <Button
-      key={c}
-      aria-label={c}
-      aria-pressed={b.color === c}
-      style={{ '--c': hexOf(c) } as CSSProperties}
-      onClick={() => set(c, 'color' + b.id)}
-    />
-  );
-  return (
-    <>
-      <div className="row sw" role="group" aria-label="Colour">
-        {COLORS.map(swatch)}
-        <Button
-          className="pick"
-          aria-label="Custom colour"
-          aria-expanded={!!mixing}
-          onClick={() => setMixing(mixing ? null : custom)}
-        />
-        {swatches.map(swatch)}
-      </div>
-      {mixing && <ColorPicker value={hexOf(b.color)} onPick={(c) => set(c, 'mix' + b.id)} />}
-    </>
-  );
-}
 function LinkList({ id }: { id: string }) {
   const board = useBoard(),
     links = board.links.filter((l) => l.from === id || l.to === id);
@@ -186,13 +156,16 @@ function LinkList({ id }: { id: string }) {
     const out = l.from === id,
       other = out ? l.to : l.from,
       sign = l.dir === '->' ? (out ? '→ ' : '← ') : l.dir === '<->' ? '↔ ' : '— ',
-      far = rootOf(board, other) !== rootOf(board, id) && 'in ' + (pathOf(board, must(board, other)) || board.name);
+      far =
+        other &&
+        rootOf(board, other) !== rootOf(board, id) &&
+        'in ' + (pathOf(board, must(board, other)) || board.name);
     return (
       <ListRow
         key={l.id}
-        title={sign + nameOf(board, other)}
+        title={sign + (other ? nameOf(board, other) : 'a place on the map')}
         sub={[l.label, far].filter(Boolean).join(', ')}
-        onPick={() => jump(other)}
+        onPick={() => (other ? jump(other) : tapLink(l.id))}
       >
         <Button look="act" onClick={() => tapLink(l.id)}>
           Edit

@@ -104,7 +104,7 @@ describe('On the map', () => {
     const b = board([lake(), { id: 'k', title: 'Boat', x: 700, y: 700 }], {
         links: [{ from: 'k', to: 'l', dir: '--' }],
       }),
-      [x, y] = edges(b, layout(b))[0].d.split('L')[1].split(',').map(Number);
+      { x, y } = edges(b, layout(b))[0].dots[1];
     expect(x < 500 && y < 500).toBe(true);
   });
   test('a subgraph is outlined around its contents, or where it was put', () => {

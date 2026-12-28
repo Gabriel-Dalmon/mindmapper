@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
-import { list, S } from '../core/store';
+import { list } from '../core/store';
 import type { Board } from '../core/types';
 import { centre } from '../map/camera';
-import { go, linkOf, openPanel, plural, tapLink } from '../state/actions';
+import { go, openPanel, plural } from '../state/actions';
+import { showLink } from '../state/links';
 import { showBoard } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
@@ -19,10 +20,9 @@ function show(board: Board, hit?: Hit) {
   if (!showBoard(board.id)) return;
   if (!hit) return;
   if (hit.what === 'idea') return openPanel({ name: 'capture' });
-  const at = hit.what === 'link' ? linkOf(S.board, hit.id).from : hit.id;
-  go(at);
-  centre(at);
-  if (hit.what === 'link') tapLink(hit.id);
+  if (hit.what === 'link') return showLink(hit.id);
+  go(hit.id);
+  centre(hit.id);
 }
 const Marked = ({ text, words }: { text: string; words: string[] }) =>
   marked(text, words).map((p, i) => (p.hit ? <mark key={i}>{p.text}</mark> : p.text));

@@ -34,17 +34,20 @@
   pointer-events: none;
 }
 .lines .l {
-  stroke: var(--ink);
-  stroke-width: var(--line-width);
+  stroke: var(--l, var(--ink));
+  stroke-width: var(--w, var(--line-width));
 }
 .lines .hit {
   stroke: transparent;
-  stroke-width: 26;
+  stroke-width: max(26px, var(--w, 0px));
   pointer-events: stroke;
   cursor: pointer;
 }
-.lines .on .l {
+/* a colour or thickness of its own stays in sight while it is chosen */
+.lines .on .l:not(.own) {
   stroke: var(--hot);
+}
+.lines .on .l:not(.wide) {
   stroke-width: 4;
 }
 .lines .dim {
@@ -316,6 +319,13 @@
   z-index: 750;
   pointer-events: none;
 }
+#grips {
+  position: absolute;
+  z-index: 750;
+}
+.world > .dot {
+  z-index: 750;
+}
 #shaping .lines,
 #bounds .lines {
   z-index: 0;
@@ -337,6 +347,7 @@
   position: absolute;
   width: 0;
   height: 0;
+  pointer-events: none;
 }
 .dot::before {
   content: '';
