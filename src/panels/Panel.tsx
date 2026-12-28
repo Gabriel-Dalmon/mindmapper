@@ -16,6 +16,8 @@ import { InsertBoard } from './InsertBoard';
 import { ExportBlocks } from './ExportBlocks';
 import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
+import { PathTo } from './PathTo';
+import { Suggested } from './Suggested';
 import { Problem } from './Problem';
 import { ExportProject, ImportProject, ProjectPanel } from './Projects';
 import { PointTo } from './Refs';
@@ -33,6 +35,10 @@ function content(p: Panel): ReactNode {
       return <NextBlocks start={p.start} />;
     case 'point':
       return <PointTo id={p.id} />;
+    case 'path':
+      return <PathTo id={p.id} to={p.to} arrows={p.arrows} />;
+    case 'suggested':
+      return <Suggested id={p.id} />;
     case 'moveOut':
       return <MoveOut id={p.id} />;
     case 'insert':
@@ -74,7 +80,8 @@ function content(p: Panel): ReactNode {
   }
 }
 /** Panels with the same key keep their scroll position and what was typed; another key starts afresh. */
-const keyOf = (p: Panel | null) => p && [p.name, 'id' in p && p.id, 'start' in p && p.start].filter(Boolean).join(' ');
+const keyOf = (p: Panel | null) =>
+  p && [p.name, 'id' in p && p.id, 'start' in p && p.start, 'to' in p && p.to].filter(Boolean).join(' ');
 
 let tall = [0, 0];
 /** On phones the panel hangs from the top: the keyboard rises over the map, never over the fields. */

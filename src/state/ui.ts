@@ -16,6 +16,8 @@ export type Panel =
   | { name: 'next'; start: string }
   | { name: 'point'; id: string }
   | { name: 'moveOut'; id: string }
+  | { name: 'path'; id: string; to?: string; arrows?: boolean }
+  | { name: 'suggested'; id: string }
   | { name: 'insert'; into: string | null }
   | { name: 'capture' }
   | { name: 'sort'; at: number; said?: string }

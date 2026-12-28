@@ -404,3 +404,13 @@
   gap: 10px;
   min-height: 44px;
 }
+
+.mentions button small {
+  margin-left: 6px;
+  color: var(--soft);
+}
+.way {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
