@@ -3,7 +3,7 @@ import { kidsOf } from '../core/layout';
 import { S } from '../core/store';
 import { foldAll, openPanel, tidy } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
-import { Button, Chips, TextInput } from '../ui/controls';
+import { Button, Chips, Segmented, TextInput } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
 import { Dates, useDateField } from './Dates';
 import { NewColumn } from './NewColumn';
@@ -22,6 +22,7 @@ import {
   type Tab,
 } from './state';
 import { Table } from './Table';
+import { BoardTimeline } from './Timeline';
 
 const TABS: [Tab, string][] = [
   ['outline', 'Outline'],
@@ -52,7 +53,13 @@ function Content() {
       <div className="vtop">
         <div className="vtabs" role="tablist">
           {TABS.map(([k, name]) => (
-            <Button key={k} id={'v-' + k} role="tab" aria-selected={k === tab} onClick={() => show({ tab: k })}>
+            <Button
+              key={k}
+              id={'v-' + k}
+              role="tab"
+              aria-selected={k === (tab === 'timeline' ? 'dates' : tab)}
+              onClick={() => show({ tab: k })}
+            >
               {name}
             </Button>
           ))}
@@ -66,7 +73,15 @@ function Content() {
       </div>
       <Tools />
       <div className={'vbody ' + tab} ref={body}>
-        {tab === 'outline' ? <Outline /> : tab === 'table' ? <Table /> : <Dates />}
+        {tab === 'outline' ? (
+          <Outline />
+        ) : tab === 'table' ? (
+          <Table />
+        ) : tab === 'dates' ? (
+          <Dates />
+        ) : (
+          <BoardTimeline />
+        )}
         <input id="v-keep" tabIndex={-1} aria-hidden="true" />
       </div>
       <Foot />
@@ -90,8 +105,8 @@ function Tools() {
       />
       {tab === 'outline' ? (
         <OutlineTools />
-      ) : tab === 'dates' ? (
-        <DateFields />
+      ) : tab === 'dates' || tab === 'timeline' ? (
+        <DateTools />
       ) : adding ? (
         <NewColumn onAdd={addColumn} />
       ) : (
@@ -100,9 +115,22 @@ function Tools() {
     </div>
   );
 }
-function DateFields() {
-  const { all, field } = useDateField();
-  return all.length > 1 ? <Chips label="Order by" items={all} value={field} onPick={(date) => show({ date })} /> : null;
+const DRAWN = [
+  ['dates', 'List'],
+  ['timeline', 'Timeline'],
+] as const;
+function DateTools() {
+  const { all, field } = useDateField(),
+    tab = useView((s) => (s.tab === 'timeline' ? 'timeline' : 'dates'));
+  if (!all.length && tab === 'dates') return null;
+  return (
+    <>
+      <Segmented label="Show dates as" options={DRAWN} value={tab} onPick={(tab) => show({ tab })} />
+      {tab === 'dates' && all.length > 1 && (
+        <Chips label="Order by" items={all} value={field} onPick={(date) => show({ date })} />
+      )}
+    </>
+  );
 }
 function OutlineTools() {
   const { blocks } = useBoard();
@@ -155,7 +183,7 @@ function Foot() {
     pages = Math.ceil(order.length / PAGE);
   return (
     <div className="vfoot">
-      {tab !== 'dates' && (
+      {tab !== 'dates' && tab !== 'timeline' && (
         <Button look="fill" onClick={() => addBelow(null)}>
           {table ? 'Add row' : 'Add block'}
         </Button>

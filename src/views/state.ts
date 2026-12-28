@@ -27,8 +27,8 @@ import { blank as makeBlock, go, jump } from '../state/actions';
 import { ui } from '../state/ui';
 
 export const PAGE = 40;
-export type Tab = 'outline' | 'table' | 'dates';
-const isTab = (t: string | null): t is Tab => t === 'outline' || t === 'table' || t === 'dates';
+export type Tab = 'outline' | 'table' | 'dates' | 'timeline';
+const isTab = (t: string | null): t is Tab => t === 'outline' || t === 'table' || t === 'dates' || t === 'timeline';
 /** The cell being typed in; `had` is whether the field existed. */
 export interface Edit {
   id: string;

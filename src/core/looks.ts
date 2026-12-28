@@ -34,7 +34,7 @@ export function kindLooks(board: Theme & { id?: string }): (kind: string) => Loo
   return (kind) => (by.size && by.get(kindKey(kind))) || 'card';
 }
 
-const BORN = /^(born|birth|birth ?date|date of birth|né|née|naissance)$/i,
+export const BORN = /^(born|birth|birth ?date|date of birth|né|née|naissance)$/i,
   DIED = /^(died|death|death ?date|date of death|mort|morte|décès|décédée?)$/i;
 export const isLife = (f: Field) => BORN.test(f.name) || DIED.test(f.name);
 /** "1820 – 1890" from the fields that hold the dates of a life, or ''. A full date is shortened to its year. */

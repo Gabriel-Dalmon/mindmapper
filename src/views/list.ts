@@ -21,7 +21,7 @@ import type { Block } from '../core/types';
 import { $ } from '../dom';
 import { jump, toast } from '../state/actions';
 import { openAtlas, projectsChanged, showBoard } from '../state/projects';
-import { ui } from '../state/ui';
+import { ui, type ProjectPage } from '../state/ui';
 import { PAGE } from './state';
 
 export interface Editing {
@@ -113,13 +113,13 @@ export function addBlock(board: string, title: string, kind: string) {
   return !!step;
 }
 /** Coming back to the same project finds the list as it was left. */
-export function openList(id: string) {
+export function openList(id: string, page: ProjectPage = 'blocks') {
   if (!project(id)) return openAtlas(id);
   if (now().project !== id) set({ ...start, project: id, extra: extraOf(id) });
-  const { page } = now();
+  const { page: at } = now();
   showRows();
-  set({ page: Math.min(page, Math.max(0, Math.ceil(now().order.length / PAGE) - 1)), steps: [] });
-  openAtlas(id, true);
+  set({ page: Math.min(at, Math.max(0, Math.ceil(now().order.length / PAGE) - 1)), steps: [] });
+  openAtlas(id, page);
 }
 export function closeList() {
   endCell();

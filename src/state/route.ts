@@ -1,7 +1,7 @@
 // The address follows what is open, so Back undoes one step of moving around, a reload returns to the same place,
 // and a place can be bookmarked. Boards live in this browser only, so an address means nothing in another one.
-//   #/project/<project>[/blocks]
-//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates]
+//   #/project/<project>[/blocks | /timeline]
+//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { find, nameOf, rootOf } from '../core/layout';
 import { project } from '../core/projects';
@@ -24,13 +24,13 @@ import {
 } from './actions';
 import { openAtlas } from './projects';
 import { cancelShape } from './shape';
-import { ui } from './ui';
+import { ui, type ProjectPage } from './ui';
 
 export interface Route {
   /** A project's map. The board behind it is not named. */
   project?: string;
-  /** The project's list of blocks. */
-  blocks?: boolean;
+  /** The project's list of blocks, or their timeline. */
+  page?: ProjectPage;
   board: string;
   in?: string;
   block?: string;
@@ -51,11 +51,18 @@ export function parse(hash: string): Route | null {
   const [board, ...rest] = parts;
   if (!board) return null;
   if (board === 'project')
-    return rest[0] ? { board: '', project: rest[0], ...(rest[1] === 'blocks' && { blocks: true }) } : null;
+    return rest[0]
+      ? {
+          board: '',
+          project: rest[0],
+          ...(rest[1] === 'blocks' && { page: 'blocks' }),
+          ...(rest[1] === 'timeline' && { page: 'dates' }),
+        }
+      : null;
   const r: Route = { board };
   for (let i = 0; i < rest.length; i++) {
     const p = rest[i];
-    if (p === 'outline' || p === 'table' || p === 'dates') r.views = p;
+    if (p === 'outline' || p === 'table' || p === 'dates' || p === 'timeline') r.views = p;
     else if (p === 'edit') r.edit = true;
     else if ((p === 'in' || p === 'block' || p === 'link' || p === 'walk' || p === 'show') && rest[i + 1])
       r[p] = rest[++i];
@@ -63,7 +70,10 @@ export function parse(hash: string): Route | null {
   return r;
 }
 export function write(r: Route) {
-  if (r.project) return '#/project/' + encodeURIComponent(r.project) + (r.blocks ? '/blocks' : '');
+  if (r.project)
+    return (
+      '#/project/' + encodeURIComponent(r.project) + (r.page ? { blocks: '/blocks', dates: '/timeline' }[r.page] : '')
+    );
   const parts = [r.board];
   for (const k of ['in', 'block', 'link', 'walk', 'show'] as const) if (r[k]) parts.push(k, r[k]);
   if (r.views) parts.push(r.views);
@@ -89,7 +99,7 @@ function here(): Place {
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
     const canvas = write({ board: '', project: atlas }),
-      url = write({ board: '', project: atlas, blocks: list });
+      url = write({ board: '', project: atlas, page: list || undefined });
     return { url, key: url + (panel ? '!' : ''), canvas, over: panel ? '!' : list ? 'list' : '' };
   }
   let over = '';
@@ -182,7 +192,7 @@ export function apply(r: Route, fresh: boolean) {
     if (was.walk) endWalk();
     if (was.show) endShow();
     if (was.views) closeViews();
-    return (r.blocks ? openList : openAtlas)(r.project);
+    return r.page ? openList(r.project, r.page) : openAtlas(r.project);
   }
   if (was.walk && (!r.walk || r.board !== S.board.id)) endWalk();
   if (was.show && (!r.show || r.board !== S.board.id)) endShow();
