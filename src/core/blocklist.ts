@@ -2,9 +2,9 @@
 import { fieldColumns, low, matches, setValue, sortRows, valueOf, type Column, type Sort } from './cells';
 import { csv } from './formats';
 import { bringPatterns, followKind, patternOf } from './kinds';
-import { find, reflow } from './layout';
+import { bounds, find, freeSpot, kidsOf, layout, randomColor, reflow } from './layout';
 import { boardsIn, patterns } from './projects';
-import { edit } from './store';
+import { edit, newId } from './store';
 import type { Block, Board, Content, Project } from './types';
 
 export interface Row {
@@ -31,16 +31,15 @@ export function pickRows(rows: Row[], { query, kind, sort }: Filter) {
   const list = rows.filter(({ b }) => (!kind || low(b.kind.trim()) === low(kind)) && matches(b, query));
   return sort ? sortRows(list, sort.dir, (r) => valueOf(r.board, r.b, sort.col)) : list;
 }
-/** With one kind chosen, what that kind starts with is there to fill in even where no block has it yet. */
-export function listColumns(p: Project, rows: Row[], kind: string | null, typing: Column | null = null) {
+/** With one kind chosen, what that kind starts with is there to fill in even where no block has it yet. `more`: names of columns to have anyway. */
+export function listColumns(p: Project, rows: Row[], kind: string | null, more: string[] = []) {
   const known: Pick<Content, 'kinds'> = { kinds: p.kinds };
   for (const board of new Set(rows.map((r) => r.board))) bringPatterns(known, board);
-  const first = kind ? (patternOf(known, kind)?.fields ?? []) : [],
-    last = typing?.startsWith('f:') ? [typing.slice(2)] : [];
+  const first = kind ? (patternOf(known, kind)?.fields ?? []) : [];
   const fields = fieldColumns(
       rows.map((r) => r.b),
       first,
-      last,
+      more,
     ),
     same: [Column, string] = ['kind', 'Kind']; // it says the same on every row then, so it makes way for the fields
   return [['title', 'Name'], ...(kind ? [...fields, same] : [same, ...fields])] as [col: Column, name: string][];
@@ -54,6 +53,8 @@ export interface Step {
   block: string;
   was: Parts;
   now: Parts;
+  /** The block was made in this step. */
+  made?: true;
 }
 /** Changes one value, on whichever board. Null when nothing changed, false when it could not be saved. */
 export function setCell(board: string, block: string, col: Column, text: string): Step | null | false {
@@ -73,7 +74,43 @@ export function setCell(board: string, block: string, col: Column, text: string)
 export function unsetCell(step: Step) {
   let is: Block | undefined;
   edit(step.board, (b) => (is = find(b, step.block)), true);
-  return !!is && same(partsOf(is), step.now) && put(step, step.was);
+  if (!is || !same(partsOf(is), step.now)) return false;
+  if (!step.made) return put(step, step.was);
+  let free = !is.note && !is.detail && !is.refs;
+  edit(
+    step.board,
+    (b) =>
+      (free &&= !kidsOf(b, step.block).length && !b.links.some((l) => l.from === step.block || l.to === step.block)),
+    true,
+  );
+  return free && edit(step.board, (b) => (b.blocks = b.blocks.filter((x) => x.id !== step.block)));
+}
+/** A new block below everything on a board, open or not. False when it could not be saved. */
+export function addRow(board: string, title: string, kind: string): Step | false {
+  let step: Step | undefined;
+  const ok = edit(board, (b) => {
+    const it: Block = {
+      id: newId(b),
+      title: title.replace(/\s+/g, ' ').trim(),
+      kind: kind.replace(/[()]/g, '').trim(),
+      note: '',
+      detail: '',
+      fields: [],
+      color: randomColor(b.blocks),
+      parent: null,
+      x: 0,
+      y: 0,
+      open: true,
+    };
+    followKind(patterns(b), it);
+    const all = bounds(layout(b)),
+      { w, h } = layout({ detail: b.detail, blocks: [it], links: [] }).get(it.id)!;
+    if (all)
+      Object.assign(it, freeSpot(b, null, w, h, Math.min(...kidsOf(b, null).map((k) => k.x)), all.y + all.h + 28));
+    b.blocks.push(it);
+    step = { board, block: it.id, was: partsOf(it), now: partsOf(it), made: true };
+  });
+  return !!ok && !!step && step;
 }
 const put = ({ board, block }: Step, parts: Parts) =>
   edit(board, (b) => {

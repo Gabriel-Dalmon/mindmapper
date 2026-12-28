@@ -7,6 +7,8 @@ import { useBoards } from '../panels/Search';
 import { openPanel, plural, untitled } from '../state/actions';
 import { Button, TextInput } from '../ui/controls';
 import {
+  addColumn,
+  askColumn,
   closeList,
   endCell,
   openCard,
@@ -19,6 +21,7 @@ import {
   useList,
   type Editing,
 } from './list';
+import { NewColumn } from './NewColumn';
 import { PAGE } from './state';
 
 /** Every block of a project: one row each, whichever board it is on, and one column per field. */
@@ -32,12 +35,14 @@ export function BlockList({ p }: { p: Project }) {
     edit = useList((s) => s.edit),
     steps = useList((s) => s.steps),
     tops = useList((s) => s.tops),
+    extra = useList((s) => s.extra),
+    adding = useList((s) => s.adding),
     body = useRef<HTMLDivElement>(null),
     all = allRows(p, boards),
     kinds = kindsOf(all),
     by = new Map(all.map((r) => [r.key, r])),
     rows = order.map((k) => by.get(k)).filter((r) => r !== undefined),
-    cols = listColumns(p, rows, kind, edit?.col);
+    cols = listColumns(p, rows, kind, [...extra, ...(edit?.col.startsWith('f:') ? [edit.col.slice(2)] : [])]);
   useLayoutEffect(() => {
     body.current!.scrollTo(0, 0);
   }, [tops]);
@@ -71,13 +76,18 @@ export function BlockList({ p }: { p: Project }) {
           aria-label="Search"
           onText={(query) => showRows({ query })}
         />
-        <div className="row chips" role="group" aria-label="Kind">
-          {[null, ...kinds].map((k) => (
-            <Button key={k ?? ''} aria-pressed={low(k) === low(kind)} onClick={() => showRows({ kind: k })}>
-              {k ?? 'All kinds'}
-            </Button>
-          ))}
-        </div>
+        {adding ? (
+          <NewColumn onAdd={(t) => addColumn(t, cols)} />
+        ) : (
+          <div className="row chips" role="group" aria-label="Kind">
+            <Button onClick={() => askColumn(true)}>+ Field</Button>
+            {[null, ...kinds].map((k) => (
+              <Button key={k ?? ''} aria-pressed={low(k) === low(kind)} onClick={() => showRows({ kind: k })}>
+                {k ?? 'All kinds'}
+              </Button>
+            ))}
+          </div>
+        )}
       </div>
       <div className="vbody table" ref={body}>
         {rows.length ? (
@@ -103,6 +113,14 @@ export function BlockList({ p }: { p: Project }) {
       <div className="vfoot">
         <Button
           look="fill"
+          onClick={() => {
+            endCell();
+            openPanel({ name: 'addRow', id: p.id });
+          }}
+        >
+          Add block
+        </Button>
+        <Button
           disabled={!rows.length}
           onClick={() => {
             endCell();

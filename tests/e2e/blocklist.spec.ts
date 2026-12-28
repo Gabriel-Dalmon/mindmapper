@@ -97,3 +97,26 @@ test('what is typed is kept when leaving, and the list is exported as it is show
   await app.press('Done');
   await hash(page, '#/project/p/blocks');
 });
+test('blocks and fields are added from the list, on any board, and undone', async ({ app, page }) => {
+  await cell(page, 'character').tap();
+  await cell(page, 'Add block').tap();
+  await expect(page.locator('#f-row')).toBeFocused();
+  await page.locator('#f-row').fill('Cy');
+  await page.locator('#f-row-board').selectOption({ label: 'Two' });
+  await app.press('Add');
+  await expect(page.locator('#sheet')).toContainText('Cy added to Two');
+  await app.press('Done');
+  await expect(names(page)).toHaveText(['Ann', 'Bob', 'Cy']);
+  const two = async () => (await app.saved()).find((b) => b.id === 'two')!.blocks.map((b) => [b.title, b.kind]);
+  expect((await two()).at(-1)).toEqual(['Cy', 'character']);
+  await cell(page, '+ Field').tap();
+  await page.locator('#f-column').fill('motive');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#atlas .vedit')).toBeFocused();
+  await page.locator('#atlas .vedit').fill('Gold');
+  await page.locator('#atlas .vcount').tap();
+  await expect(cell(page, 'motive: Gold. Edit')).toBeVisible();
+  await cell(page, 'Undo').tap();
+  await cell(page, 'Undo').tap();
+  await expect.poll(async () => (await two()).length).toBe(2);
+});

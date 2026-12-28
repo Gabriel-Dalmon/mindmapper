@@ -3,6 +3,7 @@ import { $ } from '../dom';
 import { closePanel } from '../state/actions';
 import { useUi, type Panel } from '../state/ui';
 import { Guarded } from '../ui/Guarded';
+import { AddRow } from './AddRow';
 import { AddBlocks } from './AddBlocks';
 import { CopyBackup, PickBoards, Restore } from './Backup';
 import { Boards } from './Boards';
@@ -56,6 +57,8 @@ function content(p: Panel): ReactNode {
       return <ProjectPanel id={p.id} focus={p.focus} />;
     case 'exportProject':
       return <ExportProject id={p.id} />;
+    case 'addRow':
+      return <AddRow id={p.id} />;
     case 'exportBlocks':
       return <ExportBlocks id={p.id} />;
     case 'importProject':
