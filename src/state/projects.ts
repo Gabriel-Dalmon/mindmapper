@@ -1,9 +1,18 @@
 // What a person can do with projects.
 import { touched } from '../core/backup';
-import { createProject, moveBoard, project, projectOf, removeProject, saveProject as save } from '../core/projects';
+import {
+  boardsIn,
+  createProject,
+  moveBoard,
+  project,
+  projectOf,
+  removeProject,
+  saveProject as save,
+} from '../core/projects';
 import { nameOf } from '../core/layout';
 import { moveOut, type How } from '../core/move';
-import { create, get, open, S, undo } from '../core/store';
+import { startFrom } from '../core/starters';
+import { create, get, list, open, S, undo } from '../core/store';
 import type { Board, Loose, Project } from '../core/types';
 import { boardsChanged, closePanel, openPanel, toast } from './actions';
 import { ui, useBoard, useUi, type ProjectPage } from './ui';
@@ -60,6 +69,20 @@ export function newProject() {
   const id = createProject('New project', loose ? [S.board.id] : []);
   projectsChanged(!!id);
   if (id) openPanel({ name: 'project', id, focus: true });
+}
+/** The project once more, with copies of all its boards. What leads from one to another leads between the copies. */
+export function duplicateProject(p: Project) {
+  const boards = boardsIn(p, list()),
+    did = startFrom({
+      ...p,
+      name: p.name + ' copy',
+      content: boards,
+      boards: p.boards.filter((m) => boards.some((b) => b.id === m.id)),
+    });
+  if (!did) return toast(FULL);
+  projectsChanged();
+  openAtlas(did.id);
+  toast(`${p.name} duplicated`);
 }
 export function putIn(board: string, to: string | null) {
   moveBoard(board, to);

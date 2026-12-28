@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './app';
 
 const CAST = {
@@ -36,11 +37,11 @@ test('a picture is added, kept small, shown while walking, and taken off', async
   await app.tool('Edit').tap();
   await page.locator('#f-picture').setInputFiles('public/icon-512.png');
   await expect(page.locator('.b img.pic')).toBeVisible();
-  const kept = await page.evaluate(() =>
-    Object.entries(localStorage).filter(([k]) => k.startsWith('blockplan.picture.')),
-  );
+  const kept = await shelf(page);
   expect(kept).toHaveLength(1);
-  expect(kept[0][1].length).toBeLessThan(40000);
+  expect(kept[0].length).toBeLessThan(40000);
+  await page.reload();
+  await expect(page.locator('.b img.pic')).toBeVisible();
   expect(JSON.stringify(await app.board())).not.toContain('base64');
   await page.locator('#f-picture').setInputFiles('README.md');
   await expect(page.locator('#toast')).toContainText('This picture cannot be read');
@@ -102,4 +103,29 @@ test('kinds stay off cards until the theme shows them, and a border is drawn for
   await page.getByText('Show “person” on cards').tap();
   await expect(page.locator('.b .k', { hasText: 'person' })).toHaveCount(2);
   expect((await app.board()).kinds).toMatchObject([{ name: 'person', tag: true, border: { width: 3 } }]);
+});
+/** The pictures in the browser's database. */
+const shelf = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string[]>((yes) => {
+        const r = indexedDB.open('mindmapper');
+        r.onsuccess = () => {
+          const all = r.result.transaction('pictures').objectStore('pictures').getAll();
+          all.onsuccess = () => yes(all.result as string[]);
+        };
+      }),
+  );
+test('pictures kept by an earlier version move to the database and still show', async ({ app, page }) => {
+  const data =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    id = 'mb0000000abc';
+  await app.start([{ ...CAST, blocks: CAST.blocks.map((b, i) => (i ? b : { ...b, picture: id })) }], {
+    ['blockplan.picture.' + id]: data,
+  });
+  await expect(page.locator('.b img.pic')).toHaveCount(1);
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), 'blockplan.picture.' + id)).toBeNull();
+  expect(await shelf(page)).toEqual([data]);
+  await page.reload();
+  await expect(page.locator('.b img.pic')).toHaveCount(1);
 });

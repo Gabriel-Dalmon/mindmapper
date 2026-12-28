@@ -181,6 +181,7 @@ export function ThemePanel({ id }: { id: string | null }) {
           )}
           <Tail
             own={n.own}
+            onRename={() => openPanel({ name: 'rename', what: 'kind', from: kind, id, back: { name: 'theme', id } })}
             onFree={() => free((b) => freeKind(b, kind))}
             onDrop={
               mine &&
@@ -230,6 +231,7 @@ export function ThemePanel({ id }: { id: string | null }) {
           />
           <Tail
             own={n.own}
+            onRename={() => openPanel({ name: 'rename', what: 'label', from: label, id, back: { name: 'theme', id } })}
             onFree={() => free((b) => freeLabel(b, label))}
             onDrop={
               mine &&
@@ -297,26 +299,29 @@ export function ThemePanel({ id }: { id: string | null }) {
   );
 }
 /** Under an open kind or label: what goes its own way, and the way out of the theme. */
-const Tail = (p: { own: number; onFree: () => void; onDrop?: () => void }) =>
-  p.own || p.onDrop ? (
-    <div className="styled">
-      {p.own > 0 && (
-        <>
-          <span>{p.own} styled separately</span>
-          <Button onClick={p.onFree}>
-            <Icon name="reset" />
-            Reset
-          </Button>
-        </>
-      )}
-      {p.onDrop && (
-        <Button look="bad" onClick={p.onDrop}>
-          <Icon name="bin" />
-          Remove
+const Tail = (p: { own: number; onRename: () => void; onFree: () => void; onDrop?: () => void }) => (
+  <div className="styled">
+    {p.own > 0 && (
+      <>
+        <span>{p.own} styled separately</span>
+        <Button onClick={p.onFree}>
+          <Icon name="reset" />
+          Reset
         </Button>
-      )}
-    </div>
-  ) : null;
+      </>
+    )}
+    <Button onClick={p.onRename}>
+      <Icon name="edit" />
+      Rename…
+    </Button>
+    {p.onDrop && (
+      <Button look="bad" onClick={p.onDrop}>
+        <Icon name="bin" />
+        Remove
+      </Button>
+    )}
+  </div>
+);
 /** Gives what a board says about looks to its whole project. */
 function ToProject({ board }: { board: Board }) {
   const home = useProject();

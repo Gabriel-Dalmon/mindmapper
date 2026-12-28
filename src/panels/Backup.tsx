@@ -199,6 +199,7 @@ export function PickBoards({ found }: { found: Found }) {
       boardsChanged();
     };
     settle();
+    void did.pictures.then((ok) => ok || toast('This browser is out of storage, so some pictures were not restored.'));
     openPanel({ name: 'boards' });
     toast(`${chosenText} restored`, 'Undo', () => {
       const ok = did.back();

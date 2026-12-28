@@ -13,7 +13,10 @@ export function ShapeEditor({ shaping: s }: { shaping: Shaping }) {
   return (
     <div id="shaping" style={{ '--c': hexOf(s.color) } as CSSProperties}>
       <svg className="lines" aria-hidden="true">
-        <path className={s.closed ? 'drawn' : 'drawn open'} d={pathThrough(s.dots, s.closed)} />
+        <path
+          className={s.link ? '' : s.closed ? 'drawn' : 'drawn open'}
+          d={pathThrough(s.dots, s.closed && !s.link)}
+        />
         {dot &&
           all
             .filter((h) => h.what === 'in' || h.what === 'out')

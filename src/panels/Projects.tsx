@@ -9,6 +9,7 @@ import type { Board } from '../core/types';
 import { closePanel, copyText, download, openPanel, plural, toast } from '../state/actions';
 import {
   deleteProject,
+  duplicateProject,
   map,
   openAtlas,
   putIn,
@@ -95,6 +96,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
         <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested shortcuts…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
         <Button onClick={() => saveProjectFile(p)}>Save file</Button>
+        <Button onClick={() => duplicateProject(p)}>Duplicate</Button>
         <Button onClick={() => openPanel({ name: 'starter', id })}>Save as template…</Button>
       </Row>
       <p>Save file keeps the whole project. Open it elsewhere with Restore.</p>

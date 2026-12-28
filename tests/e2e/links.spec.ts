@@ -93,3 +93,34 @@ test('an arrow tied to nothing is dragged as a whole, and undone in one step', a
   await page.locator('#undo').tap();
   expect(await links(app)).toEqual([free]);
 });
+test('a link is shaped with the same tools as a block', async ({ app, page }) => {
+  const hold = async (sel: string, n = 0): Promise<[number, number]> => {
+    const r = await page
+      .locator('#shaping ' + sel)
+      .nth(n)
+      .evaluate((e) => e.getBoundingClientRect().toJSON());
+    return [r.x, r.y];
+  };
+  await app.start([TOWN], AT);
+  await app.tap([194, 550]);
+  await app.press('Edit shape…');
+  await expect(app.tool('Smooth')).toBeDisabled();
+  // pulling at the line makes a bend, which becomes a corner
+  await app.drag(await hold('.side'), [80, 0]);
+  await app.tool('Sharp').tap();
+  await app.drag(await hold('.side', 1), [-60, 10]);
+  await expect(page.locator('#shaping .dot.dot:not(.side):not(.in):not(.out)')).toHaveCount(2);
+  await app.drag(await hold('.out'), [0, 40]);
+  await app.tool('Done').tap();
+  await expect(page.locator('#sheet h2')).toHaveText('Edit link');
+  const [l] = await links(app);
+  expect(l.via!.map((v) => v.length)).toEqual([6, 6]);
+  expect(l.via![0].slice(2)).toEqual([0, 0, 0, 0]);
+  await page.locator('#undo').tap();
+  expect((await links(app))[0]).not.toHaveProperty('via');
+  // leaving changes nothing
+  await app.press('Edit shape…');
+  await app.drag(await hold('.side'), [80, 0]);
+  await app.tool('Cancel').tap();
+  expect((await links(app))[0]).not.toHaveProperty('via');
+});

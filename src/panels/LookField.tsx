@@ -64,7 +64,7 @@ export function LookField({ b }: { b: Block }) {
     if (!f) return;
     setBusy(true);
     try {
-      const made = keep(await shrink(f));
+      const made = await keep(await shrink(f));
       if (!made) toast('This browser is out of storage, so the picture was not added.');
       else if (S.board.id === board.id && S.board.blocks.some((x) => x.id === id)) alter((it) => (it.picture = made));
     } catch {

@@ -95,7 +95,12 @@ function clean(board: Board) {
     (panel?.name === 'sort' && !board.inbox.length);
   const { shaping, drawing } = now();
   if (drawing?.first?.id && !find(board, drawing.first.id)) set({ drawing: null });
-  if (shaping && [shaping.id, shaping.parent].some((id) => id && !find(board, id))) set({ shaping: null });
+  if (
+    shaping &&
+    ([shaping.id, shaping.parent].some((id) => id && !find(board, id)) ||
+      (shaping.link && !board.links.some((l) => l.id === shaping.link)))
+  )
+    set({ shaping: null });
   if (walk && !trail?.length) store.put('blockplan.walking', '');
   set({
     root,

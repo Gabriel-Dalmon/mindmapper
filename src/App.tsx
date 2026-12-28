@@ -97,7 +97,12 @@ function Toolbar({ inert }: { inert: boolean }) {
       { icon: 'undo', text: 'Undo', onPick: undoDot, off: !shaping.past.length },
       ...(shaping.closed
         ? ([
-            { icon: soft ? 'corner' : 'curve', text: soft ? 'Sharp' : 'Smooth', onPick: toggleSoft },
+            {
+              icon: soft ? 'corner' : 'curve',
+              text: soft ? 'Sharp' : 'Smooth',
+              onPick: toggleSoft,
+              off: !!shaping.link && shaping.dots.length < 3,
+            },
             { icon: 'minus', text: 'Remove', onPick: removeDot, off: shaping.at === null },
             { icon: 'done', text: 'Done', onPick: finishShape, main: true },
           ] satisfies ToolProps[])

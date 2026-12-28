@@ -3,7 +3,7 @@
 Read README.md first: it has the commands, the file map and the release steps.
 
 - `master` is the default branch but holds releases only: start topic branches from `main`, not from a fresh clone's checkout. Merge them into `main` with `--no-ff`. Release only when asked, with `git push origin main:master`. Never commit to `master` or `gh-pages`.
-- Run `npm run check` before merging.
+- Run `npm run check` before merging. GitHub only builds and publishes a release; keep it to that one job.
 - Frontend only, usable with one thumb on a phone. The only runtime dependencies are React and Zustand; add another only if it clearly earns its size. The toolbar stays at five buttons.
 - A feature belongs here if it makes data quicker to enter, easier to read or clearer to export.
 - Boards and backups from every earlier version must still open: keep the `blockplan.*` storage keys and let `clean()` handle anything unknown.
@@ -14,7 +14,7 @@ Read README.md first: it has the commands, the file map and the release steps.
 - An end of a link may be tied to nothing (`from` or `to` is `''`, `src/core/links.ts`). Use `joining()` where only links between blocks count, `goesWith()` to remove links with blocks, and `copied()` to copy them.
 - How a block or link looks is said by itself, else by the board's theme, else by the project's (`src/core/theme.ts`), by kind for blocks and by label for links. There is one kind of block: a look only changes how it is drawn.
 - Nothing from a theme is copied into blocks or links. Read colours for drawing from `themed()` or `useThemed()`, never from `b.color` of the board itself, and set `ownColor` when a person picks a colour for one block. A colour of a kind without `linked` is from before themes: only new blocks get it.
-- Pictures are kept apart from boards under `blockplan.picture.*` (`src/core/pictures.ts`), and a block only names one. Whatever stores boards somewhere new has to count as using them in `sweep()`.
+- Pictures are kept apart from boards, in IndexedDB (`src/core/pictures.ts`, `src/core/shelf.ts`), and a block only names one. Reading them stays synchronous, from memory. Versions before had them under `blockplan.picture.*`, which still has to work as the way in and as the fallback. Whatever stores boards somewhere new has to count as using them in `sweep()`.
 - An @name in a note leads where the ref of that name does, and the ref goes when the name does (`src/core/tags.ts`).
 - Projects live under `blockplan.project.*`, and boards do not mention them. New boards are made with `startBoard()`, so they join the project on screen.
 - Anything that gives a block its kind calls `giveKind()` (`src/core/projects.ts`), so the block gets the fields that kind starts with.

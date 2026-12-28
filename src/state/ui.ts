@@ -2,6 +2,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
+import type { Named } from '../core/rename';
 import type { ProjectText } from '../core/projecttext';
 import { themed, type NamedTheme } from '../core/theme';
 import type { Dot, Parsed, RectMap, Spot } from '../core/types';
@@ -43,6 +44,8 @@ export type Panel =
   /** `id`: a project, or null for the open board. */
   | { name: 'theme'; id: string | null }
   | { name: 'useTheme'; id: string | null; got?: NamedTheme }
+  /** `id`: a project, or null for the open board. `back`: where it was opened from. */
+  | { name: 'rename'; what: Named; from: string; to?: string; id: string | null; back?: Panel }
   | { name: 'problem' };
 
 /** A block being carried by a finger. */
@@ -61,6 +64,8 @@ export interface Lift {
 export interface Shaping {
   /** The block that gets it, or null for a new one in `parent`. */
   id: string | null;
+  /** Or the link whose line it is. Its dots then run from one end to the other, and the ends stay put. */
+  link?: string;
   parent: string | null;
   color: string;
   dots: Dot[];

@@ -1,6 +1,7 @@
 // What a link can be besides a plain line between two blocks: coloured, thick, dashed, bent, or with ends tied to nothing.
 import { isColor, rootOf } from './layout';
-import type { Content, Link, LinkStyle, Loose, Point, Spot } from './types';
+import { soften } from './shape';
+import type { Bend, Content, Dot, Link, LinkStyle, Loose, Point, Spot } from './types';
 
 /** Thicknesses to choose from. Any number between is fine too. */
 export const WIDTHS = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 18, 24, 32] as const,
@@ -51,12 +52,13 @@ export function shift(links: Pick<Link, 'start' | 'end'>[], dx: number, dy: numb
 }
 
 /* Bends are kept relative to the two ends, in thousandths: how far along, and how far to the side. So they follow when a block moves. */
-export function bendsAt([a, b]: [Point, Point], via: Point[] = []): Point[] {
+type Frame = [Point, Point];
+export function bendsAt([a, b]: Frame, via: readonly (readonly number[])[] = []): Point[] {
   const dx = b[0] - a[0],
     dy = b[1] - a[1];
   return via.map(([t, s]) => [a[0] + (dx * t - dy * s) / 1000, a[1] + (dy * t + dx * s) / 1000]);
 }
-export function bendsFrom([a, b]: [Point, Point], at: Point[]): Point[] {
+export function bendsFrom([a, b]: Frame, at: Point[]): Point[] {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     long = Math.max(1, dx * dx + dy * dy) / 1000;
@@ -64,6 +66,68 @@ export function bendsFrom([a, b]: [Point, Point], at: Point[]): Point[] {
     const px = x - a[0],
       py = y - a[1];
     return [Math.round((px * dx + py * dy) / long), Math.round((py * dx - px * dy) / long)];
+  });
+}
+/** The line with its bends: each as smooth as it can be, sharp, or pulled into shape by hand. */
+export function dotsOf(l: Pick<Link, 'via' | 'angled'>, frame: Frame, p: Point, q: Point): Dot[] {
+  const via = l.via ?? [],
+    at = bendsAt(frame, via),
+    origin = bendsAt(frame, [[0, 0]])[0];
+  let dots = [p, ...at, q].map(([x, y]): Dot => ({ x, y }));
+  via.forEach((v, i) => {
+    if (v.length === 2) {
+      if (!l.angled) dots = soften(dots, i + 1);
+      return;
+    }
+    const [a, b] = bendsAt(frame, [v.slice(2, 4), v.slice(4)]).map(([x, y]): Point => [x - origin[0], y - origin[1]]),
+      d = dots[i + 1];
+    if (v[2] || v[3]) d.in = a;
+    if (v[4] || v[5]) d.out = b;
+    // it stays smooth if the line runs straight through
+    if (d.in && d.out && Math.abs(a[0] * b[1] - a[1] * b[0]) < 0.03 * Math.hypot(...a) * Math.hypot(...b))
+      d.soft = true;
+  });
+  return dots;
+}
+/** The bends of a line changed by hand, its ends included in `dots`. Those as smooth as usual need no more than their place. */
+export function bendLike(l: Link, frame: Frame, dots: Dot[]) {
+  const [zero] = bendsAt(frame, [[0, 0]]),
+    inner = dots.slice(1, -1),
+    at = bendsFrom(
+      frame,
+      inner.map((d) => [d.x, d.y]),
+    );
+  delete l.via;
+  delete l.angled;
+  if (!inner.length) return;
+  if (inner.every((d) => !d.in && !d.out)) {
+    l.via = at;
+    l.angled = true;
+    return;
+  }
+  l.via = inner.map((d, i): Bend => {
+    const usual = soften(dots, i + 1)[i + 1],
+      off = (a: Point = [0, 0], b: Point = [0, 0]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (off(d.in, usual.in) < 1 && off(d.out, usual.out) < 1) return at[i];
+    const [a, b] = bendsFrom(
+      frame,
+      [d.in, d.out].map((v = [0, 0]) => [zero[0] + v[0], zero[1] + v[1]]),
+    );
+    return [...at[i], ...a, ...b];
+  });
+}
+/** The same bends in the same places, once the ends are elsewhere. */
+export function reframe(via: Bend[], from: Frame, to: Frame): Bend[] {
+  const zero = bendsAt(from, [[0, 0]])[0],
+    into = bendsAt(to, [[0, 0]])[0];
+  return via.map((v): Bend => {
+    const at = bendsFrom(to, bendsAt(from, [v]))[0];
+    if (v.length === 2) return at;
+    const [a, b] = bendsFrom(
+      to,
+      bendsAt(from, [v.slice(2, 4), v.slice(4)]).map(([x, y]) => [x - zero[0] + into[0], y - zero[1] + into[1]]),
+    );
+    return [...at, ...a, ...b];
   });
 }
 /** SVG's dash pattern for a line `w` thick, with round ends. */
@@ -107,9 +171,9 @@ export function cleanEnds(l: Loose, known: Map<string, boolean>): Omit<Link, 'id
   Object.assign(out, cleanLine(l));
   const via = (Array.isArray(l.via) ? (l.via as unknown[][]) : [])
     .slice(0, MOST)
-    .map((p) => [num(p?.[0], 1e5), num(p?.[1], 1e5)])
-    .filter((p): p is Point => p[0] !== null && p[1] !== null)
-    .map(([x, y]): Point => [Math.round(x), Math.round(y)]);
+    .map((p) => (Array.isArray(p) && p.length > 5 ? [0, 1, 2, 3, 4, 5] : [0, 1]).map((i) => num(p?.[i], 1e5)))
+    .filter((p): p is number[] => p.every((n) => n !== null))
+    .map((p) => p.map(Math.round) as Bend);
   if (via.length) {
     out.via = via;
     if (l.angled === true) out.angled = true;
@@ -133,7 +197,7 @@ export function readLook(text: string): Loose {
     [look, on] = text.trim().split(/(?:^|\s+)in\s+(?=[\w-]+$)/);
   if (on) out.on = on;
   for (const t of look.split(/\s+/))
-    if (/^-?\d+,-?\d+$/.test(t)) (out.via ||= []).push(t.split(',').map(Number));
+    if (/^-?\d+(,-?\d+)+$/.test(t)) (out.via ||= []).push(t.split(',').map(Number));
     else if (/^\d+(\.\d+)?$/.test(t)) out.width = Number(t);
     else if ((LINES as readonly string[]).includes(t)) out.line = t;
     else if (t === 'angled') out.angled = true;
@@ -154,6 +218,16 @@ export function turned(l: Link): Link {
     to: from,
     ...(end && { start: end }),
     ...(start && { end: start }),
-    ...(via && { via: via.map(([t, s]): Point => [1000 - t, -s]).reverse() }),
+    ...(via && {
+      via: via
+        .map((v): Bend => {
+          const [t, s] = v;
+          // what pulled on the way in now pulls on the way out
+          return (v.length === 2 ? [1000 - t, -s] : [1000 - t, -s, -v[4], -v[5], -v[2], -v[3]]).map(
+            (n) => n || 0,
+          ) as Bend;
+        })
+        .reverse(),
+    }),
   };
 }

@@ -29,7 +29,7 @@ npm run dev
 | `npm run build` | Checks types and builds into `dist`                             |
 | `npm test`      | Unit tests: formats, layout, imports, storage, themes           |
 | `npm run e2e`   | Browser tests by touch, on the contents of `dist` (build first) |
-| `npm run check` | Everything the workflows check                                  |
+| `npm run check` | All checks: format, lint, build, unit and browser tests         |
 
 ### Where things are
 
@@ -67,7 +67,7 @@ An end of a link can also be tied to nothing and lie at a place on the canvas. A
 
 A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 
-Pictures are shrunk and kept apart from boards (`src/core/pictures.ts`); backups carry them, text exports do not.
+Pictures are shrunk and kept apart from boards, in the browser's own database (IndexedDB, `src/core/shelf.ts`), so they do not use up the room boards have in local storage. Both stay on the device; there is no server. In a browser without IndexedDB, pictures go to local storage; backups carry them, text exports do not.
 
 Blocks with dates can be seen as a list or drawn on a timeline (`src/core/bars.ts`), for one board or a whole project. A start and an end field, or a stretch such as 1914–1918 in one field, make a bar; a single date makes a dot.
 
@@ -108,7 +108,7 @@ Each board is saved under `blockplan.board.<id>`, and each template under `block
 
 `master` is the default branch and holds what is released, so a fresh clone starts there. New work starts from `main`.
 
-1. Work on a topic branch made from `main` (`git switch -c feat/… origin/main`; also `fix/…`, `docs/…`). Every push is checked.
+1. Work on a topic branch made from `main` (`git switch -c feat/… origin/main`; also `fix/…`, `docs/…`). Run `npm run check` before merging: nothing on GitHub does it for you.
 2. Merge it into `main`.
 3. When `main` is ready to release, push it to `master`:
 
@@ -116,4 +116,4 @@ Each board is saved under `blockplan.board.<id>`, and each template under `block
    git push origin main:master
    ```
 
-The **Release** workflow then checks the code again and puts that build on the `gh-pages` branch, which GitHub Pages serves. If a check fails, the site stays as it was. Never commit to `master` or `gh-pages` by hand.
+The **Release** workflow then builds it and puts that on the `gh-pages` branch, which GitHub Pages serves. It is the only workflow, and runs no tests. Never commit to `master` or `gh-pages` by hand.

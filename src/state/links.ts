@@ -1,9 +1,9 @@
 // Drawing arrows, and changing a link by its dots on the map.
 import { edges, isRegion, nameOf, rootOf } from '../core/layout';
-import { bendsFrom, canvasOf, isLoose, nextLinkId, shift } from '../core/links';
+import { bendLike, bendsFrom, canvasOf, isLoose, nextLinkId, reframe, shift } from '../core/links';
 import { contains, middleOf } from '../core/shape';
 import { change, S } from '../core/store';
-import type { Board, Edge, Link, Point, Rect, RectMap, Spot } from '../core/types';
+import type { Bend, Board, Dot, Edge, Link, Rect, RectMap, Spot } from '../core/types';
 import { camera, reveal, scene } from '../map/camera';
 import { go, lastDirection, linkOf, tapLink, toast, undoToast } from './actions';
 import { ui } from './ui';
@@ -49,6 +49,16 @@ export function drawTo(p: Spot) {
   tapLink(made);
 }
 
+/** Another one like it, a little aside. */
+export function duplicateArrow(id: string) {
+  let made = '';
+  change((b) => {
+    const l = { ...structuredClone(linkOf(b, id)), id: (made = nextLinkId(b.links)) };
+    shift([l], 28, 28);
+    b.links.push(l);
+  });
+  tapLink(made);
+}
 /** Brings a link into view, on the canvas it is on. */
 export function showLink(id: string) {
   const l = linkOf(S.board, id);
@@ -76,7 +86,7 @@ export interface Held extends Grip {
   key: string;
   edge: Edge;
   link: Link;
-  bends: Point[];
+  via: Bend[];
   map: RectMap;
 }
 /** What is under a finger. `line`: it is on the selected link itself, which moves as a whole when both ends are loose. */
@@ -95,8 +105,15 @@ export function gripAt(p: Spot, line: boolean): Held | undefined {
   }
   if (!best && line && !edge.link.from && !edge.link.to) best = { what: 'all', i: 0, p };
   if (!best) return;
-  const bends = edge.dots.slice(1, -1).map((d): Point => [d.x, d.y]);
-  return { ...best, id: edge.link.id, key: 'grip' + Date.now(), edge, link: edge.link, bends, map: scene() };
+  return {
+    ...best,
+    id: edge.link.id,
+    key: 'grip' + Date.now(),
+    edge,
+    link: edge.link,
+    via: linkOf(S.board, edge.link.id).via ?? [],
+    map: scene(),
+  };
 }
 /** Ties an end to a block, or leaves it at a point. The bends stay where they are. */
 function setEnd(b: Board, h: Held, id: string, p: Spot) {
@@ -108,9 +125,9 @@ function setEnd(b: Board, h: Held, id: string, p: Spot) {
   else l[spot] = round(p);
   if (!l.from && !l.to && root) l.on = root;
   else delete l.on;
-  if (!h.bends.length) return;
+  if (!h.via.length) return;
   const [e] = edges({ ...b, links: [l] }, h.map, root);
-  if (e) l.via = bendsFrom(e.frame, h.bends);
+  if (e) l.via = reframe(h.via, h.edge.frame, e.frame);
 }
 const endOf = (h: Held) => (h.i ? h.link.to : h.link.from),
   otherOf = (h: Held) => (h.i ? h.link.from : h.link.to);
@@ -134,8 +151,9 @@ export function pullGrip(h: Held, to: Spot) {
       shift([l], to.x - h.p.x, to.y - h.p.y);
     }, h.key);
   else {
-    const at = h.bends.toSpliced(h.i, h.what === 'via' ? 1 : 0, [to.x, to.y]);
-    change((b) => void (linkOf(b, h.id).via = bendsFrom(h.edge.frame, at)), h.key);
+    const old = h.what === 'via' ? h.via[h.i] : undefined,
+      at = [...bendsFrom(h.edge.frame, [[to.x, to.y]])[0], ...(old?.slice(2) ?? [])] as Bend;
+    change((b) => void (linkOf(b, h.id).via = h.via.toSpliced(h.i, old ? 1 : 0, at)), h.key);
   }
 }
 export function dropGrip(h: Held, to: Spot) {
@@ -151,10 +169,15 @@ export function dropGrip(h: Held, to: Spot) {
 export function tapGrip(h: Held) {
   if (h.what === 'all') return tapLink(h.id);
   if (h.what !== 'via') return;
-  const at = h.bends.toSpliced(h.i, 1);
-  change((b) => setVia(linkOf(b, h.id), bendsFrom(h.edge.frame, at)));
+  change((b) => setVia(linkOf(b, h.id), h.via.toSpliced(h.i, 1)));
 }
-export function setVia(l: Link, via: Point[]) {
+/** Gives a link the bends of a line changed by hand. */
+export function reshapeLink(id: string, dots: Dot[]) {
+  const e = edgeOf(id);
+  if (e) change((b) => bendLike(linkOf(b, id), e.frame, dots));
+  tapLink(id);
+}
+export function setVia(l: Link, via: Bend[]) {
   if (via.length) l.via = via;
   else {
     delete l.via;

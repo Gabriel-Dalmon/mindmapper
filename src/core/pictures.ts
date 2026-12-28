@@ -1,4 +1,6 @@
-// Pictures on blocks. Each is kept once, small, under a key of its own; a block only names it, so edits and undo stay light.
+// Pictures on blocks. Each is kept once, small; a block only names it, so edits and undo stay light.
+// They are in the browser's database, which has far more room than local storage. That is left to boards.
+import { fromShelf, hasShelf, lookAgain, offShelf, onShelf, openShelf, toShelf } from './shelf';
 import { BOARD, dump, get, makeId, put, remove, STARTER, TEMPLATE } from './store';
 import type { Block, Loose } from './types';
 
@@ -6,17 +8,41 @@ const PICTURE = 'blockplan.picture.',
   SIDE = 360,
   DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/,
   DAY = 864e5;
-export const pictureKey = (id: string) => PICTURE + id;
 export const isPictureId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{8,40}$/.test(v);
 export const isPicture = (v: unknown): v is string => typeof v === 'string' && v.length < 6e5 && DATA.test(v);
 /** The picture as an address an image can show, or undefined when it is not in this browser. */
-export const pictureOf = (id: string | undefined) => (id && get(PICTURE + id)) || undefined;
+export function pictureOf(id: string | undefined) {
+  if (!id) return;
+  const data = fromShelf(id) ?? get(PICTURE + id);
+  if (!data && isPictureId(id)) void lookAgain(id).then((found) => found && arrived());
+  return data || undefined;
+}
+let arrived = () => {};
+/** Opens the database, and moves there what earlier versions kept in local storage. `show` is called when there is more to draw. */
+export async function startPictures(show: () => void) {
+  arrived = show;
+  if (!(await openShelf())) return;
+  const old = Object.fromEntries(dump(PICTURE).flatMap(({ id, raw }) => (raw ? [[id, raw]] : [])));
+  // only what is safely written goes from where it was
+  if (Object.keys(old).length && (await toShelf(old))) for (const id of Object.keys(old)) remove(id, PICTURE);
+  if (onShelf().length) show();
+}
+/** Keeps pictures under the ids they have. False when there is no room. */
+export async function keepAll(all: Record<string, string>) {
+  if (!Object.keys(all).length) return true;
+  if (hasShelf()) return toShelf(all);
+  let ok = true;
+  for (const [id, data] of Object.entries(all))
+    if (!put(PICTURE + id, data)) {
+      remove(id, PICTURE);
+      ok = false;
+    }
+  return ok;
+}
 /** Keeps a picture and returns its id, or null when storage is full. */
-export function keep(data: string): string | null {
+export async function keep(data: string): Promise<string | null> {
   const id = makeId();
-  if (put(PICTURE + id, data)) return id;
-  remove(id, PICTURE);
-  return null;
+  return (await keepAll({ [id]: data })) ? id : null;
 }
 /** The pictures these boards use, by id. */
 export function picturesIn(boards: Loose[]): Record<string, string> {
@@ -31,8 +57,10 @@ export function picturesIn(boards: Loose[]): Record<string, string> {
 /** Removes pictures nothing uses any more. Only at the start, when no undo could bring one back, and never a recent one. */
 export function sweep() {
   const kept = [BOARD, TEMPLATE, STARTER].flatMap((at) => dump(at).map((d) => d.raw ?? ''));
-  for (const { id } of dump(PICTURE))
-    if (Date.now() - parseInt(id.slice(0, 8), 36) > DAY && !kept.some((raw) => raw.includes(id))) remove(id, PICTURE);
+  const idle = (id: string) => Date.now() - parseInt(id.slice(0, 8), 36) > DAY && !kept.some((raw) => raw.includes(id));
+  for (const { id } of dump(PICTURE)) if (idle(id)) remove(id, PICTURE);
+  const gone = onShelf().filter(idle);
+  if (gone.length) offShelf(gone);
 }
 /** Makes a photo small enough to keep many of. Rejects when the browser cannot read it. */
 export async function shrink(file: Blob): Promise<string> {

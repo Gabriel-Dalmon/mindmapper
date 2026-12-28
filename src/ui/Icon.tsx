@@ -23,6 +23,8 @@ const PATHS = {
   theme: 'M12 3a9 9 0 1 0 0 18c3 0 1-3 2.5-4.5S21 16 21 12a9 9 0 0 0-9-9M7.5 12h.01M10 7.5h.01M15 7.5h.01',
   bin: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   done: 'm5 13 4 4L19 7',
+  copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
+  select: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 4h.01M12 20h.01M4 12h.01M20 12h.01',
   close: 'M6 6l12 12M18 6 6 18',
 };
 export type IconName = keyof typeof PATHS;

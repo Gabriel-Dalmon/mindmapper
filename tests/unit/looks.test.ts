@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
+import { damagedNote, makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
 import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
 import { styleKind } from '../../src/core/kinds';
 import { layout } from '../../src/core/layout';
 import { kindLooks, lifeOf } from '../../src/core/looks';
 import { bare } from '../../src/core/own';
-import { keep, pictureKey, pictureOf, sweep } from '../../src/core/pictures';
+import { keep, pictureOf, sweep } from '../../src/core/pictures';
 import { createProject, giveKind, patterns, project, saveProject } from '../../src/core/projects';
 import { quickAdd } from '../../src/core/quickadd';
 import * as store from '../../src/core/store';
@@ -116,10 +116,10 @@ describe('Drawing it', () => {
 });
 
 describe('Pictures', () => {
-  test('travel in a backup and come back once', () => {
-    const id = keep(PIC)!,
+  test('travel in a backup and come back once', async () => {
+    const id = (await keep(PIC))!,
       made = () => makeBackup().text;
-    keep(PIC); // nothing uses this one
+    await keep(PIC); // nothing uses this one
     store.create({ name: 'Cast', blocks: [kay({ picture: id })] }, 'cast');
     const text = made();
     expect(JSON.parse(text).pictures).toEqual({ [id]: PIC });
@@ -128,15 +128,17 @@ describe('Pictures', () => {
     const found = readBackup(bad) as Found;
     expect(Object.keys(found.pictures)).toEqual([id]);
     const did = restoreBoards(found.items, [], [], found.pictures)!;
+    expect(await did.pictures).toBe(true);
     expect(pictureOf(id)).toBe(PIC);
-    did.back();
-    expect(pictureOf(id)).toBeUndefined();
+    expect(makeBackup().missing).toBe(0);
+    store.remove(id, 'blockplan.picture.');
+    expect(damagedNote(makeBackup())).toBe('. 1 picture could not be included');
   });
-  test('go when nothing has used them for a day, and are no part of a bare structure', () => {
+  test('go when nothing has used them for a day, and are no part of a bare structure', async () => {
     const old = (Date.now() - 3 * 864e5).toString(36),
       [used, loose] = [old + 'aaaa', old + 'bbbb'];
-    for (const id of [used, loose]) store.put(pictureKey(id), PIC);
-    const fresh = keep(PIC)!;
+    for (const id of [used, loose]) store.put('blockplan.picture.' + id, PIC);
+    const fresh = (await keep(PIC))!;
     store.create({ name: 'Cast', blocks: [kay({ picture: used })] }, 'cast');
     sweep();
     expect([used, loose, fresh].map((id) => !!pictureOf(id))).toEqual([true, false, true]);

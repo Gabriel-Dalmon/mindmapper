@@ -105,6 +105,11 @@ export function styleLink(board: Theme, label: string, set: Partial<LinkStyle>) 
   if (left.length) board.linkStyles = left;
   else delete board.linkStyles;
 }
+export function dropStyle(board: Theme, label: string) {
+  const left = board.linkStyles?.filter((s) => key(s.name) !== key(label));
+  if (left?.length) board.linkStyles = left;
+  else delete board.linkStyles;
+}
 /** Brings along the patterns of `from` for kinds that `board` has none for. */
 export function bringPatterns(board: Theme, from: Theme) {
   for (const p of from.kinds ?? []) if (!patternOf(board, p.name)) setPattern(board, p);

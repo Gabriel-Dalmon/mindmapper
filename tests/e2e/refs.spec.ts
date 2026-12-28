@@ -111,7 +111,7 @@ test('a board says quietly what points to it, and a copy points at itself', asyn
   await page.locator('#boards').tap();
   await page.locator('.pointed summary').tap();
   await expect(page.locator('.pointed li')).toHaveText([/Shed.*House/]);
-  await row(page, 'House').getByRole('button', { name: 'Copy' }).tap();
+  await row(page, 'House').getByRole('button', { name: 'Duplicate' }).tap();
   const copy = await app.board();
   expect(copy.name).toBe('House copy');
   expect(copy.blocks.find((b) => b.id === 's')!.refs).toContainEqual({

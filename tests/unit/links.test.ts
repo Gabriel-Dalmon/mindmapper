@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { clean, parse, part, toJSON, toLinksCSV, toMarkdown, toMermaid } from '../../src/core/formats';
 import { edges, extent, layout } from '../../src/core/layout';
-import { bendsAt, bendsFrom, copied, turned } from '../../src/core/links';
+import { bendLike, bendsAt, bendsFrom, copied, dotsOf, turned } from '../../src/core/links';
 import { apply, compare } from '../../src/core/merge';
 import { carry } from '../../src/core/move';
 import * as store from '../../src/core/store';
-import type { Board, Link, Loose } from '../../src/core/types';
+import type { Board, Dot, Link, Loose } from '../../src/core/types';
 
 const at = (id: string, x: number, more: Loose = {}) => ({ id, title: id.toUpperCase(), x, y: 0, ...more });
 const make = (links: Loose[], id = 'map'): Board => ({
@@ -132,6 +132,32 @@ describe('Drawing it', () => {
       ]),
       way = (l: Link) => edges({ ...b, links: [l] }, layout(b))[0].dots.map((d) => [Math.round(d.x), Math.round(d.y)]);
     expect(way(turned(b.links[0]))).toEqual(way(b.links[0]).reverse());
+  });
+  test('a line shaped by hand keeps its curves and corners, also turned round and in text', () => {
+    const b = make([ROAD]),
+      map = layout(b),
+      e = edges(b, map)[0],
+      [p, q] = [e.dots[0], e.dots[1]],
+      bent = { x: p.x + 40, y: p.y + 150, in: [-30, -10], out: [60, 20], soft: true } as Dot,
+      corner = { x: q.x, y: q.y + 200 };
+    bendLike(b.links[0], e.frame, [p, bent, corner, q]);
+    const [l] = b.links;
+    expect(l.via!.map((v) => v.length)).toEqual([6, 6]);
+    expect(l.via![1].slice(2)).toEqual([0, 0, 0, 0]);
+    const drawn = (x: Link) => edges({ ...b, links: [x] }, map)[0],
+      near = (d: Dot) => [d.x, d.y, ...(d.in ?? []), ...(d.out ?? [])].map((n) => Math.round(n / 3));
+    const [, one, two] = drawn(l).dots;
+    expect([near(one), near(two)]).toEqual([near(bent), near(corner)]);
+    expect([one.soft, two.soft]).toEqual([true, undefined]);
+    const back = drawn(turned(l)).dots[2];
+    expect(near({ ...back, in: back.out, out: back.in })).toEqual(near(one));
+    expect(parse(toMarkdown(b, { layout: true })).links[0].via).toEqual(l.via);
+    expect(parse(toJSON(b)).links[0].via).toEqual(l.via);
+    // a usual curve needs no more than its place
+    bendLike(l, e.frame, dotsOf({ via: [[500, 200]] }, e.frame, [p.x, p.y], [q.x, q.y]));
+    expect(l.via).toEqual([[500, 200]]);
+    bendLike(l, e.frame, [p, corner, q]);
+    expect(l).toMatchObject({ angled: true });
   });
 });
 
