@@ -243,7 +243,7 @@ function BoardList({ all }: { all: Board[] }) {
           onPick={() => showBoard(b.id)}
         >
           <Button look="act" onClick={() => startBoard({ ...b, name: b.name + ' copy' }, projectOf(b.id)?.id ?? null)}>
-            Copy
+            Duplicate
           </Button>
           <Button look="act" onClick={() => discard(b)}>
             Delete

@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { find, nameOf } from '../core/layout';
 import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL, WIDTHS } from '../core/links';
 import { change, keepStep, put } from '../core/store';
+import { uses } from '../core/rename';
 import { styleLink } from '../core/kinds';
 import { hasOwn, linkLook, rulesOf } from '../core/theme';
 import type { Link, LinkStyle, Project } from '../core/types';
 import { ARROWS, closePanel, jump, linkOf, undoToast } from '../state/actions';
-import { edgeOf, revealLink, setVia } from '../state/links';
+import { duplicateArrow, edgeOf, revealLink, setVia } from '../state/links';
+import { startLine } from '../state/shape';
 import { spread } from '../state/theme';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, Slider, TextInput } from '../ui/controls';
@@ -14,14 +16,10 @@ import { Icon } from '../ui/Icon';
 import { LinkNames } from './LinkNames';
 import { LINE } from './LinkStyle';
 import { LookHead } from './LookHead';
+import { RenameButton } from './Rename';
 import { Sheet } from './Sheet';
 import { Styled } from './Styled';
 import { Swatches } from './Swatches';
-
-const BENDS = [
-  ['', 'Curved'],
-  ['angled', 'Angled'],
-] as const;
 
 export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
   const board = useBoard(),
@@ -85,7 +83,16 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
       <ListRow title="Not connected" sub={sub} off onPick={() => {}} />
     );
   return (
-    <Sheet title={isLoose(l) ? 'Edit arrow' : 'Edit link'}>
+    <Sheet
+      title={isLoose(l) ? 'Edit arrow' : 'Edit link'}
+      tools={
+        isLoose(l) && (
+          <Button className="ic" aria-label="Duplicate" onClick={() => duplicateArrow(id)}>
+            <Icon name="copy" />
+          </Button>
+        )
+      }
+    >
       <div className="ends">
         <ul>
           {end(l.from, 'From')}
@@ -97,14 +104,20 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
         </Button>
       </div>
       <Field label="Label">
-        <TextInput
-          id="f-label"
-          value={l.label}
-          placeholder="door, married, road…"
-          autoFocus={focus}
-          onText={(label) => set({ label })}
-          onKeyDown={(e) => e.key === 'Enter' && closePanel()}
-        />
+        <div className="line">
+          <TextInput
+            id="f-label"
+            aria-label="Label"
+            value={l.label}
+            placeholder="door, married, road…"
+            autoFocus={focus}
+            onText={(label) => set({ label })}
+            onKeyDown={(e) => e.key === 'Enter' && closePanel()}
+          />
+          {label && uses([board], 'label', label) > 1 && (
+            <RenameButton what="label" name={label} id={null} back={{ name: 'link', id }} />
+          )}
+        </div>
       </Field>
       <LinkNames value={l.label} onPick={(label) => set({ label })} />
       <div className="cap" id="dir-cap">
@@ -132,23 +145,17 @@ export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
       />
       <Segmented label="Line" options={LINE} value={now.line ?? 'solid'} onPick={(line) => style({ line })} />
       <Styled name={label} own={hasOwn(l)} onSpread={all} onFollow={() => change((b) => follow(linkOf(b, id)))} />
-      {l.via && (
-        <Segmented
-          label="Bends"
-          options={BENDS}
-          value={l.angled ? 'angled' : ''}
-          onPick={(a) => set({ angled: a ? true : undefined })}
-        />
-      )}
-      <p>
-        Drag a dot on the line to bend it{l.via ? ', or tap a bend to remove it' : ''}. Drag an end to reconnect it.
-      </p>
+      <h3>Shape</h3>
       <Row>
+        <Button onClick={() => startLine(id)}>Edit shape…</Button>
         {l.via ? (
           <Button onClick={() => set({ via: undefined, angled: undefined })}>Straighten</Button>
         ) : (
-          <Button onClick={bend}>Bend</Button>
+          <Button onClick={bend}>Curve</Button>
         )}
+      </Row>
+      <p>You can also drag the dots on the map. Drag an end to reconnect it.</p>
+      <Row>
         <Button look="bad" onClick={remove}>
           {isLoose(l) ? 'Delete arrow' : 'Delete link'}
         </Button>

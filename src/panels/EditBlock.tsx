@@ -17,6 +17,7 @@ import {
 } from '../state/actions';
 import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
+import { Icon } from '../ui/Icon';
 import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
 import { LookField } from './LookField';
@@ -38,7 +39,14 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
     }, 'title' + id);
   const kids = kidsOf(board, id);
   return (
-    <Sheet title="Edit block">
+    <Sheet
+      title="Edit block"
+      tools={
+        <Button className="ic" aria-label="Duplicate" onClick={() => duplicate(id)}>
+          <Icon name="copy" />
+        </Button>
+      }
+    >
       <Field label="Name">
         <TextInput
           id="f-title"
@@ -115,7 +123,6 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         )}
         <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to board…</Button>
         <Button onClick={() => openPanel({ name: 'compare', id, also: [] })}>Compare…</Button>
-        <Button onClick={() => duplicate(id)}>Duplicate</Button>
         <Button look="bad" onClick={() => removeBlock(id)}>
           Delete
         </Button>

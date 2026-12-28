@@ -111,19 +111,21 @@ function World() {
       <div id="world" className={shaping ? 'world shaping' : 'world'}>
         <Bounds board={board} root={root} map={map} still={!!(sel || shaping || lift)} />
         <svg id="lines" className="lines" aria-hidden="true">
-          {lines.map((e) => (
-            <LinkLine
-              key={e.link.id}
-              id={e.link.id}
-              tone={tone(e)}
-              d={e.d}
-              tip={e.tip}
-              color={e.link.color}
-              width={e.link.width}
-              line={e.link.line}
-              looks={looks}
-            />
-          ))}
+          {lines
+            .filter((e) => e.link.id !== shaping?.link)
+            .map((e) => (
+              <LinkLine
+                key={e.link.id}
+                id={e.link.id}
+                tone={tone(e)}
+                d={e.d}
+                tip={e.tip}
+                color={e.link.color}
+                width={e.link.width}
+                line={e.link.line}
+                looks={looks}
+              />
+            ))}
         </svg>
         {[...(lift?.frozen ?? map)].map(
           ([id, r]) =>
@@ -176,7 +178,9 @@ function Banner() {
             ? 'Tap to place dots'
             : 'Tap the first dot to close it'
           : shaping.at === null
-            ? 'Drag a dot. Small ones bend the side'
+            ? shaping.link
+              ? 'Drag a dot. Small ones add a bend'
+              : 'Drag a dot. Small ones bend the side'
             : 'Drag to move it')}
       {from &&
         `Tap a block to link from ${nameOf(board, from)}, or empty space for a new one${rootOf(board, from) ? '. Use the path above to link outside this subgraph' : ''}`}

@@ -120,9 +120,9 @@
   margin: -2px 0 0 -2px;
 }
 .b .t {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  line-height: 20px;
+  line-height: 22px;
 }
 .b .k {
   font-size: 13px;
@@ -322,8 +322,8 @@
   color: var(--ink);
 }
 .label .t {
-  font-size: 21px;
-  line-height: 26px;
+  font-size: 23px;
+  line-height: 28px;
 }
 
 /* A drawn shape: the block is only a frame, so that a tap beside the line goes past it. */

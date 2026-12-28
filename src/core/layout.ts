@@ -1,8 +1,8 @@
 // Pure geometry: turns a board into absolute rectangles and link lines.
 import type { Block, Board, Box, Content, Dot, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
-import { bendsAt, canvasOf, isLoose } from './links';
-import { around, fitShape, meet, outline, pathThrough, room, soften, stretch, UNIT } from './shape';
+import { bendsAt, canvasOf, dotsOf, isLoose } from './links';
+import { around, fitShape, meet, outline, pathThrough, room, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
 import { untold } from './tags';
 import { isLife, kindLooks, kindTags, lifeOf } from './looks';
@@ -40,8 +40,8 @@ export function inkOn(c: string) {
   return (l + 0.05) / 0.0637 >= 1.05 / (l + 0.05) ? '#211d2e' : '#ffffff';
 }
 const fonts = (family: string) => ({
-  t: `700 16px ${family}`,
-  l: `700 21px ${family}`,
+  t: `700 18px ${family}`,
+  l: `700 23px ${family}`,
   k: `500 13px ${family}`,
   n: `400 14px ${family}`,
   f: `500 14px ${family}`,
@@ -212,7 +212,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const wants = b.shape ? 'card' : (b.look ?? lookOfKind(b.kind)),
       look = wants === 'label' && ks.length ? 'card' : wants,
       framed = look === 'portrait',
-      lh = look === 'label' ? 26 : 20;
+      lh = look === 'label' ? 28 : 22;
     let w = b.shape
         ? Math.min(300, Math.max(WIDTH, own.w * 0.7))
         : Math.max(
@@ -580,8 +580,7 @@ export function edges(board: Drawable, map: RectMap, root: string | null = null)
       Q = q;
     if (b && link.dir !== '--') q = shortOf(b, Q, via.at(-1) ?? P, w);
     if (a && link.dir === '<->') p = shortOf(a, P, via[0] ?? Q, w);
-    let dots = [p, ...via, q].map(([x, y]): Dot => ({ x, y }));
-    if (!link.angled) for (let i = 1; i <= via.length; i++) dots = soften(dots, i);
+    const dots = dotsOf(link, frame, p, q);
     // where a line comes from as it reaches its end
     const turn = (end: Dot, last: Dot, pull?: Point) =>
         Math.atan2(end.y - last.y - (pull?.[1] ?? 0), end.x - last.x - (pull?.[0] ?? 0)),

@@ -1,6 +1,7 @@
 // A block's kind, and what every new block of that kind starts with.
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
 import { covers, patternFrom, patternOf, styleKind } from '../core/kinds';
+import { kindKey } from '../core/looks';
 import { must, reflow } from '../core/layout';
 import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
@@ -10,6 +11,7 @@ import { $, isEnter } from '../dom';
 import { toast, undoToast } from '../state/actions';
 import { saveProject, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
+import { RenameButton } from './Rename';
 import { Button, Chips, Field, TextInput } from '../ui/controls';
 
 const stepOf = (id: string) => 'kind' + id;
@@ -49,15 +51,21 @@ export function KindField({ b }: { b: Block }) {
   return (
     <>
       <Field label="Kind">
-        <TextInput
-          id="f-kind"
-          ref={input}
-          value={b.kind}
-          placeholder="room, person, street…"
-          onText={(t) => edit(id, (_, it) => (it.kind = t.replace(/[()]/g, '')), stepOf(id))}
-          onKeyDown={(e) => isEnter(e) && e.currentTarget.blur()}
-          onBlur={leave}
-        />
+        <div className="line">
+          <TextInput
+            id="f-kind"
+            aria-label="Kind"
+            ref={input}
+            value={b.kind}
+            placeholder="room, person, street…"
+            onText={(t) => edit(id, (_, it) => (it.kind = t.replace(/[()]/g, '')), stepOf(id))}
+            onKeyDown={(e) => isEnter(e) && e.currentTarget.blur()}
+            onBlur={leave}
+          />
+          {board.blocks.some((x) => x !== b && kindKey(x.kind) && kindKey(x.kind) === kindKey(b.kind)) && (
+            <RenameButton what="kind" name={b.kind.trim()} id={null} back={{ name: 'block', id }} />
+          )}
+        </div>
       </Field>
       <Chips
         typing // or leaving the field would settle the half-typed kind first

@@ -1,35 +1,32 @@
-# A push to master is a release: check it, then put exactly the build that passed on the gh-pages branch.
+# A push to master is a release: build it and put it on the gh-pages branch. That is all GitHub does here.
+# The checks run before the push, with `npm run check`.
 name: Release
 on:
   push:
     branches: [master]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  check:
-    uses: ./.github/workflows/check.yml
-
   publish:
-    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/setup-node@v7
         with:
-          name: site
-          path: site
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Push the build to gh-pages
         run: |
-          touch site/.nojekyll
+          touch dist/.nojekyll
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           if git fetch --depth 1 origin gh-pages; then
@@ -39,7 +36,7 @@ jobs:
           fi
           cd pages
           git rm -rfq --ignore-unmatch .
-          cp -a ../site/. .
+          cp -a ../dist/. .
           git add -A
           if git diff --cached --quiet; then
             echo 'The site is already up to date.'

@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startBackup } from './core/backup';
 import { parse } from './core/formats';
-import { sweep } from './core/pictures';
+import { startPictures, sweep } from './core/pictures';
 import * as store from './core/store';
 import { S } from './core/store';
 import { TEMPLATES } from './core/templates';
@@ -51,6 +51,7 @@ document.fonts
   .then(remeasure)
   .catch(() => {});
 startBackup();
+void startPictures(remeasure);
 setTimeout(boardsChanged, 400);
 if (!guard.unsafe) setTimeout(sweep, 4000);
 setTimeout(guard.started, 100);

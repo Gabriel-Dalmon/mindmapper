@@ -82,10 +82,12 @@ export interface Link {
   width?: number;
   line?: LineStyle;
   /** Where it bends, relative to its two ends. See links.ts. */
-  via?: Point[];
+  via?: Bend[];
   /** Bends are corners, not curves. */
   angled?: true;
 }
+/** Where a line bends: how far along and to which side. Four more numbers are the pulls into it and out of it, set by hand; all zero is a corner. */
+export type Bend = Point | [number, number, number, number, number, number];
 /** What a theme says of a kind: what new blocks of it start with, and how they all look. */
 export interface KindPattern {
   name: string;

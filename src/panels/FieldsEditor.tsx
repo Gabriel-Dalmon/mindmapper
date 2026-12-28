@@ -5,9 +5,11 @@ import { withPatterns } from '../core/projects';
 import { deleteDraft, low, readDraft, split, suggestNames, suggestValues, writeDraft } from '../core/fields';
 import { cleanFields, fieldName } from '../core/formats';
 import { find, must, reflow } from '../core/layout';
+import { uses } from '../core/rename';
 import { change } from '../core/store';
 import type { Field } from '../core/types';
 import { isEnter } from '../dom';
+import { openPanel, toast } from '../state/actions';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 
@@ -52,7 +54,8 @@ export function FieldsEditor({ id }: { id: string }) {
     saved = find(board, id)?.fields ?? [];
   const [rows, setRows] = useState(() => firstRows(slot, saved)),
     [active, setActive] = useState<Spot | null>(null),
-    aim = useRef<Spot | null>(null);
+    aim = useRef<Spot | null>(null),
+    was = useRef(''); // the name of a field before it was typed over
   // The board moved on without this editor, by an undo for example.
   // A row just opened stays, because it may be the one being typed in.
   const current = same(rows, saved) ? rows : [...firstRows(slot, saved), ...rows.filter((r) => !r.name && !r.value)];
@@ -140,6 +143,16 @@ export function FieldsEditor({ id }: { id: string }) {
       drop(r);
     }
   }
+  /** Other blocks may want the new name as well. */
+  function offer(name: string) {
+    const from = was.current,
+      to = fieldName(name);
+    if (!from || !to || low(from) === low(to) || current.some((x) => low(x.name) === low(from))) return;
+    if (uses([board], 'field', from))
+      toast(`Rename “${from}” on other blocks too?`, 'Rename…', () =>
+        openPanel({ name: 'rename', what: 'field', from, to, id: null, back: { name: 'block', id } }),
+      );
+  }
   const { bad, note } = check(current);
   const input = (r: RowData, part: Side) => (
     <input
@@ -153,8 +166,14 @@ export function FieldsEditor({ id }: { id: string }) {
       autoCapitalize={part === 'name' ? 'none' : undefined}
       enterKeyHint="next"
       onChange={(e) => type(r, part, e.target.value)}
-      onFocus={() => setActive({ n: r.n, part })}
-      onBlur={() => setActive((a) => (a?.n === r.n && a.part === part ? null : a))}
+      onFocus={() => {
+        setActive({ n: r.n, part });
+        if (part === 'name') was.current = r.name.trim();
+      }}
+      onBlur={() => {
+        setActive((a) => (a?.n === r.n && a.part === part ? null : a));
+        if (part === 'name') offer(r.name);
+      }}
       onKeyDown={(e) => key(e, r, part)}
       onPaste={(e) => paste(e, r)}
     />

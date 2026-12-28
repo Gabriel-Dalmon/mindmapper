@@ -2,7 +2,7 @@
 import type { Board, Content, Loose, Project } from './types';
 import { clean } from './formats';
 import { templates } from './own';
-import { isPicture, isPictureId, pictureKey, pictureOf, picturesIn } from './pictures';
+import { isPicture, isPictureId, keepAll, pictureOf, picturesIn } from './pictures';
 import { cleanProject, project, projects } from './projects';
 import { repoint } from './refs';
 import { cleanStarter, starters, type Starter } from './starters';
@@ -48,6 +48,8 @@ export interface Made {
   /** How many of each are in it, and how many could not be. */
   count: Count;
   damaged: Count;
+  /** Pictures that blocks name but this browser could not give. */
+  missing: number;
   text: string;
 }
 const read = (): Kept => {
@@ -103,9 +105,12 @@ export function makeBackup(only?: Project): Made {
     groups = only ? [only] : projects(),
     sets = only ? [] : starters(),
     pictures = picturesIn([...boards, ...own, ...sets.flatMap((t) => t.content)]);
+  const shown = [...boards, ...own, ...sets.flatMap((t) => t.content)].flatMap((b) => (b as Loose).blocks as Loose[]),
+    missing = new Set(shown.map((b) => b?.picture).filter((id) => isPictureId(id) && !pictures[id])).size;
   return {
     at,
     damaged,
+    missing,
     count: {
       boards: boards.length,
       templates: own.length,
@@ -134,8 +139,10 @@ export function done(made: Made) {
   write({ at: made.at, first: later ? made.at : null, quiet: 0 });
   known = later;
 }
-export const damagedNote = (made: Made) =>
-  made.damaged.boards + made.damaged.templates ? `. ${counted(made.damaged, 'damaged ')} could not be included` : '';
+export function damagedNote({ damaged, missing }: Made) {
+  const lost = [counted(damaged, 'damaged '), missing && many(missing, 'picture')].filter(Boolean);
+  return lost.length ? `. ${lost.join(' and ')} could not be included` : '';
+}
 
 /* Restore */
 export interface Item {
@@ -316,11 +323,16 @@ export function restoreBoards(
   });
   // Only the pictures these need, and none that is here already.
   const used = [...entries, ...sets],
-    shown = Object.entries(pictures)
-      .filter(([id]) => !pictureOf(id) && used.some((e) => e.raw.includes(id)))
-      .map(([id, raw]) => ({ key: pictureKey(id), raw }));
-  const back = store.writeAll([...shown, ...entries, ...together, ...sets]);
-  return back && { ids: entries.filter((e) => !e.template).map((e) => e.id), back };
+    shown = Object.entries(pictures).filter(([id]) => !pictureOf(id) && used.some((e) => e.raw.includes(id)));
+  const back = store.writeAll([...entries, ...together, ...sets]);
+  return (
+    back && {
+      ids: entries.filter((e) => !e.template).map((e) => e.id),
+      back,
+      /** Whether the pictures found room too. */
+      pictures: keepAll(Object.fromEntries(shown)),
+    }
+  );
 }
 /** Something changed that is not in the last backup. Cheap, because it runs on every edit. */
 export function touched() {
