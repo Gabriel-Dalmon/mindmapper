@@ -25,7 +25,6 @@ import { Refs } from './Refs';
 import { ShapeField } from './ShapeField';
 import { Sheet } from './Sheet';
 import { Named } from './Suggested';
-import { Swatches } from './Swatches';
 import { Totals } from './Totals';
 
 export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; refs?: boolean }) {
@@ -66,15 +65,6 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         label="Hidden note"
         value={b.detail}
         placeholder="Only shown here, when the card is open"
-      />
-      <Swatches
-        id={id}
-        value={b.color}
-        onPick={(c, key) =>
-          change((x) => {
-            must(x, id).color = c;
-          }, key)
-        }
       />
       <LookField b={b} />
       <ShapeField b={b} />

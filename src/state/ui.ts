@@ -1,8 +1,9 @@
 // What is on screen but not part of a board. Components read it with useUi, everything else with ui.getState().
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
 import type { ProjectText } from '../core/projecttext';
+import { themed, type NamedTheme } from '../core/theme';
 import type { Dot, Parsed, RectMap, Spot } from '../core/types';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
@@ -39,6 +40,9 @@ export type Panel =
   | { name: 'copyBackup'; made: Made }
   | { name: 'restore'; text: string }
   | { name: 'found'; found: Found }
+  /** `id`: a project, or null for the open board. */
+  | { name: 'theme'; id: string | null }
+  | { name: 'useTheme'; id: string | null; got?: NamedTheme }
   | { name: 'problem' };
 
 /** A block being carried by a finger. */
@@ -144,3 +148,9 @@ export const useUi = create<Ui>()(() => ({
 }));
 export const ui = useUi;
 export const useBoard = () => useSyncExternalStore(onChange, () => S.board);
+/** The open board in the colours of its theme, for showing only. */
+export function useThemed() {
+  const board = useBoard(),
+    looks = useUi((s) => s.looks);
+  return useMemo(() => themed(board), [board, looks]); // eslint-disable-line react-hooks/exhaustive-deps -- a project may change
+}

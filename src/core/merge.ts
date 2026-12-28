@@ -1,8 +1,9 @@
 // Compares an imported board with the open one, and applies the differences a person ticked. No interface in here.
-import type { Block, Board, Content, Field, KindPattern, Link, Loose, Parsed, Ref } from './types';
-import { covers, patternOf, setPattern } from './kinds';
+import type { Block, Board, Content, Field, KindPattern, Link, LinkStyle, Loose, Parsed, Ref } from './types';
+import { covers, patternOf, setPattern, styleLink, styleOf } from './kinds';
+import { follows, linkLook, rulesOf } from './theme';
 import { find, must, within, reflow } from './layout';
-import { goesWith, isLoose, lookOf, writeLook } from './links';
+import { goesWith, isLoose, lookOf, STYLE_KEYS, writeLook } from './links';
 import { HERE, keyOf, repoint, setRefs, targetOf } from './refs';
 import { prepare, newId } from './store';
 const low = (s: unknown) =>
@@ -30,7 +31,8 @@ type What =
   | { what: 'part'; id: string; drop?: 'kind' | 'note'; field?: string; ref?: string }
   | { what: 'link'; id?: string; link?: Link }
   | { what: 'idea'; idea: string }
-  | { what: 'kind'; kind: KindPattern };
+  | { what: 'kind'; kind: KindPattern }
+  | { what: 'linkStyle'; style: LinkStyle };
 /** One difference between the board and the import, as the review lists it. */
 export type Difference = Entry & What;
 export interface Plan {
@@ -104,10 +106,10 @@ export function compare(board: Board, inc: Parsed): Plan {
   // Never listed as missing: most texts say nothing about what a kind starts with.
   for (const p of inc.kinds ?? []) {
     const a = patternOf(board, p.name),
-      says = (k: KindPattern) => k.fields.join(', ') || 'no fields',
+      says = (k: KindPattern) => k.fields.join(', ') || (k.look || k.linked ? 'how it looks' : 'no fields'),
       kind = {
         ...p,
-        ...(!p.color && a?.color ? { color: a.color } : {}),
+        ...(!p.color && a?.color ? { color: a.color, ...(a.linked ? { linked: a.linked } : {}) } : {}),
         ...(!p.look && a?.look ? { look: a.look } : {}),
       };
     if (!a) add('added', `Fields of ${p.name}`, says(p), { what: 'kind', kind });
@@ -117,6 +119,13 @@ export function compare(board: Board, inc: Parsed): Plan {
         kind,
       });
   }
+  for (const s of inc.linkStyles ?? []) {
+    const a = styleOf(board, s.name),
+      style = { ...a, ...s };
+    if (!a || STYLE_KEYS.some((k) => style[k] !== a[k]))
+      add(a ? 'changed' : 'added', `Links called ${s.name}`, 'how they look', { what: 'linkStyle', style });
+  }
+  const rules = rulesOf(board); // a text may spell out what the theme says anyway
   for (const n of inc.blocks) {
     const a = find(board, map.get(n.id)),
       g = inc.given.get(n.id);
@@ -182,8 +191,9 @@ export function compare(board: Board, inc: Parsed): Plan {
       set.graph = true;
       says.push('becomes a subgraph');
     }
-    if (g?.color && n.color !== a.color) {
+    if (g?.color && n.color !== (follows(rules, a) ? rules.color(a.kind) : a.color)) {
       set.color = n.color;
+      if (n.ownColor || follows(rules, a)) set.ownColor = true;
       says.push('colour');
     }
     if (g?.pos && n.x != null && (n.x !== a.x || n.y !== a.y)) {
@@ -196,7 +206,7 @@ export function compare(board: Board, inc: Parsed): Plan {
       set.h = n.h;
       says.push('size');
     }
-    if (n.look && n.look !== a.look) {
+    if (n.look && n.look !== (a.look ?? rules.look(a.kind) ?? 'card')) {
       set.look = n.look;
       says.push(`shown as a ${n.look}`);
     }
@@ -250,9 +260,15 @@ export function compare(board: Board, inc: Parsed): Plan {
       return (n && mentioned(inc, n) && find(board, map.get(id))) || n;
     },
     inOld = (id: string) => find(board, id);
+  const plainLook = (l: Link) => writeLook({ ...l, on: undefined });
   const rest = inc.links.filter((n) => {
     const a = take(n, key);
-    if (a && writeLook(n) && writeLook({ ...n, on: undefined }) !== writeLook({ ...a, on: undefined }))
+    if (
+      a &&
+      writeLook(n) &&
+      plainLook(n) !== plainLook(a) &&
+      plainLook(n) !== plainLook({ ...a, ...linkLook(rules, a) })
+    )
       add('changed', line(n, inNew), 'look of the link', { what: 'link', id: a.id, link: n });
     return !a;
   });
@@ -297,6 +313,7 @@ export function apply(board: Board, plan: Plan) {
   }; // prepare() finds these a place without moving the others
   for (const i of is('changed', 'board')) Object.assign(board, i.set);
   for (const i of [...is('added', 'kind'), ...is('changed', 'kind')]) setPattern(board, i.kind);
+  for (const i of [...is('added', 'linkStyle'), ...is('changed', 'linkStyle')]) styleLink(board, i.style.name, i.style);
   const fresh: [Block, Block][] = [],
     pointing: Block[] = []; // refs of theirs may name blocks by the ids of the import
   for (const i of is('added', 'block')) {

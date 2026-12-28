@@ -17,7 +17,7 @@ import {
   undoToast,
   visit,
 } from '../state/actions';
-import { ui, useBoard, useUi, type Ui } from '../state/ui';
+import { ui, useBoard, useThemed, useUi, type Ui } from '../state/ui';
 import { Segmented } from '../ui/controls';
 import { BlockCard } from './BlockCard';
 import { scene } from './camera';
@@ -81,11 +81,11 @@ const handlers: Handlers = {
 };
 
 function World() {
-  const board = useBoard(),
+  const board = useThemed(),
     { root, looks, sel, link, lift, panel, shaping, drawing, aim } = useUi(),
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
-  const map = scene(board); // also depends on root, looks and tint, read above
+  const map = scene(); // also depends on root, looks and tint, read above
   const at = lift
     ? new Map(
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),

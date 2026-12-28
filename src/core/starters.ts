@@ -64,13 +64,14 @@ export function startFrom(t: Starter) {
     repoint(it, it.blocks, (r) => (ids.has(r.board) ? { ...r, board: ids.get(r.board)! } : null));
     return it;
   });
-  const { kinds } = t,
+  const { kinds, linkStyles } = t,
     p: Project = {
       id,
       name: t.name,
       updated,
       boards: t.boards.map((m) => ({ ...m, id: ids.get(m.id)! })),
       ...(kinds ? { kinds } : {}),
+      ...(linkStyles ? { linkStyles } : {}),
     };
   const back = writeAll([
     ...boards.map((b) => ({ key: BOARD + b.id, raw: JSON.stringify(b) })),

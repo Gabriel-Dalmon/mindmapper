@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { find, hexOf, inkOn, kidsOf } from '../core/layout';
 import { shownFields } from '../core/totals';
 import { endShow, stepShow, untitled } from '../state/actions';
-import { useBoard, useUi } from '../state/ui';
+import { useThemed, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
 import { Picture } from '../ui/Picture';
@@ -22,7 +22,7 @@ export function Show() {
   );
 }
 function Slide({ id, at, of }: { id: string; at: number; of: number }) {
-  const board = useBoard(),
+  const board = useThemed(),
     b = find(board, id),
     title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);

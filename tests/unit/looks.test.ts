@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
 import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
-import { setKindLook } from '../../src/core/kinds';
+import { styleKind } from '../../src/core/kinds';
 import { layout } from '../../src/core/layout';
 import { kindLooks, lifeOf } from '../../src/core/looks';
 import { bare } from '../../src/core/own';
@@ -31,17 +31,17 @@ describe('What says how a block looks', () => {
     store.create({ name: 'Cast', blocks: [kay()] }, 'cast');
     expect(of(store.S.board)).toBe('card'); // boards from before stay as they were
     const p = project(createProject('Saga', ['cast']))!;
-    setKindLook(p, 'person', 'label');
+    styleKind(p, 'person', { look: 'label' });
     saveProject(p);
     expect(of(store.S.board)).toBe('label');
-    store.change((b) => setKindLook(b, 'PERSON', 'portrait'));
+    store.change((b) => styleKind(b, 'PERSON', { look: 'portrait' }));
     expect(of(store.S.board)).toBe('portrait');
     expect(patterns(store.S.board).kinds).toMatchObject([{ name: 'person', look: 'portrait' }]);
     store.change((b) => (b.blocks[0].look = 'card'));
     expect(of(store.S.board)).toBe('card');
     store.change((b) => {
       delete b.blocks[0].look;
-      setKindLook(b, 'person', undefined);
+      styleKind(b, 'person', { look: undefined });
     });
     expect(store.S.board).not.toHaveProperty('kinds');
     expect(of(store.S.board)).toBe('label');

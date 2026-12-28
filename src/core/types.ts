@@ -2,6 +2,7 @@
 export type Direction = '->' | '<->' | '--';
 export type Detail = 'names' | 'summary' | 'full';
 export type LookName = 'card' | 'portrait' | 'label';
+export type LineStyle = 'solid' | 'dashed' | 'dotted';
 export type Structure = 'free' | 'tree' | 'flow' | 'states';
 
 export interface Field {
@@ -32,6 +33,8 @@ export interface Block {
   fields: Field[];
   /** A name from COLORS or "#rrggbb". */
   color: string;
+  /** Someone chose that colour for this block, so a theme's colour for its kind does not count here. */
+  ownColor?: true;
   parent: string | null;
   /** Position inside the parent; `prepare` fills it in for blocks that arrive without one. */
   x: number;
@@ -65,46 +68,56 @@ export interface Link {
   end?: Spot;
   /** The subgraph it lies in, when neither end is tied to a block. Left out for the board itself. */
   on?: string;
-  /** How it looks; each is left out when it is as usual. `width` is in pixels. */
+  /** How it looks; each is left out when it is as the theme says, or else as usual. `width` is in pixels. */
   color?: string;
   width?: number;
-  line?: 'dashed' | 'dotted';
+  line?: LineStyle;
   /** Where it bends, relative to its two ends. See links.ts. */
   via?: Point[];
   /** Bends are corners, not curves. */
   angled?: true;
 }
-/** What new blocks of a kind start with. */
+/** What a theme says of a kind: what new blocks of it start with, and how they all look. */
 export interface KindPattern {
   name: string;
   fields: string[];
+  /** The colour a new one starts with or, when `linked`, that of every block of this kind without a colour of its own. */
   color?: string;
+  linked?: true;
   /** How every block of this kind looks, unless it says otherwise itself. */
   look?: LookName;
 }
+/** How links with this label look, where they do not say otherwise themselves. */
+export interface LinkStyle {
+  name: string;
+  color?: string;
+  width?: number;
+  line?: LineStyle;
+}
+/** Each is left out when there are none. */
+export interface Theme {
+  kinds?: KindPattern[];
+  linkStyles?: LinkStyle[];
+}
 /** What a board says, without its place in storage. */
-export interface Content {
+export interface Content extends Theme {
   name: string;
   structure: Structure;
   detail: Detail;
   blocks: Block[];
   links: Link[];
   inbox: string[];
-  /** Left out when there are none. */
-  kinds?: KindPattern[];
 }
 export interface Board extends Content {
   id: string;
   updated: number;
 }
 /** Boards that belong together, with where each stands on the project's map. */
-export interface Project {
+export interface Project extends Theme {
   id: string;
   name: string;
   updated: number;
   boards: { id: string; x?: number; y?: number }[];
-  /** What new blocks of a kind start with on every board in it. */
-  kinds?: KindPattern[];
 }
 /** A link that leaves an exported part: `other` is the end outside it. */
 export interface OutsideLink extends Link {
@@ -182,7 +195,7 @@ export interface Rect extends Box {
 export type RectMap = Map<string, Rect>;
 /** All that `layout` needs to know of a board. */
 export type Drawable = Pick<Content, 'blocks' | 'links'> &
-  Partial<Pick<Board, 'id' | 'kinds' | 'detail' | 'structure'>>;
+  Partial<Pick<Board, 'id' | 'kinds' | 'linkStyles' | 'detail' | 'structure'>>;
 export interface Edge extends Spot {
   link: Link;
   /** SVG paths: the line, and its arrowheads. */

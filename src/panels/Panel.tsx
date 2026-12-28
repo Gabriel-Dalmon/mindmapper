@@ -26,6 +26,7 @@ import { Problem } from './Problem';
 import { ExportProject, ImportProject, ProjectPanel } from './Projects';
 import { PointTo } from './Refs';
 import { Templates } from './Templates';
+import { ThemePanel, UseTheme } from './Theme';
 
 function content(p: Panel): ReactNode {
   switch (p.name) {
@@ -87,6 +88,10 @@ function content(p: Panel): ReactNode {
       return <Restore text={p.text} />;
     case 'found':
       return <PickBoards found={p.found} />;
+    case 'theme':
+      return <ThemePanel id={p.id} />;
+    case 'useTheme':
+      return <UseTheme id={p.id} got={p.got} />;
     case 'problem':
       return <Problem />;
   }

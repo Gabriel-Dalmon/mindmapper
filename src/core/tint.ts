@@ -1,6 +1,7 @@
 // Colouring cards by what they say. Only the drawing changes: every block keeps its own colour.
 import { fieldColumns, low, textOf, type Column } from './cells';
 import { COLORS } from './layout';
+import { themed } from './theme';
 import type { Block, Content } from './types';
 
 /** After the theme's own five. */
@@ -25,7 +26,8 @@ export function tones(board: Content, by: Column): Tone[] {
 }
 const copies = new WeakMap<Block, Block>();
 /** The board as it is drawn. The same block gives the same copy, so only cards that changed are drawn again. */
-export function tinted<T extends Content>(board: T, by: Column | null): T {
+export function tinted<T extends Content>(plain: T, by: Column | null): T {
+  const board = themed(plain);
   const all = by && tones(board, by);
   if (!all || !all.length) return board;
   const color = new Map(all.map((t) => [low(t.value), t.color]));

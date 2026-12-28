@@ -1,11 +1,13 @@
 // What a link can be besides a plain line between two blocks: coloured, thick, dashed, bent, or with ends tied to nothing.
 import { isColor, rootOf } from './layout';
-import type { Content, Link, Loose, Point, Spot } from './types';
+import type { Content, Link, LinkStyle, Loose, Point, Spot } from './types';
 
 /** Thicknesses to choose from. Any number between is fine too. */
 export const WIDTHS = [1.5, 3, 7, 18] as const,
   USUAL = 3,
-  LINES = ['dashed', 'dotted'] as const;
+  LINES = ['solid', 'dashed', 'dotted'] as const,
+  /** What a theme can say of a link. */
+  STYLE_KEYS = ['color', 'width', 'line'] as const;
 export type Look = Pick<Link, 'color' | 'width' | 'line' | 'via' | 'angled'>;
 const STYLE = ['color', 'width', 'line', 'via', 'angled'] as const,
   MOST = 60;
@@ -78,6 +80,16 @@ const spot = (p: Loose | undefined): Spot | undefined => {
     y = num(p?.y);
   return x === null || y === null ? undefined : { x: Math.round(x), y: Math.round(y) };
 };
+/** Colour, thickness and dashes. Even the usual ones are kept: they may be there against a theme. */
+export function cleanLine(l: Loose): Omit<LinkStyle, 'name'> {
+  const out: Omit<LinkStyle, 'name'> = {},
+    color = String(l.color).toLowerCase(),
+    width = num(l.width);
+  if (isColor(color)) out.color = color;
+  if (width && width > 0) out.width = Math.min(60, Math.max(1, Math.round(width * 10) / 10));
+  if (LINES.includes(l.line)) out.line = l.line;
+  return out;
+}
 /** Unknown data in, without direction and label; null when an end is nowhere. `known`: ids of blocks, and whether each is a subgraph. */
 export function cleanEnds(l: Loose, known: Map<string, boolean>): Omit<Link, 'id' | 'dir' | 'label'> | null {
   const from = known.has(l.from) ? String(l.from) : '',
@@ -92,11 +104,7 @@ export function cleanEnds(l: Loose, known: Map<string, boolean>): Omit<Link, 'id
     if (!known.get(l.on)) return null; // its canvas is gone
     out.on = String(l.on);
   }
-  const color = String(l.color).toLowerCase(),
-    width = num(l.width);
-  if (isColor(color) && color !== 'plain') out.color = color;
-  if (width && width > 0 && width !== USUAL) out.width = Math.min(60, Math.max(1, Math.round(width * 10) / 10));
-  if (LINES.includes(l.line)) out.line = l.line;
+  Object.assign(out, cleanLine(l));
   const via = (Array.isArray(l.via) ? (l.via as unknown[][]) : [])
     .slice(0, MOST)
     .map((p) => [num(p?.[0], 1e5), num(p?.[1], 1e5)])

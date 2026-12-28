@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { COLORS, hexOf } from '../core/layout';
+import { patterns } from '../core/projects';
 import { keepStep } from '../core/store';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
@@ -20,9 +21,14 @@ export function Swatches({
   plain?: string;
 }) {
   const board = useBoard(),
+    theme = patterns(board),
     [mixing, setMixing] = useState<string[] | null>(null),
     custom = [
-      ...new Set([...board.blocks, ...board.links].map((x) => x.color ?? '').filter((c) => c.startsWith('#'))),
+      ...new Set(
+        [{ color: value }, ...board.blocks, ...board.links, ...(theme.kinds ?? []), ...(theme.linkStyles ?? [])]
+          .map((x) => x.color ?? '')
+          .filter((c) => c.startsWith('#')),
+      ),
     ].slice(0, 13);
   // While mixing, the swatches stay as they were: a new one could push the picker away under the finger.
   const swatches = mixing ?? custom;

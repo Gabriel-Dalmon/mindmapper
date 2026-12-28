@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { find, hexOf, inkOn, kidsOf, nameOf, pathOf } from '../core/layout';
 import { keyOf, targetOf } from '../core/refs';
+import { themed } from '../core/theme';
 import { shownFields } from '../core/totals';
 import type { Block, Board, Link, Ref } from '../core/types';
 import { endWalk, keepJot, untitled, walkBack, walkOver, walkReturn, walkTo } from '../state/actions';
 import { useReach } from '../state/refs';
-import { ui, useBoard, useUi } from '../state/ui';
+import { ui, useThemed, useUi } from '../state/ui';
 import { Button, TextArea } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
 import { Picture } from '../ui/Picture';
@@ -63,7 +64,7 @@ function Door({ to, how }: { to: Block; how: string }) {
 }
 /** The ways a block's refs lead: to blocks on this board, and to other boards. */
 function RefDoors({ refs, here }: { refs?: Ref[]; here: string }) {
-  const boards = useReach(refs),
+  const boards = useReach(refs).map(themed),
     [mine, others] = [true, false].map((same) => (refs ?? []).filter((r) => (r.board === here) === same));
   const door = (r: Ref) => {
     const to = targetOf(boards, r);
@@ -181,7 +182,7 @@ function Here({ board, b }: { board: Board; b: Block }) {
 }
 /** One block at a time, moving along its links. */
 export function Walk() {
-  const board = useBoard(),
+  const board = useThemed(),
     trail = useUi((s) => s.walk),
     over = useUi((s) => s.over.length > 0),
     b = find(board, trail?.at(-1) ?? null);

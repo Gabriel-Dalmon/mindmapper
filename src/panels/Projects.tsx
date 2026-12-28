@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { boardsIn, createProject, project, projectOf, projects, withPatterns } from '../core/projects';
 import { projectJSON, projectMarkdown, type ProjectText } from '../core/projecttext';
 import { compare } from '../core/merge';
+import { isEmpty, themeOf } from '../core/theme';
 import { S } from '../core/store';
 import type { Board } from '../core/types';
 import { closePanel, copyText, download, openPanel, plural, toast } from '../state/actions';
@@ -89,6 +90,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
             Tidy map
           </Button>
         )}
+        <Button onClick={() => openPanel({ name: 'theme', id })}>Theme…</Button>
         <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested links…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
         <Button onClick={() => saveProjectFile(p)}>Save as a file</Button>
@@ -132,10 +134,11 @@ export function ExportProject({ id }: { id: string }) {
     [format, setFormat] = useState<(typeof FORMATS)[number][0]>('ai'),
     [layout, setLayout] = useState(false),
     [hidden, setHidden] = useState(true),
+    [theme, setTheme] = useState(false),
     box = useRef<HTMLTextAreaElement>(null);
   if (!p) return null;
   const boards = boardsIn(p, all).map(withPatterns),
-    text = (format === 'ai' ? projectMarkdown : projectJSON)(p, boards, { layout, hidden });
+    text = (format === 'ai' ? projectMarkdown : projectJSON)(p, boards, { layout, hidden, theme });
   return (
     <Sheet title={`Export ${p.name}`}>
       <Segmented label="Format" options={FORMATS} value={format} onPick={setFormat} />
@@ -146,6 +149,11 @@ export function ExportProject({ id }: { id: string }) {
       <Check id="f-layout" checked={layout} onPick={setLayout}>
         Include layout (positions, sizes, colours)
       </Check>
+      {boards.some((b) => !isEmpty(themeOf(b))) && (
+        <Check id="f-with-theme" checked={theme} onPick={setTheme}>
+          Include theme (how kinds and links look)
+        </Check>
+      )}
       {boards.some((b) => b.blocks.some((k) => k.detail)) && (
         <Check id="f-hidden" checked={hidden} onPick={setHidden}>
           Include hidden notes

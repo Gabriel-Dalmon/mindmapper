@@ -2,7 +2,8 @@ import { useState, type ChangeEvent } from 'react';
 import { isBackup, readBackup } from '../core/backup';
 import { GUIDE, parse } from '../core/formats';
 import { apply, compare, type Difference } from '../core/merge';
-import { setPattern } from '../core/kinds';
+import { setPattern, styleLink } from '../core/kinds';
+import { isEmpty, readTheme } from '../core/theme';
 import { withPatterns } from '../core/projects';
 import { readProject, type ProjectText } from '../core/projecttext';
 import { change } from '../core/store';
@@ -26,6 +27,12 @@ export function Import() {
     if (isBackup(text)) {
       const got = readBackup(text);
       openPanel('error' in got ? { name: 'restore', text } : { name: 'found', found: got });
+      return;
+    }
+    const theme = readTheme(text);
+    if (theme) {
+      if (isEmpty(theme)) toast('That theme is empty.');
+      else openPanel({ name: 'useTheme', id: null, got: theme });
       return;
     }
     const whole = readProject(text);
@@ -106,9 +113,11 @@ export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {
     ui.setState({ panel: null, link: null });
     change((b) => apply(b, plan));
     const home = currentProject(),
-      kinds = plan.items.flatMap((i) => (i.on && i.what === 'kind' ? [i.kind] : []));
-    if (home && kinds.length) {
+      kinds = plan.items.flatMap((i) => (i.on && i.what === 'kind' ? [i.kind] : [])),
+      styles = plan.items.flatMap((i) => (i.on && i.what === 'linkStyle' ? [i.style] : []));
+    if (home && kinds.length + styles.length) {
       for (const k of kinds) setPattern(home, k);
+      for (const s of styles) styleLink(home, s.name, s);
       saveProject(home);
     }
     if (from) openPanel({ name: 'importProject', got: from });

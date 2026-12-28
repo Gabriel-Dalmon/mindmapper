@@ -65,7 +65,9 @@ Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks o
 
 An end of a link can also be tied to nothing and lie at a place on the canvas. A link's colour, thickness, dashes and bends are part of the layout: in Markdown they are a line starting with `~` under the link.
 
-A kind says how its blocks look as well as what they start with (`src/core/looks.ts`): as a card, a portrait or a bare label. A board can differ from its project, and a block from its board. Pictures are shrunk and kept apart from boards (`src/core/pictures.ts`); backups carry them, text exports do not.
+A board and a project each have a theme (`src/core/theme.ts`): the colour, look and starting fields of each kind of block, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
+
+Pictures are shrunk and kept apart from boards (`src/core/pictures.ts`); backups carry them, text exports do not.
 
 A block can have a drawn shape in place of a card (`src/core/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
 

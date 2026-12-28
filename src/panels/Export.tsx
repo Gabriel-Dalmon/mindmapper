@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
 import { withPatterns } from '../core/projects';
 import { get, put } from '../core/store';
+import { isEmpty, themeOf } from '../core/theme';
 import { tinted } from '../core/tint';
 import type { Part } from '../core/types';
 import { copyText, download, openPanel, plural } from '../state/actions';
@@ -27,10 +28,20 @@ interface Options {
   aiLayout: boolean;
   jsonLayout: boolean;
   hidden: boolean;
+  aiTheme: boolean;
+  jsonTheme: boolean;
   table: 'blocks' | 'links';
 }
 const KEY = 'blockplan.export',
-  START: Options = { format: 'ai', aiLayout: false, jsonLayout: true, hidden: true, table: 'blocks' };
+  START: Options = {
+    format: 'ai',
+    aiLayout: false,
+    jsonLayout: true,
+    hidden: true,
+    aiTheme: false,
+    jsonTheme: true,
+    table: 'blocks',
+  };
 function saved(): Options {
   try {
     const o: Options = { ...START, ...JSON.parse(get(KEY) ?? '{}') };
@@ -42,9 +53,9 @@ function saved(): Options {
 function write(b: Part, o: Options): [ext: string, text: string] {
   switch (o.format) {
     case 'ai':
-      return ['md', toMarkdown(b, { layout: o.aiLayout, hidden: o.hidden })];
+      return ['md', toMarkdown(b, { layout: o.aiLayout, hidden: o.hidden, theme: o.aiTheme })];
     case 'json':
-      return ['json', toJSON(b, { layout: o.jsonLayout, hidden: o.hidden })];
+      return ['json', toJSON(b, { layout: o.jsonLayout, hidden: o.hidden, theme: o.jsonTheme })];
     case 'mermaid':
       return ['txt', toMermaid(b)];
     case 'csv':
@@ -71,7 +82,8 @@ export function Export() {
     board = part(whole, scope),
     [ext, text] = write(board, o),
     csv = o.format === 'csv',
-    key = o.format === 'ai' ? 'aiLayout' : 'jsonLayout';
+    key = o.format === 'ai' ? 'aiLayout' : 'jsonLayout',
+    look = o.format === 'ai' ? 'aiTheme' : 'jsonTheme';
   return (
     <Sheet title="Export">
       <Segmented label="Format" options={FORMATS} value={o.format} onPick={(format) => set({ format })} />
@@ -109,6 +121,11 @@ export function Export() {
       {(o.format === 'ai' || o.format === 'json') && (
         <Check id="f-layout" checked={o[key]} onPick={(on) => set({ [key]: on })}>
           Include layout (positions, sizes, colours)
+        </Check>
+      )}
+      {(o.format === 'ai' || o.format === 'json') && !isEmpty(themeOf(board)) && (
+        <Check id="f-with-theme" checked={o[look]} onPick={(on) => set({ [look]: on })}>
+          Include theme (how kinds and links look)
         </Check>
       )}
       {o.format !== 'mermaid' && !(csv && o.table === 'links') && board.blocks.some((b) => b.detail) && (
