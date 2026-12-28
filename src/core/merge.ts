@@ -105,10 +105,14 @@ export function compare(board: Board, inc: Parsed): Plan {
   for (const p of inc.kinds ?? []) {
     const a = patternOf(board, p.name),
       says = (k: KindPattern) => k.fields.join(', ') || 'no fields',
-      kind = { ...p, ...(!p.color && a?.color ? { color: a.color } : {}) };
+      kind = {
+        ...p,
+        ...(!p.color && a?.color ? { color: a.color } : {}),
+        ...(!p.look && a?.look ? { look: a.look } : {}),
+      };
     if (!a) add('added', `Fields of ${p.name}`, says(p), { what: 'kind', kind });
     else if (!covers(a, p))
-      add('changed', `Fields of ${p.name}`, says(a) === says(p) ? 'colour' : `${says(a)} → ${says(p)}`, {
+      add('changed', `Fields of ${p.name}`, says(a) === says(p) ? 'how it looks' : `${says(a)} → ${says(p)}`, {
         what: 'kind',
         kind,
       });
@@ -191,6 +195,14 @@ export function compare(board: Board, inc: Parsed): Plan {
       set.w = n.w;
       set.h = n.h;
       says.push('size');
+    }
+    if (n.look && n.look !== a.look) {
+      set.look = n.look;
+      says.push(`shown as a ${n.look}`);
+    }
+    if (n.picture && n.picture !== a.picture) {
+      set.picture = n.picture;
+      says.push('picture');
     }
     if (n.shape && JSON.stringify(n.shape) !== JSON.stringify(a.shape)) {
       set.shape = n.shape;

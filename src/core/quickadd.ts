@@ -1,12 +1,13 @@
 // Adding a typed list of blocks and links to the open board.
 import { parse } from './formats';
-import { bringPatterns, followKind } from './kinds';
+import { bringPatterns, followKind, patternOf, setPattern } from './kinds';
+import { firstPattern, kindKey } from './looks';
 import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
 import { canvasOf, isLoose, shift } from './links';
 import { patterns } from './projects';
 import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
-import type { Parsed, Spot } from './types';
+import type { Block, Parsed, Spot } from './types';
 
 interface Where {
   root: string | null;
@@ -45,12 +46,18 @@ export function quickAdd(text: string, where: Where) {
   }
   return addParts(got, where);
 }
+const same = (a: Block, b: Block) => kindKey(a.kind) === kindKey(b.kind);
 /** Adds blocks whose ids are free on the open board, with the links between them. */
 export function addParts(got: Parsed, { root, into, centre }: Where) {
   got.blocks.forEach((n, i) => {
     if (!got.given.get(n.id)?.color) n.color = randomColor(i ? got.blocks.slice(0, i) : S.board.blocks);
   });
   const kinds = patterns(S.board);
+  for (const n of got.blocks) {
+    const first = firstPattern(n.kind);
+    if (first && ![kinds, got].some((k) => patternOf(k, n.kind)) && !S.board.blocks.some((b) => same(b, n)))
+      setPattern(got, first);
+  }
   bringPatterns(kinds, got);
   for (const n of got.blocks) {
     const { color } = n;
@@ -59,13 +66,16 @@ export function addParts(got: Parsed, { root, into, centre }: Where) {
   }
   got.structure = S.board.structure;
   got.detail = S.board.detail;
+  const own = got.kinds;
+  got.kinds = kinds.kinds; // to be measured as they will look
   prepare(got);
+  const m = layout(got);
+  got.kinds = own;
   const tops = got.blocks.filter((b) => !b.parent);
   const moved = { x: 0, y: 0 };
   change((b) => {
     if (tops.length) {
-      const m = layout(got),
-        x0 = Math.min(...tops.map((t) => t.x)),
+      const x0 = Math.min(...tops.map((t) => t.x)),
         y0 = Math.min(...tops.map((t) => t.y)),
         w = Math.max(...tops.map((t) => t.x + m.get(t.id)!.w)) - x0,
         h = Math.max(...tops.map((t) => t.y + m.get(t.id)!.h)) - y0,

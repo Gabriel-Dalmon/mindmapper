@@ -1,9 +1,10 @@
 import { memo, type CSSProperties } from 'react';
-import { hexOf, inkOn, REF_MARK } from '../core/layout';
+import { faceless, hexOf, inkOn, REF_MARK } from '../core/layout';
 import { keyOf } from '../core/refs';
+import { pictureOf } from '../core/pictures';
 import { shapePath } from '../core/shape';
 import { tagged } from '../core/tags';
-import type { Rect, Ref } from '../core/types';
+import type { Box, Rect, Ref } from '../core/types';
 import { Icon } from '../ui/Icon';
 
 interface Props {
@@ -35,6 +36,18 @@ const Text = ({ kind, lines, top, refs }: { kind: string; lines: string[]; top: 
     </pre>
   ) : null;
 
+function Pic({ at, id }: { at: Box; id?: string }) {
+  const src = pictureOf(id),
+    place = { left: at.x, top: at.y, width: at.w, height: at.h };
+  return src ? (
+    <img className="pic" src={src} alt="" draggable={false} style={place} />
+  ) : (
+    <svg className="pic none-yet" style={place} aria-hidden="true">
+      <path d={faceless(0, 0, at.w, at.h)} />
+    </svg>
+  );
+}
+
 function Card({ r, selected, near, lift, drop }: Props) {
   const { b, mini } = r,
     color = hexOf(b.color),
@@ -47,6 +60,8 @@ function Card({ r, selected, near, lift, drop }: Props) {
       box: r.box,
       shape: b.shape,
       graph: b.graph,
+      [r.look]: r.look !== 'card',
+      pictured: r.pic,
       shut: r.corner === 'shut',
       sel: selected,
       near: near && !selected,
@@ -63,7 +78,8 @@ function Card({ r, selected, near, lift, drop }: Props) {
   } as CSSProperties;
   const words = (
     <>
-      <Text kind="t" lines={r.title} top={12} />
+      {r.pic && <Pic at={r.pic} id={b.picture} />}
+      <Text kind="t" lines={r.title} top={r.titleY} />
       <Text kind="k" lines={r.kind} top={r.kindY} />
       <Text kind="f" lines={r.rows} top={r.rowsY} />
       <Text kind="n" lines={r.note} top={r.noteY} refs={b.refs} />
@@ -159,6 +175,9 @@ const seen = (r: Rect) =>
     r.marks,
     r.marksY,
     r.face,
+    r.look,
+    r.pic,
+    r.titleY,
   ]);
 /** A block on the map. Drawn again only when something about it changed, so big boards stay quick. */
 export const BlockCard = memo(

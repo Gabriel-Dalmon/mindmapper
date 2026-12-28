@@ -1,9 +1,9 @@
 // Every block of a project as one list, whichever board it is on.
 import { fieldColumns, low, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
 import { csv } from './formats';
-import { bringPatterns, followKind, patternOf } from './kinds';
+import { bringPatterns, patternOf } from './kinds';
 import { bounds, find, freeSpot, kidsOf, layout, randomColor, reflow } from './layout';
-import { boardsIn, patterns } from './projects';
+import { boardsIn, giveKind } from './projects';
 import { edit, newId } from './store';
 import { sumIn } from './totals';
 import type { Block, Board, Content, Project } from './types';
@@ -66,10 +66,10 @@ export function setCell(board: string, block: string, col: Column, text: string)
     next = structuredClone(old);
   if (v === valueOf({ links: [] }, old, col)) return null;
   setValue(next, col, col.startsWith('f:') ? sumIn(v) : v);
-  if (col === 'kind') edit(board, (b) => followKind(patterns(b), next), true);
+  if (col === 'kind') edit(board, (b) => giveKind({ ...b }, next), true); // the board itself is only read here
   const step = { board, block, was, now: partsOf(next) };
   if (same(was, step.now)) return null;
-  return put(step, step.now) && step;
+  return put(step, step.now, col === 'kind') && step;
 }
 /** False when the block was changed since, or is gone. */
 export function unsetCell(step: Step) {
@@ -103,9 +103,9 @@ export function addRow(board: string, title: string, kind: string): Step | false
       y: 0,
       open: true,
     };
-    followKind(patterns(b), it);
+    giveKind(b, it);
     const all = bounds(layout(b)),
-      { w, h } = layout({ detail: b.detail, blocks: [it], links: [] }).get(it.id)!;
+      { w, h } = layout({ id: b.id, kinds: b.kinds, detail: b.detail, blocks: [it], links: [] }).get(it.id)!;
     if (all)
       Object.assign(it, freeSpot(b, null, w, h, Math.min(...kidsOf(b, null).map((k) => k.x)), all.y + all.h + 28));
     b.blocks.push(it);
@@ -113,9 +113,11 @@ export function addRow(board: string, title: string, kind: string): Step | false
   });
   return !!ok && !!step && step;
 }
-const put = ({ board, block }: Step, parts: Parts) =>
+const put = ({ board, block }: Step, parts: Parts, fresh = false) =>
   edit(board, (b) => {
-    Object.assign(find(b, block)!, structuredClone(parts));
+    const it = find(b, block)!;
+    Object.assign(it, structuredClone(parts));
+    if (fresh) giveKind(b, it); // the board may learn what the kind looks like
     reflow(b, block);
   });
 

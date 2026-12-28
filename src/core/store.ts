@@ -10,6 +10,8 @@ export const BOARD = 'blockplan.board.',
   STARTER = 'blockplan.starter.';
 const mem = new Map<string, string>();
 export let ok = true;
+/** Goes up with every change to a project, here or in another tab. */
+export let projectsAt = 0;
 export const get = (k: string): string | null => {
   try {
     return localStorage.getItem(k);
@@ -20,6 +22,7 @@ export const get = (k: string): string | null => {
 };
 export const put = (k: string, v: string) => {
   mem.set(k, v);
+  if (k.startsWith(PROJECT)) projectsAt++;
   try {
     localStorage.setItem(k, v);
     ok = true;
@@ -30,6 +33,7 @@ export const put = (k: string, v: string) => {
 };
 const del = (k: string) => {
   mem.delete(k);
+  if (k.startsWith(PROJECT)) projectsAt++;
   try {
     localStorage.removeItem(k);
   } catch {
@@ -217,6 +221,7 @@ export const newId = (b: Pick<Content, 'blocks'>) => {
   return 'b' + n;
 };
 addEventListener('storage', (e) => {
+  if (!e.key || e.key.startsWith(PROJECT)) projectsAt++;
   if (S.board && e.key === BOARD + S.board.id && e.newValue) {
     const b = load(S.board.id);
     if (b) {

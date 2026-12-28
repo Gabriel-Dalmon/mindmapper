@@ -11,9 +11,12 @@ Read README.md first: it has the commands, the file map and the release steps.
 - Project templates live under `blockplan.starter.*`, each with its boards inside. Whatever is kept for people has to be in the backup too (`src/core/backup.ts`).
 - A field value of `=sum` is a rule, not text: show it with `shownFields()` or `textOf()` (`src/core/totals.ts`, `src/core/cells.ts`).
 - A block with a `shape` (`src/core/shape.ts`) is drawn as large as its contents need, but its own `w` and `h` never follow: a `Rect` says where it is drawn (`sx`, `sy`) and where its contents are measured from (`ox`, `oy`). Shapes push nothing aside and are never pushed.
+- An end of a link may be tied to nothing (`from` or `to` is `''`, `src/core/links.ts`). Use `joining()` where only links between blocks count, `goesWith()` to remove links with blocks, and `copied()` to copy them.
+- How a card looks is said by the block, else the board's kind, else the project's kind (`src/core/looks.ts`). There is one kind of block: a look only changes how it is drawn.
+- Pictures are kept apart from boards under `blockplan.picture.*` (`src/core/pictures.ts`), and a block only names one. Whatever stores boards somewhere new has to count as using them in `sweep()`.
 - An @name in a note leads where the ref of that name does, and the ref goes when the name does (`src/core/tags.ts`).
 - Projects live under `blockplan.project.*`, and boards do not mention them. New boards are made with `startBoard()`, so they join the project on screen.
-- Anything that gives a block its kind calls `followKind()` with `patterns(board)`, so the block gets the fields that kind starts with.
+- Anything that gives a block its kind calls `giveKind()` (`src/core/projects.ts`), so the block gets the fields that kind starts with.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.
 - Whatever copies blocks or boards calls `repoint()` from `src/core/refs.ts`, so that refs to the original follow the copy.
 - Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in `src/state/actions.ts`.

@@ -1,6 +1,7 @@
 // The data every module shares. A board is stored as JSON in exactly this shape.
 export type Direction = '->' | '<->' | '--';
 export type Detail = 'names' | 'summary' | 'full';
+export type LookName = 'card' | 'portrait' | 'label';
 export type Structure = 'free' | 'tree' | 'flow' | 'states';
 
 export interface Field {
@@ -48,6 +49,10 @@ export interface Block {
   shape?: Dot[];
   /** Where the shape lies around the contents of its subgraph, once someone has set it. Its height follows from its width. */
   area?: { x: number; y: number; w: number };
+  /** Only when it looks other than its kind does. */
+  look?: LookName;
+  /** The id of a picture, kept apart from boards. See pictures.ts. */
+  picture?: string;
 }
 export interface Link {
   id: string;
@@ -74,6 +79,8 @@ export interface KindPattern {
   name: string;
   fields: string[];
   color?: string;
+  /** How every block of this kind looks, unless it says otherwise itself. */
+  look?: LookName;
 }
 /** What a board says, without its place in storage. */
 export interface Content {
@@ -147,7 +154,13 @@ export interface Rect extends Box {
   box: boolean;
   corner: '' | 'enter' | 'open' | 'shut';
   open: boolean;
+  look: LookName;
+  /** Where its picture goes, from its own corner. */
+  pic?: Box;
   title: string[];
+  /** Where its name starts, and how high each line of it is. */
+  titleY: number;
+  lh: number;
   kind: string[];
   rows: string[];
   note: string[];
@@ -168,7 +181,8 @@ export interface Rect extends Box {
 }
 export type RectMap = Map<string, Rect>;
 /** All that `layout` needs to know of a board. */
-export type Drawable = Pick<Content, 'blocks' | 'links'> & Partial<Pick<Content, 'detail' | 'structure'>>;
+export type Drawable = Pick<Content, 'blocks' | 'links'> &
+  Partial<Pick<Board, 'id' | 'kinds' | 'detail' | 'structure'>>;
 export interface Edge extends Spot {
   link: Link;
   /** SVG paths: the line, and its arrowheads. */

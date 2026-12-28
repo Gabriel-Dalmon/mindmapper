@@ -218,3 +218,10 @@ button.tag {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.here .shown {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 38vh;
+  margin-bottom: 14px;
+  border-radius: var(--radius-card);
+}

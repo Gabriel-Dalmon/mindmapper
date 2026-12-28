@@ -9,7 +9,8 @@ export const bare = (c: Content & { id?: string }): Content => ({
   ...c,
   inbox: [],
   blocks: c.blocks.map((b) => {
-    const it: Block = { ...b, note: '', detail: '', fields: b.fields.map((f) => ({ ...f, value: '' })) };
+    const { picture: _, ...rest } = b,
+      it: Block = { ...rest, note: '', detail: '', fields: b.fields.map((f) => ({ ...f, value: '' })) };
     setRefs(it, b.refs?.filter((r) => r.board === HERE || r.board === c.id) ?? []); // other boards are content
     return it;
   }),

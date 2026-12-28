@@ -116,6 +116,9 @@ export function Export() {
           Include hidden notes
         </Check>
       )}
+      {(o.format === 'ai' || o.format === 'json') && board.blocks.some((b) => b.picture) && (
+        <p>Pictures stay out of this text. A backup has them.</p>
+      )}
       <Code id="f-out" ref={box} value={text} aria-label="Exported text" />
       <Row>
         <Button look="fill" onClick={() => copyText(text, box.current)}>
@@ -124,7 +127,7 @@ export function Export() {
         <Button onClick={() => download(ext, csv ? '\ufeff' + text : text)}>
           {csv ? 'Save table' : `Save .${ext}`}
         </Button>
-        {whole.blocks.length > 0 && (
+        {whole.blocks.length + whole.links.length > 0 && (
           <Button onClick={() => download('png', toPNG(tinted(whole, tint), root))}>
             {root ? 'Save picture of this subgraph' : 'Save picture'}
           </Button>

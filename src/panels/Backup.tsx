@@ -199,7 +199,7 @@ export function PickBoards({ found }: { found: Found }) {
     unread = counted(found.bad);
   const set = (i: Item, patch: Partial<Item>) => setItems(items.map((x) => (x === i ? { ...x, ...patch } : x)));
   const restore = () => {
-    const did = restoreBoards(chosen, together, sets);
+    const did = restoreBoards(chosen, together, sets, found.pictures);
     if (!did)
       return setError(
         'There is not enough storage in this browser, so nothing was restored and your boards are as they were. Tick fewer boards, or delete some first.',

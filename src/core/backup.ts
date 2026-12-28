@@ -2,6 +2,7 @@
 import type { Board, Content, Loose, Project } from './types';
 import { clean } from './formats';
 import { templates } from './own';
+import { isPicture, isPictureId, pictureKey, pictureOf, picturesIn } from './pictures';
 import { cleanProject, project, projects } from './projects';
 import { repoint } from './refs';
 import { cleanStarter, starters, type Starter } from './starters';
@@ -100,7 +101,8 @@ export function makeBackup(only?: Project): Made {
   const boards = collect('boards'),
     own = collect('templates'),
     groups = only ? [only] : projects(),
-    sets = only ? [] : starters();
+    sets = only ? [] : starters(),
+    pictures = picturesIn([...boards, ...own, ...sets.flatMap((t) => t.content)]);
   return {
     at,
     damaged,
@@ -118,6 +120,7 @@ export function makeBackup(only?: Project): Made {
       ...(own.length ? { templates: own } : {}),
       ...(groups.length ? { projects: groups } : {}),
       ...(sets.length ? { starters: sets } : {}),
+      ...(Object.keys(pictures).length ? { pictures } : {}),
     }),
   };
 }
@@ -167,6 +170,8 @@ export interface Found {
   items: Item[];
   groups: Group[];
   kits: Kit[];
+  /** Every picture that came along, by id. */
+  pictures: Record<string, string>;
   /** How many of each could not be read. */
   bad: Count;
   created: number;
@@ -216,7 +221,10 @@ export function readBackup(text: string): Found | { error: string } {
         same = !!mine && !!starter && core(mine) === core(starter);
       return starter ? [{ starter, same, taken: !!mine, on: !mine }] : [];
     });
-  return { items, groups, kits, bad, created: Date.parse(data.created) };
+  const pictures = Object.fromEntries(
+    Object.entries((data.pictures ?? {}) as Loose).filter(([id, v]) => isPictureId(id) && isPicture(v)),
+  );
+  return { items, groups, kits, pictures, bad, created: Date.parse(data.created) };
 }
 function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad: Found['bad']) {
   const here = new Map(store.list(KEYS[what]).map((b) => [b.id, b])),
@@ -253,7 +261,12 @@ function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad
   }
 }
 /** Writes the chosen boards, templates and projects, or none when storage is full. Returns the boards' ids and a way back. */
-export function restoreBoards(chosen: Item[], groups: Project[] = [], kits: Kit[] = []) {
+export function restoreBoards(
+  chosen: Item[],
+  groups: Project[] = [],
+  kits: Kit[] = [],
+  pictures: Found['pictures'] = {},
+) {
   const ids = (what: 'boards' | 'templates') => new Set(store.dump(KEYS[what]).map((d) => d.id)),
     all = { boards: ids('boards'), templates: ids('templates') };
   const copies = new Map<string, string>(); // boards that come back under a new id
@@ -301,7 +314,12 @@ export function restoreBoards(chosen: Item[], groups: Project[] = [], kits: Kit[
     const t = taken ? { ...starter, id: store.makeId(), name: starter.name + ' (restored)' } : starter;
     return { key: store.STARTER + t.id, raw: JSON.stringify(t) };
   });
-  const back = store.writeAll([...entries, ...together, ...sets]);
+  // Only the pictures these need, and none that is here already.
+  const used = [...entries, ...sets],
+    shown = Object.entries(pictures)
+      .filter(([id]) => !pictureOf(id) && used.some((e) => e.raw.includes(id)))
+      .map(([id, raw]) => ({ key: pictureKey(id), raw }));
+  const back = store.writeAll([...shown, ...entries, ...together, ...sets]);
   return back && { ids: entries.filter((e) => !e.template).map((e) => e.id), back };
 }
 /** Something changed that is not in the last backup. Cheap, because it runs on every edit. */
