@@ -2,6 +2,7 @@
 import { must, reflow, rootOf } from '../core/layout';
 import { change, redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
+import { listKey } from '../views/list';
 import { viewKey } from '../views/state';
 import { closePanel, createAt, endWalk, enter, openPanel, removeBlock, select, startWalk } from './actions';
 import { closeAtlas, showBoard } from './projects';
@@ -38,7 +39,7 @@ function key(e: KeyboardEvent) {
     if (e.key === 'Escape') endWalk();
     return;
   }
-  if (atlas) return atlasKey(e);
+  if (atlas) return ui.getState().list ? listKey(e) : atlasKey(e);
   if (e.key === 'Escape') return escape();
   const at = e.target as Element;
   if (at.closest('input,textarea,select')) return;

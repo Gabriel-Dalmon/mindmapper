@@ -1,11 +1,12 @@
 import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
+import { matches } from '../core/cells';
 import { kidsOf, pathOf } from '../core/layout';
 import type { Block } from '../core/types';
 import { untitled } from '../state/actions';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Cell } from './Cell';
-import { addBelow, beside, closeViews, indent, matches, openMenu, outdent, shift, toggle, useView } from './state';
+import { addBelow, beside, closeViews, indent, openMenu, outdent, shift, toggle, useView } from './state';
 
 /** Every block as an indented list. Searching shows the matches only, without their levels. */
 export function Outline() {

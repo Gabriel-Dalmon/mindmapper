@@ -12,6 +12,7 @@ import { Export } from './Export';
 import { Capture, SendIdea, SortIdeas } from './Ideas';
 import { Import, Review } from './Import';
 import { InsertBoard } from './InsertBoard';
+import { ExportBlocks } from './ExportBlocks';
 import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
 import { Problem } from './Problem';
@@ -55,6 +56,8 @@ function content(p: Panel): ReactNode {
       return <ProjectPanel id={p.id} focus={p.focus} />;
     case 'exportProject':
       return <ExportProject id={p.id} />;
+    case 'exportBlocks':
+      return <ExportBlocks id={p.id} />;
     case 'importProject':
       return <ImportProject got={p.got} />;
     case 'copyBackup':

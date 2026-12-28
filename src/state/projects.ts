@@ -30,10 +30,12 @@ export function useProject(): Project | null {
   return currentProject();
 }
 
-export function openAtlas(id: string) {
+export function openAtlas(id: string, list = false) {
   if (!project(id)) return toast('That project is not in this browser.');
-  ui.setState({ atlas: id, panel: null, linking: null, toast: null });
+  ui.setState({ atlas: id, list, panel: null, linking: null, toast: null });
 }
+/** What the project's map can do for a panel over it. */
+export const map: { tidy?: () => void } = {};
 export const closeAtlas = () => ui.setState({ atlas: null, panel: null });
 /** Opens a board from anywhere, the one behind the project's map included. */
 export function showBoard(id: string) {

@@ -214,6 +214,30 @@ textarea.vedit {
   width: 36px;
   color: var(--soft);
 }
+.vwho {
+  flex: 1;
+  min-width: 0;
+}
+.vwho small {
+  display: block;
+  margin-top: -8px;
+  padding: 0 6px 6px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.vwho .vedit + small {
+  margin-top: 0;
+}
+.vtop h1 {
+  flex: 1;
+  min-width: 0;
+  padding-left: 6px;
+}
+#atlas > #toast {
+  bottom: 72px;
+}
 .vbody td .vname {
   font-weight: 400;
 }

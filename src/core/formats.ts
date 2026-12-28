@@ -372,7 +372,7 @@ const cell = (v: unknown) => {
   if (/^\s*[=+\-@]|^[\t\r]/.test(s) && !/^[-+]?\d+([.,]\d+)?%?$/.test(s)) s = "'" + s;
   return /[",;\n\r\t]|^\s|\s$/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
-const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+export const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 export function toBlocksCSV(board: Part, { hidden = true }: Want = {}) {
   const by = new Map(board.blocks.map((b) => [b.id, b])),
     names = new Map<string, string>(),

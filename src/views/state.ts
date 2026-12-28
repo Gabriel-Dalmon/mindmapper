@@ -2,6 +2,17 @@
 // This file holds what they are showing and how typing in place works; the components only draw it.
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
+import {
+  fieldColumns,
+  fieldOf,
+  low,
+  matches,
+  setValue,
+  sortRows,
+  valueOf,
+  type Column,
+  type Sort,
+} from '../core/cells';
 import { fieldName } from '../core/formats';
 import { followKind } from '../core/kinds';
 import { patterns } from '../core/projects';
@@ -16,17 +27,11 @@ import { ui } from '../state/ui';
 
 export const PAGE = 40;
 export type Tab = 'outline' | 'table';
-/** 'title', 'kind', 'links' or 'f:<field name>'. */
-export type Column = string;
 /** The cell being typed in; `had` is whether the field existed. */
 export interface Edit {
   id: string;
   col: Column;
   had: boolean;
-}
-interface Sort {
-  col: Column;
-  dir: 1 | -1;
 }
 interface ViewState {
   tab: Tab;
@@ -72,21 +77,6 @@ const now = useView.getState,
   set = useView.setState,
   get = (id: string | null) => find(S.board, id);
 
-export const low = (s: unknown) => String(s ?? '').toLowerCase();
-const fieldOf = (b: Block, name: string) => b.fields.find((f) => low(f.name) === low(name));
-export function valueOf(board: Content, b: Block, col: Column): string {
-  if (col === 'title') return b.title;
-  if (col === 'kind') return b.kind;
-  if (col === 'links') return String(board.links.filter((l) => l.from === b.id || l.to === b.id).length);
-  return fieldOf(b, col.slice(2))?.value || '';
-}
-export function matches(b: Block, query: string) {
-  const s = low(query.trim());
-  return (
-    !s || low([b.title, b.kind, b.note, b.detail, ...b.fields.flatMap((f) => [f.name, f.value])].join('\n')).includes(s)
-  );
-}
-
 let mine = false;
 /** Edits made here leave the rows where they are; anything else that changes the board sorts them again. */
 function change(fn: (b: Board) => void, key?: string) {
@@ -110,10 +100,8 @@ function reorder(patch: Partial<ViewState> = {}) {
     kind = k && board.blocks.some((b) => b.kind === k) ? k : null,
     list = board.blocks.filter((b) => (!kind || b.kind === kind) && matches(b, query));
   if (sort) {
-    const { col, dir } = sort,
-      n = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }),
-      v = new Map(list.map((b) => [b, valueOf(board, b, col)]));
-    list.sort((a, b) => +!v.get(a) - +!v.get(b) || dir * n.compare(v.get(a)!, v.get(b)!));
+    const { col, dir } = sort;
+    sortRows(list, dir, (b) => valueOf(board, b, col));
   }
   const last = Math.max(0, Math.ceil(list.length / PAGE) - 1);
   set({ ...patch, kind, order: list.map((b) => b.id), page: Math.min(page, last) });
@@ -183,17 +171,13 @@ export const askColumn = (adding: boolean) => {
   flushSync(() => set({ adding }));
 };
 export function columns(board: Board, { order, extra, edit }: Pick<ViewState, 'order' | 'extra' | 'edit'>) {
-  const seen = new Map<string, { name: string; n: number }>(),
-    blocks = new Map(board.blocks.map((b) => [b.id, b]));
-  const add = (name: string, n: number) => {
-    const c = seen.get(low(name));
-    if (c) c.n += n;
-    else seen.set(low(name), { name, n });
-  };
-  for (const id of order) for (const f of blocks.get(id)?.fields ?? []) add(f.name, 1);
-  for (const n of extra) add(n, 0);
-  if (edit?.col.startsWith('f:')) add(edit.col.slice(2), 0);
-  const fields = [...seen.values()].sort((a, b) => b.n - a.n).map((c): [Column, string] => ['f:' + c.name, c.name]);
+  const blocks = new Map(board.blocks.map((b) => [b.id, b])),
+    typing = edit?.col.startsWith('f:') ? [edit.col.slice(2)] : [];
+  const fields = fieldColumns(
+    order.map((id) => blocks.get(id)).filter((b) => b !== undefined),
+    [],
+    [...extra, ...typing],
+  );
   return [['title', 'Name'], ['kind', 'Kind'], ...fields, ['links', 'Links']] as [col: Column, name: string][];
 }
 /** Adds a column, or goes to the one there is. False when the text is no name. */
@@ -217,16 +201,6 @@ export function addColumn(text: string) {
 function moveTo(patch: Partial<ViewState>) {
   $('v-keep')?.focus({ preventScroll: true });
   flushSync(() => set(patch));
-}
-function setValue(b: Block, col: Column, v: string) {
-  if (col === 'title') b.title = v;
-  else if (col === 'kind') b.kind = v.replace(/[()]/g, '');
-  else {
-    const name = col.slice(2),
-      f = fieldOf(b, name);
-    if (f) f.value = v;
-    else if (v) b.fields.push({ name, value: v });
-  }
 }
 export function type({ id, col }: Edit, text: string) {
   change(

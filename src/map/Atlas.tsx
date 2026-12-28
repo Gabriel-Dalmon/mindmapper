@@ -6,11 +6,13 @@ import { get, put } from '../core/store';
 import type { Content, Project, RectMap } from '../core/types';
 import { useBoards } from '../panels/Search';
 import { openPanel, toast } from '../state/actions';
-import { closeAtlas, saveProject, showBoard, startBoard } from '../state/projects';
+import { closeAtlas, map as atlasMap, saveProject, showBoard, startBoard } from '../state/projects';
 import { useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
 import { Icon } from '../ui/Icon';
+import { BlockList } from '../views/BlockList';
+import { openList } from '../views/list';
 import { BlockCard } from './BlockCard';
 import { LinkLabel, LinkLine } from './Links';
 import { Tool, ToastBar } from './Tools';
@@ -224,6 +226,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
   };
   useLayoutEffect(() => {
     last.current = { p, content, map };
+    atlasMap.tidy = tidy;
   });
   useLayoutEffect(() => {
     const v = (view.current = new View(stage.current!, world.current!, 'blockplan.view.project.' + p.id));
@@ -279,7 +282,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
       </div>
       <nav aria-label="Project tools">
         <Tool icon="edit" text="Edit" onPick={() => openPanel({ name: 'project', id: p.id })} />
-        <Tool icon="tiles" text="Tidy" onPick={tidy} />
+        <Tool icon="views" text="List" onPick={() => openList(p.id)} />
         <Tool
           icon="add"
           text="Add"
@@ -297,6 +300,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
 }
 function Open({ id }: { id: string }) {
   const changed = useUi((s) => s.boards),
+    list = useUi((s) => s.list),
     all = useBoards(),
     p = useMemo(() => project(id), [id, changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
   const content = useMemo(() => p && atlas(p, all), [p, all]);
@@ -304,6 +308,7 @@ function Open({ id }: { id: string }) {
     if (!p) closeAtlas(); // deleted in another tab
   }, [p]);
   if (!p || !content) return null;
+  if (list) return <BlockList p={p} />;
   return (
     <>
       <header>
