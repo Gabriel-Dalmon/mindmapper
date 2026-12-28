@@ -61,6 +61,8 @@ The board is `this` for what is in the same text, since a text gets its board id
 
 A project (`src/core/projects.ts`) names a set of boards and says where each stands on the project's own map, `src/map/Atlas.tsx`. It has a storage key of its own and boards do not mention it, so earlier versions and backups are unaffected. A board is in one project at most. What a kind starts with is shared by all boards of a project; `patterns()` works it out.
 
+Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks of all its boards in one table to filter, sort, edit and export. An edit goes to the block's own board, open or not.
+
 As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.
 
 ### Addresses
@@ -69,7 +71,7 @@ As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by
 
 `#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table]`
 
-`#/project/<project>`
+`#/project/<project>[/blocks]`
 
 Addresses work only in the browser that holds the board. Opening something adds a step to the history; selecting does not.
 

@@ -5,10 +5,20 @@ import { projectJSON, projectMarkdown, type ProjectText } from '../core/projectt
 import { compare } from '../core/merge';
 import { S } from '../core/store';
 import type { Board } from '../core/types';
-import { copyText, download, openPanel, plural, toast } from '../state/actions';
-import { deleteProject, openAtlas, putIn, saveProject, showBoard, startBoard, useProject } from '../state/projects';
+import { closePanel, copyText, download, openPanel, plural, toast } from '../state/actions';
+import {
+  deleteProject,
+  map,
+  openAtlas,
+  putIn,
+  saveProject,
+  showBoard,
+  startBoard,
+  useProject,
+} from '../state/projects';
 import { useUi } from '../state/ui';
 import { Button, Check, Code, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
+import { openList } from '../views/list';
 import { saveProjectFile } from './Backup';
 import { useBoards } from './Search';
 import { Sheet } from './Sheet';
@@ -66,6 +76,17 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
         {atlas !== id && (
           <Button look="fill" onClick={() => openAtlas(id)}>
             Open project
+          </Button>
+        )}
+        {atlas !== id && <Button onClick={() => openList(id)}>List all blocks</Button>}
+        {atlas === id && (
+          <Button
+            onClick={() => {
+              closePanel();
+              map.tidy?.();
+            }}
+          >
+            Tidy map
           </Button>
         )}
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>

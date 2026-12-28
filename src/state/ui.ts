@@ -27,6 +27,7 @@ export type Panel =
   | { name: 'review'; inc: Parsed; from?: ProjectText }
   | { name: 'project'; id: string; focus?: boolean }
   | { name: 'exportProject'; id: string }
+  | { name: 'exportBlocks'; id: string }
   | { name: 'importProject'; got: ProjectText }
   | { name: 'copyBackup'; made: Made }
   | { name: 'restore'; text: string }
@@ -72,6 +73,8 @@ export interface Ui {
   jot: string;
   /** The project whose map is open, over the board's. */
   atlas: string | null;
+  /** That project shows its list of blocks in place of its map. */
+  list: boolean;
   /** Outline and table are open. */
   views: boolean;
   toast: Toast | null;
@@ -97,6 +100,7 @@ export const useUi = create<Ui>()(() => ({
   been: new Set(),
   jot: '',
   atlas: null,
+  list: false,
   views: false,
   toast: null,
   due: false,

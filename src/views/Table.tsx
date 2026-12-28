@@ -1,10 +1,11 @@
+import { low, valueOf, type Column } from '../core/cells';
 import { find } from '../core/layout';
 import type { Block } from '../core/types';
 import { untitled } from '../state/actions';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Cell } from './Cell';
-import { closeViews, columns, low, PAGE, show, useView, valueOf, type Column } from './state';
+import { closeViews, columns, PAGE, show, useView } from './state';
 
 /** One row per block, one column per field, a page at a time. */
 export function Table() {

@@ -1,12 +1,13 @@
 // The address follows what is open, so Back undoes one step of moving around, a reload returns to the same place,
 // and a place can be bookmarked. Boards live in this browser only, so an address means nothing in another one.
-//   #/project/<project>
+//   #/project/<project>[/blocks]
 //   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { find, nameOf, rootOf } from '../core/layout';
 import { project } from '../core/projects';
 import { dump, onChange, open, put, S } from '../core/store';
 import { centre, inSight } from '../map/camera';
+import { openList } from '../views/list';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
 import { editBlock, endWalk, enter, go, select, startWalk, tapLink, toast, walkBack } from './actions';
 import { openAtlas } from './projects';
@@ -15,6 +16,8 @@ import { ui } from './ui';
 export interface Route {
   /** A project's map. The board behind it is not named. */
   project?: string;
+  /** The project's list of blocks. */
+  blocks?: boolean;
   board: string;
   in?: string;
   block?: string;
@@ -33,7 +36,8 @@ export function parse(hash: string): Route | null {
   }
   const [board, ...rest] = parts;
   if (!board) return null;
-  if (board === 'project') return rest[0] ? { board: '', project: rest[0] } : null;
+  if (board === 'project')
+    return rest[0] ? { board: '', project: rest[0], ...(rest[1] === 'blocks' && { blocks: true }) } : null;
   const r: Route = { board };
   for (let i = 0; i < rest.length; i++) {
     const p = rest[i];
@@ -44,7 +48,7 @@ export function parse(hash: string): Route | null {
   return r;
 }
 export function write(r: Route) {
-  if (r.project) return '#/project/' + encodeURIComponent(r.project);
+  if (r.project) return '#/project/' + encodeURIComponent(r.project) + (r.blocks ? '/blocks' : '');
   const parts = [r.board];
   for (const k of ['in', 'block', 'link', 'walk'] as const) if (r[k]) parts.push(k, r[k]);
   if (r.views) parts.push(r.views);
@@ -66,11 +70,12 @@ interface Place extends Entry {
   over: string;
 }
 function here(): Place {
-  const { root, sel, link, panel, walk, views, atlas } = ui.getState(),
+  const { root, sel, link, panel, walk, views, atlas, list } = ui.getState(),
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
-    const url = write({ board: '', project: atlas });
-    return { url, key: url + (panel ? '!' : ''), canvas: url, over: panel ? '!' : '' };
+    const canvas = write({ board: '', project: atlas }),
+      url = write({ board: '', project: atlas, blocks: list });
+    return { url, key: url + (panel ? '!' : ''), canvas, over: panel ? '!' : list ? 'list' : '' };
   }
   let over = '';
   if (walk) {
@@ -157,7 +162,7 @@ export function apply(r: Route, fresh: boolean) {
   if (r.project) {
     if (was.walk) endWalk();
     if (was.views) closeViews();
-    return openAtlas(r.project);
+    return (r.blocks ? openList : openAtlas)(r.project);
   }
   if (was.walk && (!r.walk || r.board !== S.board.id)) endWalk();
   if (was.views && (!r.views || r.board !== S.board.id)) closeViews();

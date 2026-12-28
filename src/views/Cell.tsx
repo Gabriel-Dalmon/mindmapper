@@ -1,21 +1,9 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { low, valueOf, type Column } from '../core/cells';
 import type { Block } from '../core/types';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
-import {
-  addBelow,
-  endEdit,
-  indent,
-  low,
-  nextCell,
-  outdent,
-  startEdit,
-  type,
-  useView,
-  valueOf,
-  type Column,
-  type Edit,
-} from './state';
+import { addBelow, endEdit, indent, nextCell, outdent, startEdit, type, useView, type Edit } from './state';
 
 interface Props {
   b: Block;
