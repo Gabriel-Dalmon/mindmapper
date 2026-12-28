@@ -20,6 +20,7 @@ export type Panel =
   | { name: 'suggested'; id: string }
   | { name: 'compare'; id: string; also: string[]; adding?: boolean }
   | { name: 'present' }
+  | { name: 'paste'; parent: string | null }
   | { name: 'insert'; into: string | null }
   | { name: 'capture' }
   | { name: 'sort'; at: number; said?: string }

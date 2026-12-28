@@ -468,3 +468,17 @@
 .plan .act {
   min-width: 44px;
 }
+
+.lines-read li {
+  padding-left: calc(var(--d) * 14px);
+}
+.lines-read .check {
+  flex: 1;
+}
+.lines-read .act {
+  min-width: 40px;
+}
+.lines-read .note .check span {
+  color: var(--soft);
+  font-weight: 400;
+}
