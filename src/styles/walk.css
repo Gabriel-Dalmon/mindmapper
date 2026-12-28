@@ -169,3 +169,37 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+
+/* Presenting. */
+#show {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+.slide {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--c);
+}
+.slide .here {
+  padding-block: 9vh 24px;
+}
+.slide .here h2 {
+  font-size: clamp(38px, 8vw, 68px);
+}
+.slide .here p,
+.slide .here dl,
+.slide .holds {
+  font-size: clamp(19px, 2.6vw, 28px);
+}
+.slide .here > small {
+  font-size: 18px;
+}
+.holds {
+  margin-top: 18px;
+}
+.holds li {
+  padding: 8px 0;
+  border-color: color-mix(in srgb, currentColor 25%, transparent);
+}

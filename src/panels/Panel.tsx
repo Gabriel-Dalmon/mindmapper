@@ -7,6 +7,7 @@ import { AddRow } from './AddRow';
 import { AddBlocks } from './AddBlocks';
 import { CopyBackup, PickBoards, Restore } from './Backup';
 import { Boards } from './Boards';
+import { Compare } from './Compare';
 import { EditBlock } from './EditBlock';
 import { EditLink } from './EditLink';
 import { Export } from './Export';
@@ -18,6 +19,7 @@ import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
 import { PathTo } from './PathTo';
 import { Suggested } from './Suggested';
+import { Present } from './Present';
 import { Problem } from './Problem';
 import { ExportProject, ImportProject, ProjectPanel } from './Projects';
 import { PointTo } from './Refs';
@@ -39,6 +41,10 @@ function content(p: Panel): ReactNode {
       return <PathTo id={p.id} to={p.to} arrows={p.arrows} />;
     case 'suggested':
       return <Suggested id={p.id} />;
+    case 'compare':
+      return <Compare id={p.id} also={p.also} adding={p.adding} />;
+    case 'present':
+      return <Present />;
     case 'moveOut':
       return <MoveOut id={p.id} />;
     case 'insert':

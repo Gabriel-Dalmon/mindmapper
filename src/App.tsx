@@ -14,6 +14,7 @@ import { Guarded } from './ui/Guarded';
 import { Icon } from './ui/Icon';
 import { openViews } from './views/state';
 import { Views } from './views/Views';
+import { Show } from './walk/Show';
 import { Walk } from './walk/Walk';
 
 function Header({ inert }: { inert: boolean }) {
@@ -113,7 +114,7 @@ function Toolbar({ inert }: { inert: boolean }) {
   );
 }
 export function App() {
-  const full = useUi((s) => s.views || !!s.walk), // a full-screen view: nothing behind it can be reached
+  const full = useUi((s) => s.views || !!s.walk || !!s.show), // a full-screen view: nothing behind it can be reached
     covered = useUi((s) => !!s.atlas) || full; // panels open over a project's map
   return (
     <Guarded part="app">
@@ -125,6 +126,7 @@ export function App() {
       <PanelHost inert={full} />
       <Walk />
       <Views />
+      <Show />
     </Guarded>
   );
 }
