@@ -22,6 +22,7 @@ import { PathTo } from './PathTo';
 import { SaveStarter } from './Starters';
 import { Suggested } from './Suggested';
 import { Present } from './Present';
+import { Several } from './Several';
 import { Rename } from './Rename';
 import { Problem } from './Problem';
 import { ExportProject, ImportProject, ProjectPanel } from './Projects';
@@ -93,6 +94,8 @@ function content(p: Panel): ReactNode {
       return <ThemePanel id={p.id} />;
     case 'useTheme':
       return <UseTheme id={p.id} got={p.got} />;
+    case 'several':
+      return <Several />;
     case 'rename':
       return <Rename {...p} />;
     case 'problem':

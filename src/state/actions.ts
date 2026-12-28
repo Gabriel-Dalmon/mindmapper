@@ -27,6 +27,7 @@ import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
 import { readPlan } from '../core/present';
 import { repoint } from '../core/refs';
+import { copyAll } from '../core/several';
 import { centre, fit, middle, restore } from '../map/camera';
 import { applyTheme } from '../themes/apply';
 import type { Mode } from '../themes/theme';
@@ -62,6 +63,7 @@ function follow() {
       sel: null,
       link: null,
       linking: null,
+      picked: null,
       lift: null,
       shaping: null,
       drawing: null,
@@ -78,7 +80,7 @@ function follow() {
 }
 /** Drops whatever points at something that is gone. True when the subgraph on screen was. */
 function clean(board: Board) {
-  const { root: was, sel, link, linking, panel, walk, show } = now(),
+  const { root: was, sel, link, linking, picked, panel, walk, show } = now(),
     ids = show?.ids.filter((id) => find(board, id)),
     trail = walk?.filter((id) => find(board, id)).filter((id, i, all) => id !== all[i - 1]);
   let root = was;
@@ -111,6 +113,9 @@ function clean(board: Board) {
     sel: sel && find(board, sel) && rootOf(board, sel) === root ? sel : null,
     link: link && board.links.some((l) => l.id === link) ? link : null,
     linking: linking && find(board, linking) ? linking : null,
+    ...(picked && [...picked].some((id) => !find(board, id))
+      ? { picked: new Set([...picked].filter((id) => find(board, id))) }
+      : {}),
     ...(gone ? { panel: null } : {}),
   });
   return root !== was;
@@ -324,28 +329,8 @@ export function removeBlock(id: string) {
 export function duplicate(id: string) {
   let fresh = id;
   change((b) => {
-    const src = b.blocks.filter((x) => within(b, x.id, id)),
-      ids = new Map<string, string>(),
-      links = b.links;
-    for (const s of src) {
-      const n = newId(b);
-      ids.set(s.id, n);
-      b.blocks.push({ ...structuredClone(s), id: n });
-    }
-    const copies = src.map((s) => must(b, ids.get(s.id)!));
-    repoint(b, copies, (r) => (r.board === b.id && ids.has(r.block!) ? { ...r, block: ids.get(r.block!) } : null));
-    for (const s of src) if (s.id !== id) must(b, ids.get(s.id)!).parent = ids.get(s.parent!)!;
-    const by = layout(b).get(ids.get(id)!)!.w + 14,
-      canvas = rootOf(b, id);
-    for (const l of links.slice()) {
-      const c = copied(l, ids);
-      if (!c) continue;
-      if (canvasOf(b, l) === canvas) shift([c], by, 0);
-      b.links.push({ id: nextLinkId(b.links), ...c });
-    }
-    fresh = ids.get(id)!;
-    must(b, fresh).x += by;
-    reflow(b, fresh);
+    const root = rootOf(b, id);
+    [fresh] = copyAll(b, layout(b, root), root, [id]);
   });
   jump(fresh);
 }
@@ -591,6 +576,10 @@ export function startFollowing() {
   store.onChange(follow);
   ui.subscribe((s, was) => {
     if (s.root !== was.root && s.board === was.board) store.put('blockplan.root.' + s.board, s.root || '');
+    // doing anything else ends choosing several
+    const other = s.sel || s.link || s.linking || s.drawing || s.shaping || s.walk || s.show || s.views || s.atlas;
+    if (s.picked && (other || s.root !== was.root))
+      set({ picked: null, ...(s.panel?.name === 'several' ? { panel: null } : {}) });
   });
   follow();
 }

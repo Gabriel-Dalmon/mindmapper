@@ -93,8 +93,11 @@ export function compare(board: Board, inc: Parsed): Plan {
     add = (group: Group, title: string, sub: string, what: What) =>
       items.push({ group, title, sub, on: group !== 'removed', ...what });
   const news = new Map(inc.blocks.map((b) => [b.id, b])),
-    top = inc.isPart ? inc.blocks.find((b) => !b.parent) : null,
-    scope = (top && map.get(top.id)) ?? null;
+    // a part is one block with what is inside, or several that were chosen together
+    tops = inc.isPart ? inc.blocks.filter((b) => !b.parent) : [],
+    scopes = tops.flatMap((b) => map.get(b.id) ?? []),
+    homes = new Set(scopes.map((id) => must(board, id).parent || null)),
+    scope = scopes.length === 1 ? scopes[0] : homes.size === 1 ? [...homes][0] : null;
   if (!inc.isPart) {
     if (inc.name !== 'Untitled board' && inc.name !== board.name)
       add('changed', 'Board name', `${board.name} → ${inc.name}`, { what: 'board', set: { name: inc.name } });
@@ -199,7 +202,8 @@ export function compare(board: Board, inc: Parsed): Plan {
       if (n.ownColor || follows(rules, a)) set.ownColor = true;
       says.push('colour');
     }
-    if (g?.pos && n.x != null && (n.x !== a.x || n.y !== a.y)) {
+    // where a part's own blocks stood in the block around them is not in the text
+    if (g?.pos && !(inc.isPart && !n.parent && a.parent) && n.x != null && (n.x !== a.x || n.y !== a.y)) {
       set.x = n.x;
       set.y = n.y;
       says.push('position');
@@ -225,19 +229,18 @@ export function compare(board: Board, inc: Parsed): Plan {
       set.shape = n.shape;
       says.push('shape');
     }
-    const move =
-      n !== top && (n.parent ? map.get(n.parent) : null) !== (a.parent || null) && !(!n.parent && inc.isPart);
+    const move = (n.parent ? map.get(n.parent) : null) !== (a.parent || null) && !(!n.parent && inc.isPart);
     if (move) says.push(n.parent ? `moved into ${name(news.get(n.parent))}` : 'moved out to the board');
     if (says.length) add('changed', name(a), says.join(', '), { what: 'block', id: a.id, from: n.id, set, move });
   }
-  const covered = (b: Block) => !inc.isPart || (!!scope && within(board, b.id, scope));
+  const covered = (b: Block) => !inc.isPart || scopes.some((id) => within(board, b.id, id));
   for (const b of board.blocks)
     if (!back.has(b.id) && covered(b)) add('removed', name(b), b.kind, { what: 'block', id: b.id });
 
   // Links have no lasting id, so they match by what they say.
   const key = (l: Link) => {
       const e = l.dir === '->' ? [l.from, l.to] : [l.from, l.to].sort();
-      return JSON.stringify([l.dir, ...e, l.label, ...(isLoose(l) ? [l.start, l.end, l.on] : [])]);
+      return JSON.stringify([l.dir, ...e, l.label, ...(isLoose(l) ? [l.start, l.end, inc.isPart || l.on] : [])]);
     },
     ends = (l: Link) => JSON.stringify([l.from, l.to].sort());
   const there = (l: Link): Link => ({
@@ -250,7 +253,7 @@ export function compare(board: Board, inc: Parsed): Plan {
   const drawn = inc.links.some(isLoose);
   const left = board.links
     .filter((l) => {
-      if (isLoose(l)) return drawn && !inc.isPart;
+      if (isLoose(l)) return drawn;
       const a = must(board, l.from),
         b = must(board, l.to);
       return covered(a) && covered(b);
@@ -290,7 +293,8 @@ export function compare(board: Board, inc: Parsed): Plan {
       );
     else add('added', line(n, inNew), 'link' + (n.label ? ': ' + n.label : ''), { what: 'link', link: n });
   }
-  for (const { l } of left)
+  // a part has only some of the arrows tied to nothing
+  for (const { l } of left.filter((o) => !inc.isPart || !isLoose(o.l)))
     add('removed', line(l, inOld), 'link' + (l.label ? ': ' + l.label : ''), { what: 'link', id: l.id });
 
   if (!inc.isPart && inc.inbox.length) {

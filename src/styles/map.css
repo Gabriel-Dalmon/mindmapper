@@ -186,6 +186,17 @@
   outline-offset: 2px;
   cursor: move;
 }
+.b.picked {
+  outline: 3px solid var(--hot);
+  outline-offset: 2px;
+}
+#around {
+  position: absolute;
+  z-index: 760;
+  border: calc(2px * var(--iz)) solid var(--hot);
+  background: color-mix(in srgb, var(--hot) 12%, transparent);
+  pointer-events: none;
+}
 .b.near {
   outline: 3px dashed var(--hot);
   outline-offset: 2px;
@@ -375,12 +386,14 @@
   filter: drop-shadow(5px 5px 0 var(--ink));
 }
 .sel > .body path,
+.picked > .body path,
 .near > .body path {
   stroke: var(--hot);
   stroke-width: 4;
 }
 /* a border of its own stays in sight while the shape is chosen */
-.sel.lined > .body path {
+.sel.lined > .body path,
+.picked.lined > .body path {
   stroke: var(--bc);
   stroke-width: var(--bw);
   filter: drop-shadow(0 0 2px var(--hot)) drop-shadow(0 0 2px var(--hot));
@@ -573,7 +586,16 @@
   right: 10px;
   bottom: 10px;
   z-index: 700;
+  display: flex;
+  gap: 8px;
   cursor: default;
+}
+#detail[hidden] {
+  display: none;
+}
+#detail > .ic {
+  background: var(--panel);
+  box-shadow: 0 1px 6px var(--shadow);
 }
 #detail .seg {
   margin: 0;

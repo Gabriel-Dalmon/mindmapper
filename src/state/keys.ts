@@ -7,6 +7,7 @@ import { viewKey } from '../views/state';
 import {
   closePanel,
   createAt,
+  duplicate,
   endShow,
   endWalk,
   enter,
@@ -17,6 +18,7 @@ import {
   stepShow,
 } from './actions';
 import { closeAtlas, showBoard } from './projects';
+import { deletePicked, duplicatePicked, nudgePicked, pickAll, stopPicking, togglePick } from './several';
 import { cancelShape, finishShape, removeDot, undoDot } from './shape';
 import { ui } from './ui';
 
@@ -28,10 +30,11 @@ const NUDGE: Record<string, [x: number, y: number] | undefined> = {
 };
 /** Leaves one thing at a time, the innermost first. */
 function escape() {
-  const { linking, drawing, panel, sel, link, root } = ui.getState();
+  const { linking, drawing, picked, panel, sel, link, root } = ui.getState();
   if (drawing) ui.setState({ drawing: null });
   else if (linking) ui.setState({ linking: null });
   else if (panel) closePanel();
+  else if (picked) stopPicking();
   else if (sel || link) select(null);
   else if (root) enter(rootOf(S.board, root));
 }
@@ -47,7 +50,7 @@ function atlasKey(e: KeyboardEvent) {
 }
 function key(e: KeyboardEvent) {
   if (viewKey(e)) return;
-  const { walk, linking, sel, atlas, show, shaping } = ui.getState();
+  const { walk, linking, picked, sel, atlas, show, shaping } = ui.getState();
   if (shaping) {
     const on = e.target instanceof HTMLButtonElement;
     if (e.key === 'Escape') cancelShape();
@@ -77,19 +80,26 @@ function key(e: KeyboardEvent) {
   const block = at.closest<HTMLElement>('[data-id]')?.dataset.id,
     nudge = NUDGE[e.key];
   if (e.ctrlKey || e.metaKey) {
-    if (e.key.toLowerCase() !== 'z') return;
+    const k = e.key.toLowerCase();
+    if (k !== 'z' && k !== 'a' && !(k === 'd' && (sel || picked?.size))) return;
     e.preventDefault();
+    if (k === 'a') return pickAll();
+    if (k === 'd') return picked ? duplicatePicked() : duplicate(sel!);
     return e.shiftKey ? redo() : undo();
   }
   if (block && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
+    if (picked) return togglePick(block);
     if (linking) return;
     select(block);
     return openPanel({ name: 'block', id: block, focus: true });
   }
   if (at.closest('button')) return;
   let run: (() => void) | undefined;
-  if (sel && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlock(sel);
+  if (picked) {
+    if (e.key === 'Delete' || e.key === 'Backspace') run = deletePicked;
+    else if (nudge) run = () => nudgePicked(...nudge);
+  } else if (sel && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlock(sel);
   else if (e.key === 'w') run = () => startWalk(sel);
   else if (e.key === 'c') run = () => openPanel({ name: 'capture' });
   else if (e.key === '/') run = () => openPanel({ name: 'boards', find: true });
