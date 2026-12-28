@@ -9,11 +9,13 @@ export interface ToolProps {
   onPick: () => void;
   main?: boolean;
   count?: number;
+  off?: boolean;
 }
-export const Tool = ({ icon, text, onPick, main, count }: ToolProps) => (
+export const Tool = ({ icon, text, onPick, main, count, off }: ToolProps) => (
   <Button
     look={main ? 'fill' : 'plain'}
     aria-label={count ? `${text}, ${plural(count, 'idea')} waiting` : undefined}
+    disabled={off}
     onClick={onPick}
   >
     <Icon name={icon} />

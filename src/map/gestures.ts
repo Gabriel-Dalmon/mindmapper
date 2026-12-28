@@ -2,9 +2,11 @@
 // Touch: one finger pans from anywhere, two zoom. A block moves by its handle, after a long press, or (small blocks) once selected.
 // Mouse: any block drags. Every new first finger resets the state, so a lost finger-up can never jam the map.
 import { change, S } from '../core/store';
-import { find, must, PAD, reflow, within } from '../core/layout';
-import type { Rect, Spot } from '../core/types';
+import { find, isRegion, must, ownSize, PAD, reflow, within } from '../core/layout';
+import { contains } from '../core/shape';
+import type { Box, Rect, Spot } from '../core/types';
 import { select } from '../state/actions';
+import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
 import { ui, type Lift } from '../state/ui';
 import { box, camera, forgetFrame, scene, toWorld, view, zoom } from './camera';
 
@@ -23,7 +25,7 @@ export interface Handlers {
 }
 /** One finger or the mouse, from down to up. */
 interface Drag {
-  mode: 'press' | 'pan' | 'move' | 'size';
+  mode: 'press' | 'pan' | 'move' | 'size' | 'dot' | 'area';
   id: string | null;
   link?: string;
   ref?: string;
@@ -44,6 +46,10 @@ interface Drag {
   was?: string | null;
   move?: Lift & { start: Spot };
   size?: { w: number; h: number; key: string };
+  /** Part of a shape being drawn. */
+  hold?: Hold;
+  /** The outline around a subgraph, by one of its corners. */
+  area?: { from: Box; corner: Corner; key: string };
 }
 type Move = NonNullable<Drag['move']>;
 
@@ -118,10 +124,9 @@ function target(drag: Drag, m: Move) {
     if (
       r.visible &&
       !m.set.has(id) &&
-      p.x >= r.x &&
-      p.x <= r.x + r.w &&
-      p.y >= r.y &&
-      p.y <= r.y + r.h &&
+      (r.poly
+        ? contains(r.poly, p.x - r.x, p.y - r.y)
+        : p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) &&
       (!best || r.depth > best.depth)
     )
       best = r;
@@ -129,7 +134,8 @@ function target(drag: Drag, m: Move) {
     dwell = null;
     return now().root;
   }
-  if (best.box) {
+  // a region takes in what is put on it at once, but another region may lie over it
+  if (best.box || (isRegion(best.b) && best.open && !m.frozen.get(m.id)?.b.shape)) {
     dwell = null;
     return best.b.id;
   }
@@ -180,12 +186,15 @@ function drop(was: Drag, { id, into, frozen, start }: Move) {
     const it = must(b, id),
       to = into && frozen.get(into);
     it.parent = into || null;
+    // where its own corner is now; it may be drawn further out than that
+    const x = r.x - r.sx + dx,
+      y = r.y - r.sy + dy;
     if (!to) {
-      it.x = r.x + dx;
-      it.y = r.y + dy;
-    } else if (to.box) {
-      it.x = r.x + dx - to.x - PAD;
-      it.y = r.y + dy - to.y - to.head;
+      it.x = x;
+      it.y = y;
+    } else if (to.box || (isRegion(to.b) && to.open)) {
+      it.x = x - to.x - to.ox;
+      it.y = y - to.y - to.oy;
     } else {
       const ks = b.blocks.filter((k) => k.parent === into && k !== it);
       it.x = 0;
@@ -224,18 +233,10 @@ function down(e: PointerEvent) {
     return;
   }
   if (pts.size > 2) return;
-  const el = at.closest<HTMLElement>('[data-id]'),
-    id = el?.dataset.id || null,
-    r = scene().get(id ?? ''),
-    mouse = e.pointerType === 'mouse',
-    fold = !!at.closest('.fold');
-  drag = {
+  const fresh = (): Drag => ({
     mode: 'press',
-    id,
-    link: at.closest<HTMLElement>('[data-link]')?.dataset.link,
-    // names on a card too small to read are not what was meant
-    ref: camera.z > 0.6 ? at.closest<HTMLElement>('[data-ref]')?.dataset.ref : undefined,
-    fold,
+    id: null,
+    fold: false,
     px: e.clientX,
     py: e.clientY,
     x: e.clientX,
@@ -245,11 +246,35 @@ function down(e: PointerEvent) {
     t: performance.now(),
     trail: [],
     moved: false,
+    lift: false,
+  });
+  if (now().shaping) {
+    drag = { ...fresh(), hold: holdAt(toWorld(e.clientX, e.clientY)) };
+    return;
+  }
+  const corner = at.closest<HTMLElement>('[data-corner]')?.dataset.corner as Corner | undefined,
+    lies = corner && area();
+  if (corner && lies) {
+    drag = { ...fresh(), area: { from: lies, corner, key: 'area' + Date.now() } };
+    return;
+  }
+  const el = at.closest<HTMLElement>('[data-id]'),
+    id = el?.dataset.id || null,
+    r = scene().get(id ?? ''),
+    mouse = e.pointerType === 'mouse',
+    fold = !!at.closest('.fold');
+  drag = {
+    ...fresh(),
+    id,
+    link: at.closest<HTMLElement>('[data-link]')?.dataset.link,
+    // names on a card too small to read are not what was meant
+    ref: camera.z > 0.6 ? at.closest<HTMLElement>('[data-ref]')?.dataset.ref : undefined,
+    fold,
     lift: !!id && !fold && !now().linking && (mouse || !!at.closest('.grip') || (now().sel === id && !r?.box)),
   };
   if (r && at.closest('.size')) {
     drag.mode = 'size';
-    drag.size = { w: r.w, h: r.h, key: 'size' + Date.now() };
+    drag.size = { ...(r.b.shape ? ownSize(r.b) : { w: r.w, h: r.h }), key: 'size' + Date.now() };
     return;
   }
   if (el) {
@@ -287,6 +312,25 @@ function move(e: PointerEvent) {
   const first = !drag.moved;
   drag.moved = true;
   cancelHold();
+  if (drag.hold) {
+    if (first) {
+      drag.mode = 'dot';
+      takeHold(drag.hold);
+    }
+    // it keeps its distance from the finger, which would hide it otherwise
+    const { p } = drag.hold;
+    return moveHold(drag.hold, {
+      x: p.x + (drag.x - drag.px) / camera.z,
+      y: p.y + (drag.y - drag.py) / camera.z,
+    });
+  }
+  if (drag.area) {
+    drag.mode = 'area';
+    const by = { x: (drag.x - drag.px) / camera.z, y: (drag.y - drag.py) / camera.z };
+    scaleArea(drag.area.from, drag.area.corner, by, drag.area.key);
+    S.at = Date.now();
+    return;
+  }
   if (drag.mode === 'press' && first) {
     unpress();
     if (drag.lift && drag.id) {
@@ -314,7 +358,7 @@ function move(e: PointerEvent) {
       from = drag.size;
     change((b) => {
       const it = must(b, d.id!);
-      it.w = Math.max(96, Math.round(from.w + (d.x - d.px) / camera.z));
+      it.w = Math.max(it.shape ? 48 : 96, Math.round(from.w + (d.x - d.px) / camera.z));
       it.h = Math.max(48, Math.round(from.h + (d.y - d.py) / camera.z));
     }, from.key);
     S.at = Date.now();
@@ -409,7 +453,7 @@ function up(e: PointerEvent) {
     if (d.moved) change((b) => reflow(b, d.id!), key);
     return;
   }
-  if (lost) return;
+  if (lost || d.mode === 'dot' || d.mode === 'area') return;
   if (d.mode === 'pan') {
     if (performance.now() - d.t > 260 || Math.hypot(d.x - d.px, d.y - d.py) > TAP) return coast(d.trail);
     camera.x = d.vx;
@@ -417,6 +461,7 @@ function up(e: PointerEvent) {
     view(); // a short wobble was meant as a tap
   }
   const p = toWorld(d.px, d.py);
+  if (now().shaping) return tapHold(d.hold, p);
   if (now().linking) return on.linkTo(d.id, p);
   if (d.id && d.fold) return foldTap(d.id);
   if (d.id && d.ref) return on.tapRef(d.id, d.ref);

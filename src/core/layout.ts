@@ -1,6 +1,7 @@
 // Pure geometry: turns a board into absolute rectangles and link lines.
-import type { Block, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
+import type { Block, Board, Box, Content, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
+import { fitShape, meet, outline, room, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
 import { untold } from './tags';
 export const PAD = 14,
@@ -49,6 +50,7 @@ const wrapped = new Map<string, string[]>(),
 export const forgetText = () => {
   wrapped.clear();
   shortened.clear();
+  lengths.clear();
 }; // call when the font arrives
 /** The look of cards that is needed outside CSS: for measuring text, and for pictures. */
 export function setLook(colors: Palette, family: string) {
@@ -84,6 +86,17 @@ export function cut(text: string, font: string, max: number) {
     r = text.slice(0, lo).trimEnd() + '…';
   }
   shortened.set(key, r);
+  return r;
+}
+const lengths = new Map<string, number>();
+function widest(lines: string[], font: string) {
+  const key = font + lines.join('\n');
+  let r = lengths.get(key);
+  if (r == null) {
+    if (lengths.size > 2000) lengths.clear();
+    ctx.font = font;
+    lengths.set(key, (r = Math.max(0, ...lines.map((l) => ctx.measureText(l).width))));
+  }
   return r;
 }
 const LINES = 200; // the map shows this much of one text; the card always has all of it
@@ -154,6 +167,12 @@ export function rootOf(board: Pick<Content, 'blocks'>, id: string) {
   return null;
 }
 
+/** Whether contents are placed anywhere in a drawn shape, rather than from the top of a card. */
+export const isRegion = (b: Block | undefined): b is Block & { shape: NonNullable<Block['shape']> } =>
+  !!b?.shape && !b.graph;
+/** The size a shape has when nothing in it asks for more. */
+export const ownSize = (b: Block): Size => ({ w: b.w || 220, h: b.h || 160 });
+
 /** The mark of a card with refs: an arrow leaving it, 9 px square. */
 export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 // `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
@@ -170,13 +189,17 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     const ks = kids.get(b.id) || [],
       open = !!b.graph || !ks.length || b.open !== false,
       box = open && !b.graph && ks.length > 0;
-    let w = Math.max(96, b.w || WIDTH),
+    const own = ownSize(b);
+    let w = b.shape ? Math.min(300, Math.max(WIDTH, own.w * 0.7)) : Math.max(96, b.w || WIDTH),
       low = 0;
     const inner = ks.map(size);
-    if (box)
+    // a shape inside may be drawn further out than it stands; the contents then start further in
+    const left = Math.min(0, ...inner.map((k) => (k.sx < 0 ? k.b.x + k.sx : 0))),
+      top = Math.min(0, ...inner.map((k) => (k.sy < 0 ? k.b.y + k.sy : 0)));
+    if (box && !b.shape)
       for (const k of inner) {
-        w = Math.max(w, k.b.x + k.w + 2 * PAD);
-        low = Math.max(low, k.b.y + k.h);
+        w = Math.max(w, k.b.x + k.sx - left + k.w + 2 * PAD);
+        low = Math.max(low, k.b.y + k.sy - top + k.h);
       }
     // What the board's own level shows decides whether there is more to open; `full` then shows it all.
     const max = w - 2 * PAD,
@@ -238,23 +261,61 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     let mini: Rect['mini'] = null;
     if (b.graph && inner.length) {
       // a small picture of the graph inside
-      const x0 = Math.min(...inner.map((k) => k.b.x)),
-        y0 = Math.min(...inner.map((k) => k.b.y));
-      const bw = Math.max(...inner.map((k) => k.b.x + k.w)) - x0,
-        bh = Math.max(...inner.map((k) => k.b.y + k.h)) - y0,
+      const at = inner.map((k) => ({ x: k.b.x + k.sx, y: k.b.y + k.sy, w: k.w, h: k.h })),
+        x0 = Math.min(...at.map((k) => k.x)),
+        y0 = Math.min(...at.map((k) => k.y));
+      const bw = Math.max(...at.map((k) => k.x + k.w)) - x0,
+        bh = Math.max(...at.map((k) => k.y + k.h)) - y0,
         s = Math.min((w - 2 * PAD) / bw, 80 / bh, 0.4);
       mini = {
         y: head,
         h: bh * s,
-        rects: inner.map((k) => ({
-          x: (k.b.x - x0) * s,
-          y: (k.b.y - y0) * s,
+        rects: inner.map((k, i) => ({
+          x: (at[i].x - x0) * s,
+          y: (at[i].y - y0) * s,
           w: k.w * s,
           h: k.h * s,
           color: k.b.color || 'plain',
+          ...(k.b.shape ? { shape: k.b.shape } : {}),
         })),
       };
     }
+    let frame: Size & Pick<Rect, 'sx' | 'sy' | 'ox' | 'oy' | 'poly' | 'face'>;
+    if (b.shape) {
+      // its text keeps together somewhere in the shape, no wider than it is long
+      const text = Math.max(
+        widest(title, FONT.t) + (corner ? 24 : 0),
+        widest(kind, FONT.k),
+        widest(rows, FONT.f),
+        widest(note, FONT.n),
+        ...(mini?.rects.map((m) => m.x + m.w) ?? []),
+      );
+      const face = { w: Math.ceil(text) + 2 * PAD, h: head + (mini ? mini.h + PAD : 0) },
+        kids = box ? inner.map((k) => ({ x: k.b.x + k.sx, y: k.b.y + k.sy, w: k.w, h: k.h })) : [],
+        fit = fitShape(b.shape, own.w, own.h, { w: face.w - 12, h: face.h - 10 }, kids),
+        big = { w: Math.round(own.w * fit.k), h: Math.round(own.h * fit.k) };
+      frame = {
+        ...big,
+        sx: fit.dx,
+        sy: fit.dy,
+        ox: -fit.dx,
+        oy: -fit.dy,
+        poly: outline(stretch(b.shape, big.w / UNIT, big.h / UNIT)),
+        face: {
+          ...face,
+          x: Math.round(fit.text.x - fit.dx - face.w / 2),
+          y: Math.round(fit.text.y - fit.dy - face.h / 2),
+        },
+      };
+    } else
+      frame = {
+        w,
+        h: Math.max(48, head + (box ? low + PAD : 0) + (mini ? mini.h + PAD : 0), (open && b.h) || 0),
+        sx: 0,
+        sy: 0,
+        ox: PAD - left,
+        oy: head - top,
+      };
     return {
       b,
       x: 0,
@@ -262,8 +323,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       depth: 0,
       visible: false,
       mini,
-      w,
-      h: Math.max(48, head + (box ? low + PAD : 0) + (mini ? mini.h + PAD : 0), (open && b.h) || 0),
+      ...frame,
       head,
       box,
       corner,
@@ -283,25 +343,38 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
   const place = (r: Rect, x: number, y: number, depth: number, visible: boolean) => {
     Object.assign(r, { x, y, depth, visible });
     map.set(r.b.id, r);
-    for (const k of r.inner) place(k, x + PAD + k.b.x, y + r.head + k.b.y, depth + 1, visible && r.open && !r.b.graph);
+    for (const k of r.inner)
+      place(k, x + r.ox + k.b.x + k.sx, y + r.oy + k.b.y + k.sy, depth + 1, visible && r.open && !r.b.graph);
   };
   for (const b of kids.get(root) || []) {
     const r = size(b);
-    place(r, b.x, b.y, 0, true);
+    place(r, b.x + r.sx, b.y + r.sy, 0, true);
   }
   return map;
 }
 
-const clip = (r: Box, tx: number, ty: number): Point => {
-  const cx = r.x + r.w / 2,
-    cy = r.y + r.h / 2,
+/** Where lines to a block aim: its middle, or for a shape its text, which is always inside. */
+const aim = ({ x, y, w, h, face: f }: Rect): Point =>
+  f ? [x + f.x + f.w / 2, y + f.y + f.h / 2] : [x + w / 2, y + h / 2];
+/** The outline of a shape from a point inside it, in one direction; the point itself when it is not met. */
+const rim = (r: Rect, x: number, y: number, dx: number, dy: number, last = true): Point => {
+  const t = meet(r.poly!, x - r.x, y - r.y, dx, dy, last) ?? 0;
+  return [x + dx * t, y + dy * t];
+};
+const clip = (r: Rect, tx: number, ty: number): Point => {
+  const [cx, cy] = aim(r),
     dx = tx - cx,
     dy = ty - cy;
+  if (r.poly) return rim(r, cx, cy, dx, dy);
   const s = Math.min(r.w / 2 / (Math.abs(dx) || 1e-6), r.h / 2 / (Math.abs(dy) || 1e-6), 1);
   return [cx + dx * s, cy + dy * s];
 };
 // Where a line shifted sideways from the middle of a block crosses its edge, so parallel links still touch both blocks.
-const leave = (r: Box, ox: number, oy: number, t: number): Point => {
+const leave = (r: Rect, ox: number, oy: number, t: number): Point => {
+  if (r.poly) {
+    const [x, y] = aim(r);
+    return rim(r, x + ox, y + oy, Math.cos(t), Math.sin(t));
+  }
   const hw = r.w / 2,
     hh = r.h / 2,
     x = Math.max(6 - hw, Math.min(hw - 6, ox)),
@@ -326,7 +399,9 @@ export function edges(board: Drawable, map: RectMap): Edge[] {
   const count = new Map<string, number>(),
     out: Edge[] = [],
     labels: (Spot & { half: number })[] = [],
-    leaves = [...map.values()].filter((r) => r.visible && !r.box);
+    leaves = [...map.values()]
+      .filter((r) => r.visible && (r.face || !r.box))
+      .map((r): Box => (r.face ? { ...r.face, x: r.x + r.face.x, y: r.y + r.face.y } : r));
   for (const link of board.links) {
     const a = shown(link.from),
       b = shown(link.to);
@@ -335,16 +410,18 @@ export function edges(board: Drawable, map: RectMap): Edge[] {
       n = count.get(key) || 0;
     count.set(key, n + 1);
     let p: Point, q: Point;
-    const mid = (r: Box): Point => [r.x + r.w / 2, r.y + r.h / 2];
+    // a block and what it holds are joined at the left
+    const start = (r: Rect): Point => (r.poly ? rim(r, ...aim(r), -1, 0) : [r.x, r.y + r.h / 2]),
+      wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]);
     if (within(board, b.b.id, a.b.id)) {
-      q = [b.x, b.y + b.h / 2];
-      p = [a.x, q[1]];
+      q = start(b);
+      p = wall(a, q);
     } else if (within(board, a.b.id, b.b.id)) {
-      p = [a.x, a.y + a.h / 2];
-      q = [b.x, p[1]];
+      p = start(a);
+      q = wall(b, p);
     } else {
-      p = clip(a, ...mid(b));
-      q = clip(b, ...mid(a));
+      p = clip(a, ...aim(b));
+      q = clip(b, ...aim(a));
     }
     const off = n ? Math.ceil(n / 2) * (n % 2 ? 26 : -26) : 0,
       t = Math.atan2(q[1] - p[1], q[0] - p[0]);
@@ -387,13 +464,15 @@ const hits = (a: Box, b: Box, g = GAP) =>
   a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
 
 // Slide away whatever `b` covers among its siblings, and whatever those cover in turn. `b` stays put.
+// Shapes stay where they were drawn: regions of a map may touch, overlap and have cards on them.
 function clear(b: Block, sibs: Block[], map: RectMap) {
+  if (b.shape) return;
   const rect = (s: Block) => {
     const r = map.get(s.id)!;
     return { s, x: s.x, y: s.y, w: r.w, h: r.h };
   };
   const done = [rect(b)],
-    todo = sibs.filter((s) => s !== b).map(rect);
+    todo = sibs.filter((s) => s !== b && !s.shape).map(rect);
   for (let i = 0; i < done.length; i++)
     for (let j = 0; j < todo.length; j++) {
       const a = done[i],
@@ -422,7 +501,7 @@ function clear(b: Block, sibs: Block[], map: RectMap) {
 }
 function pullIn(p: Block | undefined, sibs: Block[]) {
   // children never sit left of or above their box; grow the box that way instead
-  if (!p || p.graph) return;
+  if (!p || p.graph || p.shape) return;
   const dx = Math.min(0, ...sibs.map((s) => s.x)),
     dy = Math.min(0, ...sibs.map((s) => s.y));
   if (dx || dy) {
@@ -470,9 +549,23 @@ export function settle(board: Drawable) {
 
 export function freeSpot(board: Drawable, parent: string | null, w: number, h: number, x: number, y: number): Spot {
   const map = layout(board),
-    rs = kidsOf(board, parent).map((b) => ({ x: b.x, y: b.y, w: map.get(b.id)!.w, h: map.get(b.id)!.h }));
-  const boxed = parent && !must(board, parent).graph,
+    rs = kidsOf(board, parent).map((b): Box => {
+      const r = map.get(b.id)!;
+      return { x: b.x + r.sx, y: b.y + r.sy, w: r.w, h: r.h };
+    });
+  const up = find(board, parent),
+    boxed = up && !up.graph && !up.shape,
     ok = (px: number, py: number) => !(boxed && (px < 0 || py < 0)) && !rs.some((r) => hits(r, { x: px, y: py, w, h }));
+  if (isRegion(up)) {
+    // in a shape: where it has most room, whatever was asked for
+    const r = map.get(up.id)!,
+      words = { ...r.face!, x: r.face!.x + r.sx, y: r.face!.y + r.sy },
+      own = r.poly!.map(([px, py]): Point => [px + r.sx, py + r.sy]),
+      at = room(own, w + GAP, h + GAP, [...rs, words]);
+    rs.push(words);
+    x = Math.round(at.x - w / 2);
+    y = Math.round(at.y - h / 2);
+  }
   for (let d = 0; d < 4000; d += 28)
     for (let i = 0; i < (d ? 16 : 1); i++) {
       const a = Math.PI / 2 + (i * Math.PI) / 8,
@@ -485,6 +578,49 @@ export function freeSpot(board: Drawable, parent: string | null, w: number, h: n
 
 // Automatic arrangement, following board.structure (see arrange.js). A free board: linked siblings form rows that follow the arrows; unlinked ones form a grid.
 export function arrange(board: Drawable, parent: string | null = null, only: Set<string> | null = null) {
+  order(board, parent, only);
+  const map = layout(board),
+    ks = kidsOf(board, parent).filter((k) => !only || only.has(k.id));
+  for (const k of ks) {
+    // it was placed as drawn
+    k.x -= map.get(k.id)!.sx;
+    k.y -= map.get(k.id)!.sy;
+  }
+  if (isRegion(find(board, parent))) seat(board, parent!, ks);
+}
+/** Moves blocks, as they stand to each other, to the roomiest place of the shape they are in. */
+export function seat(board: Drawable, id: string, ks = kidsOf(board, id)) {
+  if (!ks.length) return;
+  const b = must(board, id),
+    map = layout(board),
+    { w, h } = ownSize(b),
+    x = Math.min(...ks.map((k) => k.x + map.get(k.id)!.sx)),
+    y = Math.min(...ks.map((k) => k.y + map.get(k.id)!.sy)),
+    bw = Math.max(...ks.map((k) => k.x + map.get(k.id)!.sx + map.get(k.id)!.w)) - x,
+    bh = Math.max(...ks.map((k) => k.y + map.get(k.id)!.sy + map.get(k.id)!.h)) - y,
+    at = room(outline(stretch(b.shape!, w / UNIT, h / UNIT)), bw, bh);
+  for (const k of ks) {
+    k.x += Math.round(at.x - bw / 2 - x);
+    k.y += Math.round(at.y - bh / 2 - y);
+  }
+}
+/** Where the shape of a subgraph lies around its contents: where someone put it, or close around them. */
+export function areaOf(board: Pick<Board, 'blocks' | 'links' | 'detail'>, id: string | null, map = layout(board, id)) {
+  const b = find(board, id);
+  if (!b?.shape) return null;
+  const own = ownSize(b),
+    ratio = own.h / own.w;
+  if (b.area) return { ...b.area, h: b.area.w * ratio };
+  const w = 480 / Math.max(1, ratio),
+    h = w * ratio,
+    all = bounds(map) ?? { x: 0, y: 0, w: 0, h: 0 },
+    x = Math.round(all.x + (all.w - w) / 2),
+    y = Math.round(all.y + (all.h - h) / 2);
+  const kids = [...map.values()].filter((r) => r.visible).map((r) => ({ x: r.x - x, y: r.y - y, w: r.w, h: r.h })),
+    { k, dx, dy } = fitShape(b.shape, w, h, { w: 0, h: 0 }, kids);
+  return { x: x + dx, y: y + dy, w: w * k, h: h * k };
+}
+function order(board: Drawable, parent: string | null, only: Set<string> | null) {
   const all = kidsOf(board, parent),
     ks = only ? all.filter((b) => only.has(b.id)) : all;
   for (const k of ks) if (kidsOf(board, k.id).length) arrange(board, k.id);

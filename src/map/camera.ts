@@ -1,10 +1,10 @@
 // Where the map is looking. Moves with every frame of a gesture, so it goes straight to the page and never through React.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { bounds, layout } from '../core/layout';
+import { areaOf, bounds, layout } from '../core/layout';
 import { tinted } from '../core/tint';
 import { get, put, S } from '../core/store';
-import type { Board, RectMap, Spot } from '../core/types';
+import type { Board, Box, RectMap, Spot } from '../core/types';
 import { ui } from '../state/ui';
 
 export const camera = { x: 0, y: 0, z: 1 };
@@ -56,8 +56,17 @@ function area() {
   const y = p ? Math.min(h - 120, Math.max(0, p.bottom - r.top)) : $('legend').hidden ? 0 : 48;
   return { y, w: r.width, h: h - y };
 }
+/** All there is to see: the blocks, and around those of a subgraph the shape of its block. */
+function whole(): Box | null {
+  const map = scene(),
+    all = [bounds(map), areaOf(S.board, ui.getState().root, map)].filter((b) => b !== null);
+  if (!all.length) return null;
+  const x = Math.min(...all.map((b) => b.x)),
+    y = Math.min(...all.map((b) => b.y));
+  return { x, y, w: Math.max(...all.map((b) => b.x + b.w)) - x, h: Math.max(...all.map((b) => b.y + b.h)) - y };
+}
 export function fit() {
-  const b = bounds(scene()),
+  const b = whole(),
     a = area();
   if (!b) Object.assign(camera, { x: a.w / 2, y: a.y + a.h / 2, z: 1 });
   else {

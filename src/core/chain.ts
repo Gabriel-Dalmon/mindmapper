@@ -2,7 +2,7 @@
 import { change, newId, S } from './store';
 import { followKind } from './kinds';
 import { patterns } from './projects';
-import { GAP, kidsOf, layout, must, randomColor, reflow, WIDTH } from './layout';
+import { find, freeSpot, GAP, isRegion, kidsOf, layout, must, randomColor, reflow, WIDTH } from './layout';
 import type { Block, Content, Link } from './types';
 
 /** Link names on this board, most used first. */
@@ -75,7 +75,12 @@ export function addRelated(
       y = kids.length ? Math.max(...kids.map((k) => k.y + map.get(k.id)!.h)) + GAP : 0;
     } else if (rel === 'next') y += r.h + far;
     else x += r.w + 28;
-    Object.assign(nb, clearSpot(b, parent, size.w || WIDTH, size.h, x, y, rel === 'beside'));
+    Object.assign(
+      nb,
+      isRegion(find(b, parent))
+        ? freeSpot(b, parent, size.w, size.h, x, y)
+        : clearSpot(b, parent, size.w || WIDTH, size.h, x, y, rel === 'beside'),
+    );
     b.blocks.push(nb);
     const from = rel === 'next' ? at : src?.from;
     if (from) {

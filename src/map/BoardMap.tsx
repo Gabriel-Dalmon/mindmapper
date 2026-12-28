@@ -23,6 +23,7 @@ import { BlockCard } from './BlockCard';
 import { scene } from './camera';
 import { attach, type Handlers } from './gestures';
 import { Legend } from './Legend';
+import { Bounds, ShapeEditor } from './ShapeEditor';
 import { LinkLabel, LinkLine, type Tone } from './Links';
 import { ToastBar } from './Tools';
 
@@ -79,7 +80,7 @@ const handlers: Handlers = {
 
 function World() {
   const board = useBoard(),
-    { root, looks, sel, link, lift, panel } = useUi(),
+    { root, looks, sel, link, lift, panel, shaping } = useUi(),
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(board); // also depends on root, looks and tint, read above
@@ -91,7 +92,7 @@ function World() {
   const lines = edges(board, at),
     near = way
       ? new Set(way.map((l) => l.id))
-      : new Set(lines.filter((e) => sel && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
+      : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
   const tone = (e: (typeof lines)[number]): Tone =>
     way
       ? way.some((l) => l.link === e.link.id)
@@ -104,7 +105,8 @@ function World() {
           : '';
   return (
     <>
-      <div id="world" className="world">
+      <div id="world" className={shaping ? 'world shaping' : 'world'}>
+        <Bounds board={board} root={root} map={map} still={!!(sel || shaping || lift)} />
         <svg id="lines" className="lines" aria-hidden="true">
           {lines.map((e) => (
             <LinkLine key={e.link.id} id={e.link.id} tone={tone(e)} d={e.d} />
@@ -112,7 +114,8 @@ function World() {
         </svg>
         {[...(lift?.frozen ?? map)].map(
           ([id, r]) =>
-            r.visible && (
+            r.visible &&
+            id !== shaping?.id && (
               <BlockCard
                 key={id}
                 r={r}
@@ -130,8 +133,9 @@ function World() {
               <LinkLabel key={e.link.id} id={e.link.id} tone={tone(e)} x={e.x} y={e.y} text={e.link.label} />
             ),
         )}
+        {shaping && <ShapeEditor shaping={shaping} />}
       </div>
-      <div id="empty" hidden={map.size > 0}>
+      <div id="empty" hidden={map.size > 0 || !!shaping}>
         <b>{root ? 'An empty subgraph' : 'An empty board'}</b>
         <span>Double-tap anywhere to place a block, or use Add to type a whole list.</span>
       </div>
@@ -140,9 +144,18 @@ function World() {
 }
 function Banner() {
   const board = useBoard(),
-    from = useUi((s) => s.linking);
+    from = useUi((s) => s.linking),
+    shaping = useUi((s) => s.shaping);
   return (
-    <div id="banner" role="status" hidden={!from}>
+    <div id="banner" role="status" hidden={!from && !shaping}>
+      {shaping &&
+        (!shaping.closed
+          ? shaping.dots.length < 3
+            ? 'Tap to place dots around the shape'
+            : 'Tap the first dot to close the shape'
+          : shaping.at === null
+            ? 'Drag a dot, or a small one to bend its side'
+            : 'Drag it, or make it smooth or sharp')}
       {from &&
         `Tap a block to link from ${nameOf(board, from)}, or empty space for a new one${rootOf(board, from) ? '. Use the path above to link outside this subgraph' : ''}`}
     </div>
@@ -153,7 +166,7 @@ const LEVELS: [Detail, string][] = [
   ['summary', 'Summary'],
   ['full', 'Full'],
 ];
-const busy = (s: Ui) => !!(s.sel || s.link || s.linking);
+const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping);
 /** How much every card shows until it is opened up. */
 function DetailSwitch() {
   const board = useBoard(),

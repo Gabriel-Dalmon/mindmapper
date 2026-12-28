@@ -191,6 +191,10 @@ export function compare(board: Board, inc: Parsed): Plan {
       set.h = n.h;
       says.push('size');
     }
+    if (n.shape && JSON.stringify(n.shape) !== JSON.stringify(a.shape)) {
+      set.shape = n.shape;
+      says.push('shape');
+    }
     const move =
       n !== top && (n.parent ? map.get(n.parent) : null) !== (a.parent || null) && !(!n.parent && inc.isPart);
     if (move) says.push(n.parent ? `moved into ${name(news.get(n.parent))}` : 'moved out to the board');

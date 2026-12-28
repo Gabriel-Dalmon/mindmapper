@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from 'react';
 import { hexOf, inkOn, REF_MARK } from '../core/layout';
 import { keyOf } from '../core/refs';
+import { shapePath } from '../core/shape';
 import { tagged } from '../core/tags';
 import type { Rect, Ref } from '../core/types';
 import { Icon } from '../ui/Icon';
@@ -42,29 +43,26 @@ function Card({ r, selected, near, lift, drop }: Props) {
       r.marks.includes('refs') && 'points elsewhere',
       r.marks.includes('hidden') && 'has a hidden note',
     ],
-    is = { box: r.box, graph: b.graph, shut: r.corner === 'shut', sel: selected, near: near && !selected, lift, drop };
+    is = {
+      box: r.box,
+      shape: b.shape,
+      graph: b.graph,
+      shut: r.corner === 'shut',
+      sel: selected,
+      near: near && !selected,
+      lift,
+      drop,
+    };
   const style = {
     '--c': color,
     '--t': inkOn(b.color),
     width: r.w,
     height: r.h,
     transform: `translate(${r.x + (lift?.dx ?? 0)}px,${r.y + (lift?.dy ?? 0)}px)`,
-    zIndex: (r.box ? 1 + r.depth : 600) + (lift ? (r.box ? 400 : 100) : 0),
+    zIndex: (r.box || b.shape ? 1 + r.depth : 600) + (lift ? (r.box ? 400 : 100) : 0),
   } as CSSProperties;
-  return (
-    <div
-      data-id={b.id}
-      className={
-        'b' +
-        Object.entries(is)
-          .map(([k, on]) => (on ? ' ' + k : ''))
-          .join('')
-      }
-      style={style}
-      tabIndex={0}
-      role="button"
-      aria-label={[b.title || 'Untitled', ...marks].filter(Boolean).join(', ')}
-    >
+  const words = (
+    <>
       <Text kind="t" lines={r.title} top={12} />
       <Text kind="k" lines={r.kind} top={r.kindY} />
       <Text kind="f" lines={r.rows} top={r.rowsY} />
@@ -79,24 +77,59 @@ function Card({ r, selected, near, lift, drop }: Props) {
         </div>
       )}
       {mini && (
-        <svg className="mini" style={{ top: mini.y, width: r.w - 28, height: mini.h + 1 }}>
-          {mini.rects.map((m, i) => (
-            <rect
-              key={i}
-              x={m.x + 0.5}
-              y={m.y + 0.5}
-              width={Math.max(1, m.w - 1)}
-              height={Math.max(1, m.h - 1)}
-              rx={2}
-              style={{ fill: hexOf(m.color) }}
-            />
-          ))}
+        <svg className="mini" style={{ top: mini.y, width: (r.face?.w ?? r.w) - 28, height: mini.h + 1 }}>
+          {mini.rects.map((m, i) =>
+            m.shape ? (
+              <path key={i} d={shapePath(m.shape, m.w, m.h, m.x, m.y)} style={{ fill: hexOf(m.color) }} />
+            ) : (
+              <rect
+                key={i}
+                x={m.x + 0.5}
+                y={m.y + 0.5}
+                width={Math.max(1, m.w - 1)}
+                height={Math.max(1, m.h - 1)}
+                rx={2}
+                style={{ fill: hexOf(m.color) }}
+              />
+            ),
+          )}
         </svg>
       )}
       {r.corner && (
         <div className="fold">
           <Icon name={r.corner === 'enter' ? 'into' : 'fold'} />
         </div>
+      )}
+    </>
+  );
+  return (
+    <div
+      data-id={b.id}
+      className={
+        'b' +
+        Object.entries(is)
+          .map(([k, on]) => (on ? ' ' + k : ''))
+          .join('')
+      }
+      style={style}
+      tabIndex={0}
+      role="button"
+      aria-label={[b.title || 'Untitled', ...marks].filter(Boolean).join(', ')}
+    >
+      {b.shape && r.face ? (
+        <>
+          <svg className="body" aria-hidden="true">
+            <path d={shapePath(b.shape, r.w, r.h)} />
+          </svg>
+          <div
+            className="face"
+            style={{ width: r.face.w, height: r.face.h, transform: `translate(${r.face.x}px,${r.face.y}px)` }}
+          >
+            {words}
+          </div>
+        </>
+      ) : (
+        words
       )}
       {selected && r.open && <div className="size" />}
       {selected && (
@@ -125,6 +158,7 @@ const seen = (r: Rect) =>
     r.note,
     r.marks,
     r.marksY,
+    r.face,
   ]);
 /** A block on the map. Drawn again only when something about it changed, so big boards stay quick. */
 export const BlockCard = memo(

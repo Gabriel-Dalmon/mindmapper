@@ -16,6 +16,10 @@ const PATHS = {
   link: 'M6 18 18 6M10 6h8v8',
   share: 'M12 15V4M8 8l4-4 4 4M5 13v7h14v-7',
   tiles: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  curve: 'M4 19C6 5 18 5 20 19',
+  corner: 'M4 19 12 5l8 14',
+  minus: 'M5 12h14',
+  done: 'm5 13 4 4L19 7',
   close: 'M6 6l12 12M18 6 6 18',
 };
 export type IconName = keyof typeof PATHS;

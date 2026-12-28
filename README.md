@@ -63,6 +63,8 @@ A project (`src/core/projects.ts`) names a set of boards and says where each sta
 
 Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks of all its boards in one table to filter, sort, edit and export. An edit goes to the block's own board, open or not.
 
+A block can have a drawn shape in place of a card (`src/core/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
+
 A project can be kept as a template (`src/core/starters.ts`): a set of boards that every project started from it gets a copy of.
 
 As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.

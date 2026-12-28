@@ -8,6 +8,7 @@ import { Tool, type ToolProps } from './map/Tools';
 import { PanelHost } from './panels/Panel';
 import { addNext, editBlock, enter, openPanel, select, startLink, startWalk } from './state/actions';
 import { openAtlas, useProject } from './state/projects';
+import { cancelShape, closeShape, finishShape, isSoft, removeDot, toggleSoft, undoDot } from './state/shape';
 import { ui, useBoard, useUi } from './state/ui';
 import { Button } from './ui/controls';
 import { Guarded } from './ui/Guarded';
@@ -84,9 +85,25 @@ function Crumbs({ inert }: { inert: boolean }) {
 function Toolbar({ inert }: { inert: boolean }) {
   const board = useBoard(),
     id = useUi((s) => s.sel),
-    linking = useUi((s) => s.linking);
+    linking = useUi((s) => s.linking),
+    shaping = useUi((s) => s.shaping);
   let tools: ToolProps[];
-  if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
+  if (shaping) {
+    const soft = isSoft(shaping);
+    tools = [
+      { icon: 'close', text: 'Cancel', onPick: cancelShape },
+      { icon: 'undo', text: 'Undo', onPick: undoDot, off: !shaping.past.length },
+      ...(shaping.closed
+        ? ([
+            { icon: soft ? 'corner' : 'curve', text: soft ? 'Sharp' : 'Smooth', onPick: toggleSoft },
+            { icon: 'minus', text: 'Remove', onPick: removeDot, off: shaping.at === null },
+            { icon: 'done', text: 'Done', onPick: finishShape, main: true },
+          ] satisfies ToolProps[])
+        : ([
+            { icon: 'done', text: 'Close shape', onPick: closeShape, main: true, off: shaping.dots.length < 3 },
+          ] satisfies ToolProps[])),
+    ];
+  } else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
   else if (id)
     tools = [
       { icon: 'edit', text: 'Edit', onPick: () => editBlock(id) },
@@ -115,11 +132,12 @@ function Toolbar({ inert }: { inert: boolean }) {
 }
 export function App() {
   const full = useUi((s) => s.views || !!s.walk || !!s.show), // a full-screen view: nothing behind it can be reached
-    covered = useUi((s) => !!s.atlas) || full; // panels open over a project's map
+    covered = useUi((s) => !!s.atlas) || full, // panels open over a project's map
+    drawing = useUi((s) => !!s.shaping);
   return (
     <Guarded part="app">
-      <Header inert={covered} />
-      <Crumbs inert={covered} />
+      <Header inert={covered || drawing} />
+      <Crumbs inert={covered || drawing} />
       <BoardMap inert={covered} />
       <Toolbar inert={covered} />
       <Atlas />

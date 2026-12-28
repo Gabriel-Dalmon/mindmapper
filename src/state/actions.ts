@@ -14,6 +14,7 @@ import {
   randomColor,
   reflow,
   rootOf,
+  seat,
   settle,
   within,
   WIDTH,
@@ -61,6 +62,7 @@ function follow() {
       link: null,
       linking: null,
       lift: null,
+      shaping: null,
       atlas: null,
       show: null,
       tint: store.get('blockplan.tint.' + board.id) || null,
@@ -88,6 +90,8 @@ function clean(board: Board) {
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);
+  const { shaping } = now();
+  if (shaping && [shaping.id, shaping.parent].some((id) => id && !find(board, id))) set({ shaping: null });
   if (walk && !trail?.length) store.put('blockplan.walking', '');
   set({
     root,
@@ -336,7 +340,10 @@ export function moveInto(id: string, parent: string | null) {
 }
 export function makeSubgraph(id: string) {
   change((b) => {
-    must(b, id).graph = true;
+    const it = must(b, id),
+      r = layout(b).get(id)!;
+    if (it.shape && kidsOf(b, id).length) it.area = { x: r.sx, y: r.sy, w: r.w }; // it lies around them as it did
+    it.graph = true;
     reflow(b, id);
   });
   enter(id);
@@ -348,7 +355,10 @@ export function flatten(id: string) {
       ks = kidsOf(b, id);
     it.graph = false;
     it.open = true;
-    if (ks.length) {
+    if (it.shape) {
+      delete it.area;
+      seat(b, id);
+    } else if (ks.length) {
       const x = Math.min(...ks.map((k) => k.x)),
         y = Math.min(...ks.map((k) => k.y));
       for (const k of ks) {
