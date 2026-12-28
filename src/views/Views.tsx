@@ -3,8 +3,9 @@ import { kidsOf } from '../core/layout';
 import { S } from '../core/store';
 import { foldAll, tidy } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
-import { Button, TextInput } from '../ui/controls';
+import { Button, Chips, TextInput } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { Dates, useDateField } from './Dates';
 import { NewColumn } from './NewColumn';
 import { Outline } from './Outline';
 import {
@@ -25,6 +26,7 @@ import { Table } from './Table';
 const TABS: [Tab, string][] = [
   ['outline', 'Outline'],
   ['table', 'Table'],
+  ['dates', 'Dates'],
 ];
 export function Views() {
   const open = useUi((s) => s.views);
@@ -64,7 +66,7 @@ function Content() {
       </div>
       <Tools />
       <div className={'vbody ' + tab} ref={body}>
-        {tab === 'outline' ? <Outline /> : <Table />}
+        {tab === 'outline' ? <Outline /> : tab === 'table' ? <Table /> : <Dates />}
         <input id="v-keep" tabIndex={-1} aria-hidden="true" />
       </div>
       <Foot />
@@ -86,9 +88,21 @@ function Tools() {
         aria-label="Search"
         onText={(query) => show({ query })}
       />
-      {tab === 'outline' ? <OutlineTools /> : adding ? <NewColumn onAdd={addColumn} /> : <Kinds />}
+      {tab === 'outline' ? (
+        <OutlineTools />
+      ) : tab === 'dates' ? (
+        <DateFields />
+      ) : adding ? (
+        <NewColumn onAdd={addColumn} />
+      ) : (
+        <Kinds />
+      )}
     </div>
   );
+}
+function DateFields() {
+  const { all, field } = useDateField();
+  return all.length > 1 ? <Chips label="Order by" items={all} value={field} onPick={(date) => show({ date })} /> : null;
 }
 function OutlineTools() {
   const { blocks } = useBoard();
@@ -132,9 +146,11 @@ function Foot() {
     pages = Math.ceil(order.length / PAGE);
   return (
     <div className="vfoot">
-      <Button look="fill" onClick={() => addBelow(null)}>
-        {table ? 'Add row' : 'Add block'}
-      </Button>
+      {tab !== 'dates' && (
+        <Button look="fill" onClick={() => addBelow(null)}>
+          {table ? 'Add row' : 'Add block'}
+        </Button>
+      )}
       {table && pages > 1 ? (
         <div className="vpage">
           <Button aria-label="Previous rows" disabled={!page} onClick={() => show({ page: page - 1 })}>

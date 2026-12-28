@@ -3,9 +3,10 @@ import { parse, STRUCTURES } from '../core/formats';
 import { boardsIn, projectOf, projects } from '../core/projects';
 import { change, open, remove, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
+import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import type { Board, Project } from '../core/types';
-import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, toast } from '../state/actions';
+import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, setTint, toast } from '../state/actions';
 import { newProject, openAtlas, showBoard, startBoard, useProject } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
@@ -80,6 +81,7 @@ function ThisBoard({ rename }: { rename?: boolean }) {
         />
       </Field>
       <StructurePicker />
+      <TintPicker />
       <BoardPointers />
     </>
   );
@@ -142,6 +144,24 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
         <Button onClick={() => openPanel({ name: 'problem' })}>Report a problem</Button>
       </Row>
     </>
+  );
+}
+/** Colours on the map only: the blocks keep their own. */
+function TintPicker() {
+  const board = useBoard(),
+    tint = useUi((s) => s.tint);
+  if (!board.blocks.length) return null;
+  return (
+    <Field label="Colour cards by">
+      <select id="f-tint" value={tint ?? ''} onChange={(e) => setTint(e.target.value || null)}>
+        <option value="">Their own colours</option>
+        {tintsOf(board).map(([col, name]) => (
+          <option key={col} value={col}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }
 function StructurePicker() {

@@ -200,7 +200,7 @@ const startPinch = () => {
 };
 function down(e: PointerEvent) {
   const at = e.target as Element;
-  if (at.closest('#toast,#detail') || e.button > 1) return;
+  if (at.closest('#toast,#detail,#legend') || e.button > 1) return;
   if (e.isPrimary) reset(); // a first finger means no other is down, whatever we were told
   try {
     stage.setPointerCapture(e.pointerId);
@@ -445,7 +445,11 @@ export function attach(el: HTMLElement, handlers: Handlers) {
   el.addEventListener('pointermove', move, { signal });
   el.addEventListener('pointerup', up, { signal });
   el.addEventListener('pointercancel', up, { signal });
-  el.addEventListener('touchend', (e) => !(e.target as Element).closest('#toast,#detail') && noClick(e), active);
+  el.addEventListener(
+    'touchend',
+    (e) => !(e.target as Element).closest('#toast,#detail,#legend') && noClick(e),
+    active,
+  );
   // Without this the browser thinks a flick is still scrolling and swallows the next tap, wherever it lands.
   el.addEventListener('touchmove', noClick, active);
   el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });

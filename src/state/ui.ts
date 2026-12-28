@@ -78,6 +78,8 @@ export interface Ui {
   list: boolean;
   /** Outline and table are open. */
   views: boolean;
+  /** Cards are coloured by this: 'kind' or 'f:<field>'. */
+  tint: string | null;
   toast: Toast | null;
   /** A backup is overdue. */
   due: boolean;
@@ -103,6 +105,7 @@ export const useUi = create<Ui>()(() => ({
   atlas: null,
   list: false,
   views: false,
+  tint: null,
   toast: null,
   due: false,
   theme: 'classic',

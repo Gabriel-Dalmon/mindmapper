@@ -61,6 +61,7 @@ function follow() {
       linking: null,
       lift: null,
       atlas: null,
+      tint: store.get('blockplan.tint.' + board.id) || null,
     });
     clean(board);
     return restore();
@@ -89,6 +90,11 @@ function clean(board: Board) {
     ...(gone ? { panel: null } : {}),
   });
   return root !== was;
+}
+
+export function setTint(tint: string | null) {
+  store.put('blockplan.tint.' + S.board.id, tint ?? '');
+  set({ tint });
 }
 
 /* Moving around */

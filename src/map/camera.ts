@@ -2,18 +2,19 @@
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
 import { bounds, layout } from '../core/layout';
+import { tinted } from '../core/tint';
 import { get, put, S } from '../core/store';
 import type { Board, RectMap, Spot } from '../core/types';
 import { ui } from '../state/ui';
 
 export const camera = { x: 0, y: 0, z: 1 };
 
-let laid: { board: Board; root: string | null; looks: number; map: RectMap } | null = null;
+let laid: { board: Board; root: string | null; looks: number; tint: string | null; map: RectMap } | null = null;
 /** The layout on screen; worked out once per state of the board. */
 export function scene(board = S.board): RectMap {
-  const { root, looks } = ui.getState();
-  if (laid?.board !== board || laid.root !== root || laid.looks !== looks)
-    laid = { board, root, looks, map: layout(board, root) };
+  const { root, looks, tint } = ui.getState();
+  if (laid?.board !== board || laid.root !== root || laid.looks !== looks || laid.tint !== tint)
+    laid = { board, root, looks, tint, map: layout(tinted(board, tint), root) };
   return laid.map;
 }
 
@@ -52,7 +53,7 @@ function area() {
   let h = r.height;
   if (!p && !$('detail').hidden && r.width < 800) h -= 52; // the detail switch
   if (p && innerWidth >= 800) return { y: 0, w: p.left - r.left, h };
-  const y = p ? Math.min(h - 120, Math.max(0, p.bottom - r.top)) : 0;
+  const y = p ? Math.min(h - 120, Math.max(0, p.bottom - r.top)) : $('legend').hidden ? 0 : 48;
   return { y, w: r.width, h: h - y };
 }
 export function fit() {

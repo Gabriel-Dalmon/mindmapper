@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
 import { withPatterns } from '../core/projects';
 import { get, put } from '../core/store';
+import { tinted } from '../core/tint';
 import type { Part } from '../core/types';
 import { copyText, download, openPanel, plural } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
@@ -54,7 +55,7 @@ let lastScope: string | null = null; // the whole board, or the id of one block
 
 export function Export() {
   const whole = withPatterns(useBoard()),
-    { root, sel } = useUi(),
+    { root, sel, tint } = useUi(),
     [o, setOptions] = useState(saved),
     [picked, setScope] = useState(lastScope),
     box = useRef<HTMLTextAreaElement>(null);
@@ -124,7 +125,7 @@ export function Export() {
           {csv ? 'Save table' : `Save .${ext}`}
         </Button>
         {whole.blocks.length > 0 && (
-          <Button onClick={() => download('png', toPNG(whole, root))}>
+          <Button onClick={() => download('png', toPNG(tinted(whole, tint), root))}>
             {root ? 'Save picture of this subgraph' : 'Save picture'}
           </Button>
         )}

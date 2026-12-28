@@ -74,6 +74,33 @@
   padding: 16px;
   color: var(--soft);
 }
+.vdates {
+  padding-inline: 12px;
+}
+.vdates h3 {
+  margin: 20px 0 4px;
+}
+.vdates .today {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 4px 0;
+  border: 0;
+  color: var(--hot);
+  font-size: 14px;
+  font-weight: 700;
+}
+.vdates .today::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid;
+}
+.vdates summary {
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--soft);
+}
 .vrow {
   display: flex;
   align-items: flex-start;

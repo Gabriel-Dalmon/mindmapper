@@ -23,6 +23,7 @@ import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
 import { Refs } from './Refs';
 import { Sheet } from './Sheet';
+import { Totals } from './Totals';
 
 export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; refs?: boolean }) {
   const board = useBoard(),
@@ -77,6 +78,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
           </ul>
         </>
       )}
+      <Totals b={b} />
       <h3>Subgraph</h3>
       <p>
         {b.graph

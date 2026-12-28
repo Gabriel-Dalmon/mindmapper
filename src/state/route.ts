@@ -1,7 +1,7 @@
 // The address follows what is open, so Back undoes one step of moving around, a reload returns to the same place,
 // and a place can be bookmarked. Boards live in this browser only, so an address means nothing in another one.
 //   #/project/<project>[/blocks]
-//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table]
+//   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /outline | /table | /dates]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { find, nameOf, rootOf } from '../core/layout';
 import { project } from '../core/projects';
@@ -41,7 +41,7 @@ export function parse(hash: string): Route | null {
   const r: Route = { board };
   for (let i = 0; i < rest.length; i++) {
     const p = rest[i];
-    if (p === 'outline' || p === 'table') r.views = p;
+    if (p === 'outline' || p === 'table' || p === 'dates') r.views = p;
     else if (p === 'edit') r.edit = true;
     else if ((p === 'in' || p === 'block' || p === 'link' || p === 'walk') && rest[i + 1]) r[p] = rest[++i];
   }

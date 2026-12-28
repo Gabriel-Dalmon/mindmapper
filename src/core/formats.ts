@@ -13,6 +13,7 @@ import type {
   Structure,
 } from './types';
 import { COLORS, isColor, hexOf, inkOn, find, must, layout, edges, bounds, FONT, REF_MARK, within } from './layout';
+import { shownValue, sumIn, sumOut } from './totals';
 import { cleanKinds, patternOf, readPattern, writePattern } from './kinds';
 import { cleanRefs, HERE, refsOut } from './refs';
 const one = (s: unknown) =>
@@ -51,6 +52,7 @@ Rules:
 - Indent 2 spaces to put a block inside another. Every block has a unique id.
 - When you edit a plan I gave you, keep the ids of existing blocks, give new blocks new ids, and return the whole plan.
 - Data goes in "name: value" lines under the block, one per line, before its notes. Use the same field names for blocks of the same kind.
+- A field value of =sum adds up that field from the blocks inside. The number after it in brackets is worked out by the app.
 - Structure is free, tree, flow or states. Leave the line out if unsure.
 - Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels.
 - Kind, fields, notes and link labels are optional. A colour can follow the kind: ${COLORS.map((c) => `{${c}}`).join(
@@ -140,7 +142,9 @@ export function toMarkdown(board: Part, { layout = false, hidden = true }: Want 
         );
         // A backslash keeps a field name that looks like other markup a field.
         for (const f of b.fields || [])
-          out.push(`${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${f.value}`.trimEnd());
+          out.push(
+            `${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
+          );
         for (const r of refsOut(board, b))
           out.push(`${ind}  => ${r.board}${r.block ? '/' + r.block : ''} ${one(r.title)}`);
         if (b.note) for (const l of b.note.split('\n')) out.push(`${ind}  >${l && ' ' + l}`);
@@ -275,7 +279,7 @@ export function toJSON(board: Part, { layout = true, hidden = true }: Want = {})
           title: b.title,
           kind: b.kind,
           parent: b.parent || null,
-          fields: Object.fromEntries(fs.map((f) => [f.name, f.value])),
+          fields: Object.fromEntries(fs.map((f) => [f.name, sumOut(board, b, f)])),
         };
       if (fs.some((f) => /^\d+$/.test(f.name))) o.fieldOrder = fs.map((f) => f.name); // JavaScript moves number-like keys to the front
       o.note = b.note;
@@ -393,7 +397,7 @@ export function toBlocksCSV(board: Part, { hidden = true }: Want = {}) {
   return csv([
     [...fixed, ...[...names].map(([k, n]) => (fixed.includes(k) ? `${n} (field)` : n))],
     ...board.blocks.map((b) => {
-      const mine = new Map((b.fields || []).map((f) => [f.name.toLowerCase(), f.value]));
+      const mine = new Map((b.fields || []).map((f) => [f.name.toLowerCase(), shownValue(board, b, f)]));
       return [
         b.id,
         b.title,
@@ -447,7 +451,7 @@ export function cleanFields(list: unknown): Field[] {
       key = name.toLowerCase();
     if (!name || seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, value: one(f.value) });
+    out.push({ name, value: sumIn(one(f.value)) });
   }
   return out;
 }

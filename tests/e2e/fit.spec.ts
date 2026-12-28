@@ -34,4 +34,6 @@ for (const width of [350, 390, 1280])
       await page.keyboard.press('Escape');
       await app.tool('Views').tap();
       await look('views');
+      await page.getByRole('tab', { name: 'Dates' }).tap();
+      await look('dates');
     });
