@@ -17,6 +17,7 @@ import { InsertBoard } from './InsertBoard';
 import { ExportBlocks } from './ExportBlocks';
 import { MoveOut } from './MoveOut';
 import { NextBlocks } from './NextBlocks';
+import { Paste } from './Paste';
 import { PathTo } from './PathTo';
 import { Suggested } from './Suggested';
 import { Present } from './Present';
@@ -43,6 +44,8 @@ function content(p: Panel): ReactNode {
       return <Suggested id={p.id} />;
     case 'compare':
       return <Compare id={p.id} also={p.also} adding={p.adding} />;
+    case 'paste':
+      return <Paste parent={p.parent} />;
     case 'present':
       return <Present />;
     case 'moveOut':

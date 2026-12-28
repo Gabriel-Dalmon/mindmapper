@@ -57,6 +57,7 @@ export function AddBlocks({ parent }: { parent: string | null }) {
           Add to board
         </Button>
         <Button onClick={indent}>Indent line</Button>
+        <Button onClick={() => openPanel({ name: 'paste', parent })}>Paste anything…</Button>
         {!parent && <Button onClick={() => openPanel({ name: 'insert', into: null })}>Saved board as subgraph…</Button>}
       </Row>
     </Sheet>

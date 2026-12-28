@@ -5,17 +5,19 @@ import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './lay
 import { patterns } from './projects';
 import { HERE, repoint } from './refs';
 import { change, prepare, S } from './store';
-import type { Spot } from './types';
+import type { Parsed, Spot } from './types';
 
+interface Where {
+  root: string | null;
+  into: string | null;
+  centre: Spot;
+}
 /**
  * Adds what `text` describes: inside the block `into`, or on the canvas of `root` around `centre`.
  * Returns how many blocks came in and what to select, or a message when the text is no use.
  */
-export function quickAdd(
-  text: string,
-  { root, into, centre }: { root: string | null; into: string | null; centre: Spot },
-) {
-  let got: ReturnType<typeof parse>;
+export function quickAdd(text: string, where: Where) {
+  let got: Parsed;
   try {
     got = parse(
       text,
@@ -40,6 +42,10 @@ export function quickAdd(
       if (l.to === n.id) l.to = old.id;
     }
   }
+  return addParts(got, where);
+}
+/** Adds blocks whose ids are free on the open board, with the links between them. */
+export function addParts(got: Parsed, { root, into, centre }: Where) {
   got.blocks.forEach((n, i) => {
     if (!got.given.get(n.id)?.color) n.color = randomColor(i ? got.blocks.slice(0, i) : S.board.blocks);
   });
