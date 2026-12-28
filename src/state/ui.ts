@@ -74,6 +74,8 @@ export interface Toast {
   label?: string;
   run?: () => unknown;
 }
+/** What a project can show in place of its map. */
+export type ProjectPage = 'blocks' | 'dates';
 export interface Ui {
   /** The board all of this belongs to. */
   board: string | null;
@@ -103,8 +105,8 @@ export interface Ui {
   show: { ids: string[]; at: number } | null;
   /** The project whose map is open, over the board's. */
   atlas: string | null;
-  /** That project shows its list of blocks in place of its map. */
-  list: boolean;
+  /** That project shows its list of blocks, or their timeline, in place of its map. */
+  list: false | ProjectPage;
   /** Outline and table are open. */
   views: boolean;
   /** Cards are coloured by this: 'kind' or 'f:<field>'. */

@@ -80,6 +80,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
           </Button>
         )}
         {atlas !== id && <Button onClick={() => openList(id)}>List all blocks</Button>}
+        <Button onClick={() => openList(id, 'dates')}>Timeline</Button>
         {atlas === id && (
           <Button
             onClick={() => {

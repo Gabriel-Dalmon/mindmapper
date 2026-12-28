@@ -6,7 +6,7 @@ import { moveOut, type How } from '../core/move';
 import { create, get, open, S, undo } from '../core/store';
 import type { Board, Loose, Project } from '../core/types';
 import { boardsChanged, closePanel, openPanel, toast } from './actions';
-import { ui, useBoard, useUi } from './ui';
+import { ui, useBoard, useUi, type ProjectPage } from './ui';
 
 const FULL = 'There is not enough storage in this browser, so that was not saved.';
 /** After anything about a project changed. */
@@ -31,7 +31,7 @@ export function useProject(): Project | null {
   return currentProject();
 }
 
-export function openAtlas(id: string, list = false) {
+export function openAtlas(id: string, list: false | ProjectPage = false) {
   if (!project(id)) return toast('That project is not in this browser.');
   ui.setState({ atlas: id, list, panel: null, linking: null, toast: null });
 }

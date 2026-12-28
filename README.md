@@ -69,6 +69,8 @@ A board and a project each have a theme (`src/core/theme.ts`): the colour, look 
 
 Pictures are shrunk and kept apart from boards (`src/core/pictures.ts`); backups carry them, text exports do not.
 
+Blocks with dates can be seen as a list or drawn on a timeline (`src/core/bars.ts`), for one board or a whole project. A start and an end field, or a stretch such as 1914–1918 in one field, make a bar; a single date makes a dot.
+
 A block can have a drawn shape in place of a card (`src/core/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
 
 A project can be kept as a template (`src/core/starters.ts`): a set of boards that every project started from it gets a copy of.
@@ -79,9 +81,9 @@ As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by
 
 `src/state/route.ts` keeps the address in step with what is open, and puts it back on Back, Forward and reload:
 
-`#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates]`
+`#/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]`
 
-`#/project/<project>[/blocks]`
+`#/project/<project>[/blocks | /timeline]`
 
 Addresses work only in the browser that holds the board. Opening something adds a step to the history; selecting does not.
 

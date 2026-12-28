@@ -22,6 +22,7 @@ import {
   type Editing,
 } from './list';
 import { NewColumn } from './NewColumn';
+import { ProjectPages } from './ProjectPages';
 import { PAGE } from './state';
 
 /** Every block of a project: one row each, whichever board it is on, and one column per field. */
@@ -76,6 +77,7 @@ export function BlockList({ p }: { p: Project }) {
           aria-label="Search"
           onText={(query) => showRows({ query })}
         />
+        <ProjectPages p={p} page="blocks" />
         {adding ? (
           <NewColumn onAdd={(t) => addColumn(t, cols)} />
         ) : (

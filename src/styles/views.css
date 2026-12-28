@@ -345,3 +345,143 @@ textarea.vedit {
   opacity: 0;
   pointer-events: none;
 }
+/* The drawn timeline */
+.vbody.timeline {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vbody.timeline > .chips {
+  flex: none;
+  padding: 8px 12px 0;
+}
+.tline {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.tstage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.tband {
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px solid var(--line);
+}
+.tband h3 {
+  position: absolute;
+  margin: 0;
+  padding: 4px 12px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.tbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.tbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius-card) / 2);
+  background: var(--c);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 82%, var(--ink));
+}
+.tbar.point::before {
+  inset: 9px 0;
+  border-radius: 50%;
+}
+.tbar.open-to::before {
+  mask: linear-gradient(to right, #000 calc(100% - 60px), #0000);
+}
+.tbar.open-from::before {
+  mask: linear-gradient(to left, #000 calc(100% - 60px), #0000);
+}
+.tbar span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 34px;
+  white-space: nowrap;
+  color: var(--t);
+  font-size: 14px;
+  font-weight: 700;
+}
+.tbar.beside span {
+  color: var(--ink);
+}
+.tbar small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.tgrid,
+.taxis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tgrid i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-left: 1px solid var(--line);
+}
+.tgrid .today {
+  border-left: 2px solid var(--hot);
+}
+.taxis {
+  bottom: auto;
+  height: 32px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.taxis i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 5px;
+  color: var(--soft);
+  font-size: 13px;
+  font-style: normal;
+  line-height: 32px;
+  white-space: nowrap;
+}
+.taxis .today {
+  top: 34px;
+  color: var(--hot);
+  font-weight: 700;
+  line-height: 18px;
+}
+.tzoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-card);
+  background: var(--panel);
+  box-shadow: 0 2px 10px var(--shadow);
+}
+.tzoom button {
+  min-width: 44px;
+  font-weight: 700;
+}
+.tnone {
+  flex: none;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--soft);
+  font-size: 14px;
+}

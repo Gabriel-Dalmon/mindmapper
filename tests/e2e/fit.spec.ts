@@ -36,4 +36,6 @@ for (const width of [350, 390, 1280])
       await look('views');
       await page.getByRole('tab', { name: 'Dates' }).tap();
       await look('dates');
+      await page.goto('/#/' + (await app.board()).id + '/timeline');
+      await look('timeline');
     });

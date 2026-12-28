@@ -23,6 +23,7 @@ Read README.md first: it has the commands, the file map and the release steps.
 - Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in `src/state/actions.ts`.
 - Open panels with `openPanel()`. It draws before it returns, because a phone opens its keyboard only for a focus given during the tap itself.
 - A new place to be (a view, a mode) needs an address in `src/state/route.ts`, so Back and reload work there. Keep old addresses working.
+- The drawn timeline (`src/views/Timeline.tsx`) places its bars itself on every frame; what is a bar and where the marks go is in `src/core/bars.ts`. Loops over dates need an end that holds for dates a browser cannot represent.
 - Keep pan, zoom and other work done on every frame out of React (`src/map/camera.ts`). Do not turn on the React Compiler: it would cache reads of `S` and storage.
 - Colours, corners and fonts come from the theme's variables, never written into a stylesheet or component.
 - Touch handling in `src/map/gestures.ts` works around real browser faults. Read its comments, and run the touch tests after changing it.
