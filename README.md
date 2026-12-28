@@ -65,6 +65,10 @@ Its list (`src/core/blocklist.ts`, `src/views/BlockList.tsx`) shows the blocks o
 
 An end of a link can also be tied to nothing and lie at a place on the canvas. A link's colour, thickness, dashes and bends are part of the layout: in Markdown they are a line starting with `~` under the link.
 
+A link's line is shaped with the same tools as a drawn block ("Edit shape…", `src/state/shape.ts`). Each bend is a place relative to the two ends; four more numbers hold the curve when it was pulled by hand, all zero for a corner.
+
+Several blocks are chosen with a box: the button beside the detail switch, a long press on the empty map, or Shift and a drag. One finger then draws the box and two move the map. What is chosen is moved, edited, duplicated, exported or deleted together (`src/core/several.ts`, `src/state/several.ts`).
+
 A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 
 Pictures are shrunk and kept apart from boards, in the browser's own database (IndexedDB, `src/core/shelf.ts`), so they do not use up the room boards have in local storage. Both stay on the device; there is no server. In a browser without IndexedDB, pictures go to local storage; backups carry them, text exports do not.

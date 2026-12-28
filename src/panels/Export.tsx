@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
 import { withPatterns } from '../core/projects';
+import { partOf, topsOf } from '../core/several';
+import { scene } from '../map/camera';
 import { get, put } from '../core/store';
 import { isEmpty, themeOf } from '../core/theme';
 import { tinted } from '../core/tint';
@@ -62,13 +64,15 @@ function write(b: Part, o: Options): [ext: string, text: string] {
       return o.table === 'links' ? ['links.csv', toLinksCSV(b)] : ['blocks.csv', toBlocksCSV(b, { hidden: o.hidden })];
   }
 }
+const SEVERAL = '*';
 let lastScope: string | null = null; // the whole board, or the id of one block
 
 export function Export() {
   const whole = withPatterns(useBoard()),
-    { root, sel, tint } = useUi(),
+    { root, sel, tint, picked: several } = useUi(),
     [o, setOptions] = useState(saved),
-    [picked, setScope] = useState(lastScope),
+    chosen = several?.size ? topsOf(whole, several) : [],
+    [picked, setScope] = useState(chosen.length ? SEVERAL : lastScope),
     box = useRef<HTMLTextAreaElement>(null);
   const set = (patch: Partial<Options>) => {
     const next = { ...o, ...patch };
@@ -76,10 +80,12 @@ export function Export() {
     put(KEY, JSON.stringify(next));
   };
   const parts: [string | null, string][] = [[null, 'Whole board']];
+  if (chosen.length) parts.push([SEVERAL, `${several!.size} selected`]);
   if (root) parts.push([root, 'This subgraph']);
   if (sel && sel !== root) parts.push([sel, 'Selected block']);
   const scope = parts.some(([k]) => k === picked) ? picked : null,
-    board = part(whole, scope),
+    some = scope === SEVERAL ? partOf(whole, scene(), root, chosen) : null,
+    board = some ?? part(whole, scope),
     [ext, text] = write(board, o),
     csv = o.format === 'csv',
     key = o.format === 'ai' ? 'aiLayout' : 'jsonLayout',
@@ -94,7 +100,7 @@ export function Export() {
           options={parts}
           value={scope}
           onPick={(k) => {
-            lastScope = k;
+            if (k !== SEVERAL) lastScope = k;
             setScope(k);
           }}
         />
@@ -145,7 +151,9 @@ export function Export() {
           {csv ? 'Save table' : `Save .${ext}`}
         </Button>
         {whole.blocks.length + whole.links.length > 0 && (
-          <Button onClick={() => download('png', toPNG(tinted(whole, tint), root))}>Save picture</Button>
+          <Button onClick={() => download('png', some ? toPNG(tinted(some, tint)) : toPNG(tinted(whole, tint), root))}>
+            Save picture
+          </Button>
         )}
         {whole.blocks.length > 0 && <Button onClick={() => openPanel({ name: 'present' })}>Present…</Button>}
         <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>

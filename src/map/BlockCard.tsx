@@ -11,6 +11,8 @@ import { Icon } from '../ui/Icon';
 interface Props {
   r: Rect;
   selected: boolean;
+  /** One of several chosen together. */
+  picked?: boolean;
   /** Linked to the selected block. */
   near: boolean;
   /** Being carried, and where to. */
@@ -49,7 +51,7 @@ function Pic({ at, id }: { at: Box; id?: string }) {
   );
 }
 
-function Card({ r, selected, near, lift, drop }: Props) {
+function Card({ r, selected, picked, near, lift, drop }: Props) {
   const { b, mini } = r,
     color = hexOf(b.color),
     marks = [
@@ -66,6 +68,7 @@ function Card({ r, selected, near, lift, drop }: Props) {
       lined: b.border,
       shut: r.corner === 'shut',
       sel: selected,
+      picked,
       near: near && !selected,
       lift,
       drop,
@@ -192,6 +195,7 @@ export const BlockCard = memo(
   Card,
   (a, b) =>
     a.selected === b.selected &&
+    a.picked === b.picked &&
     a.near === b.near &&
     a.drop === b.drop &&
     a.looks === b.looks &&

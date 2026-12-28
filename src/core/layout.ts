@@ -630,16 +630,17 @@ export function bounds(map: RectMap): Box | null {
 const hits = (a: Box, b: Box, g = GAP) =>
   a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
 
-// Slide away whatever `b` covers among its siblings, and whatever those cover in turn. `b` stays put.
+// Slide away whatever these cover among their siblings, and whatever those cover in turn. They stay put themselves.
 // Shapes stay where they were drawn: regions of a map may touch, overlap and have cards on them.
-function clear(b: Block, sibs: Block[], map: RectMap) {
-  if (b.shape) return;
+function clear(bs: Block[], sibs: Block[], map: RectMap) {
+  const still = bs.filter((b) => !b.shape);
+  if (!still.length) return;
   const rect = (s: Block) => {
     const r = map.get(s.id)!;
     return { s, x: s.x, y: s.y, w: r.w, h: r.h };
   };
-  const done = [rect(b)],
-    todo = sibs.filter((s) => s !== b && !s.shape).map(rect);
+  const done = still.map(rect),
+    todo = sibs.filter((s) => !still.includes(s) && !s.shape).map(rect);
   for (let i = 0; i < done.length; i++)
     for (let j = 0; j < todo.length; j++) {
       const a = done[i],
@@ -684,8 +685,23 @@ function pullIn(p: Block | undefined, sibs: Block[]) {
 export function reflow(board: Drawable, id: string) {
   for (let b = find(board, id); b; b = find(board, b.parent)) {
     const sibs = kidsOf(board, b.parent);
-    clear(b, sibs, layout(board));
+    clear([b], sibs, layout(board));
     pullIn(find(board, b.parent), sibs);
+  }
+}
+/** The same for several that were moved together: none of them pushes another. */
+export function reflowAll(board: Drawable, ids: string[]) {
+  const by = new Map<string | null, Block[]>();
+  for (const id of ids) {
+    const b = must(board, id),
+      p = b.parent || null;
+    by.set(p, [...(by.get(p) ?? []), b]);
+  }
+  for (const [p, bs] of by) {
+    const sibs = kidsOf(board, p);
+    clear(bs, sibs, layout(board));
+    pullIn(find(board, p), sibs);
+    if (p) reflow(board, p);
   }
 }
 // The same for a whole board whose cards changed size, innermost groups first.
@@ -708,7 +724,7 @@ export function settle(board: Drawable) {
   for (const level of levels.reverse()) {
     const map = layout(board);
     for (const [p, sibs] of level || []) {
-      for (const b of [...sibs].sort((a, c) => a.y - c.y || a.x - c.x)) clear(b, sibs, map);
+      for (const b of [...sibs].sort((a, c) => a.y - c.y || a.x - c.x)) clear([b], sibs, map);
       pullIn(by.get(p ?? ''), sibs);
     }
   }

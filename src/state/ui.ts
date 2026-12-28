@@ -16,6 +16,8 @@ export type Panel =
   | { name: 'link'; id: string; focus?: boolean }
   | { name: 'add'; parent: string | null }
   | { name: 'next'; start: string }
+  /** The blocks chosen together. */
+  | { name: 'several' }
   | { name: 'point'; id: string }
   | { name: 'moveOut'; id: string }
   | { name: 'path'; id: string; to?: string; arrows?: boolean }
@@ -57,6 +59,8 @@ export interface Lift {
   frozen: RectMap;
   /** The block and everything inside it. */
   set: Set<string>;
+  /** All that are carried, when it is one of several. */
+  tops?: string[];
   /** The block it would be dropped into. */
   into: string | null;
 }
@@ -90,6 +94,8 @@ export interface Ui {
   sel: string | null;
   link: string | null;
   linking: string | null;
+  /** The blocks chosen together, or null when not choosing several. */
+  picked: Set<string> | null;
   lift: Lift | null;
   shaping: Shaping | null;
   /** An arrow being drawn, and where it starts: on a block, or at a place. */
@@ -131,6 +137,7 @@ export const useUi = create<Ui>()(() => ({
   sel: null,
   link: null,
   linking: null,
+  picked: null,
   lift: null,
   shaping: null,
   drawing: null,

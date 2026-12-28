@@ -3,7 +3,7 @@ import { change, S } from '../core/store';
 import { keyOf } from '../core/refs';
 import { edges, find, nameOf, rootOf } from '../core/layout';
 import { pathBetween } from '../core/path';
-import type { Detail } from '../core/types';
+import type { Board, Detail } from '../core/types';
 import {
   addLink,
   closePanel,
@@ -18,7 +18,11 @@ import {
   visit,
 } from '../state/actions';
 import { ui, useBoard, useThemed, useUi, type Ui } from '../state/ui';
-import { Segmented } from '../ui/controls';
+import { Button, Segmented } from '../ui/controls';
+import { Icon } from '../ui/Icon';
+import { arrowsWith, topsOf } from '../core/several';
+import { shift } from '../core/links';
+import { startPicking } from '../state/several';
 import { BlockCard } from './BlockCard';
 import { scene } from './camera';
 import { attach, type Handlers } from './gestures';
@@ -80,9 +84,19 @@ const handlers: Handlers = {
   drawTo,
 };
 
+/** The board with some of its arrows moved, for showing only. */
+function shifted(board: Board, ids: Set<string>, dx: number, dy: number): Board {
+  const links = board.links.map((l) => (ids.has(l.id) ? { ...l } : l));
+  shift(
+    links.filter((l) => ids.has(l.id)),
+    dx,
+    dy,
+  );
+  return { ...board, links };
+}
 function World() {
   const board = useThemed(),
-    { root, looks, sel, link, lift, panel, shaping, drawing, aim } = useUi(),
+    { root, looks, sel, link, lift, panel, shaping, drawing, aim, picked } = useUi(),
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(); // also depends on root, looks and tint, read above
@@ -91,7 +105,10 @@ function World() {
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
       )
     : map;
-  const lines = edges(board, at, root),
+  // while they are carried, arrows that go along are drawn where they will be
+  const along = picked?.size ? arrowsWith(board, map, root, topsOf(board, picked)) : null,
+    moved = lift?.tops && along?.size ? shifted(board, along, lift.dx, lift.dy) : board;
+  const lines = edges(moved, at, root),
     near = way
       ? new Set(way.map((l) => l.id))
       : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
@@ -101,7 +118,7 @@ function World() {
       ? way.some((l) => l.link === e.link.id)
         ? 'on'
         : 'dim'
-      : link === e.link.id || (sel && (e.a === sel || e.b === sel))
+      : along?.has(e.link.id) || link === e.link.id || (sel && (e.a === sel || e.b === sel))
         ? 'on'
         : sel || link
           ? 'dim'
@@ -135,6 +152,7 @@ function World() {
                 key={id}
                 r={r}
                 selected={sel === id}
+                picked={!!picked?.has(id)}
                 near={near.has(id)}
                 lift={lift?.set.has(id) ? lift : null}
                 drop={lift?.into === id || aim === id}
@@ -148,6 +166,7 @@ function World() {
               <LinkLabel key={e.link.id} id={e.link.id} tone={tone(e)} x={e.x} y={e.y} text={e.link.label} />
             ),
         )}
+        <div id="around" hidden />
         {shaping && <ShapeEditor shaping={shaping} />}
         {held && <LinkGrips edge={held} />}
         {drawing?.first && (
@@ -168,9 +187,12 @@ function Banner() {
   const board = useBoard(),
     from = useUi((s) => s.linking),
     shaping = useUi((s) => s.shaping),
-    drawing = useUi((s) => s.drawing);
+    drawing = useUi((s) => s.drawing),
+    picked = useUi((s) => s.picked);
   return (
-    <div id="banner" role="status" hidden={!from && !shaping && !drawing}>
+    <div id="banner" role="status" hidden={!from && !shaping && !drawing && !picked}>
+      {picked &&
+        (picked.size ? `${picked.size} selected. Drag one to move them` : 'Drag to select. Two fingers move the map')}
       {drawing && (drawing.first ? 'Tap where it ends' : 'Tap where the arrow starts')}
       {shaping &&
         (!shaping.closed
@@ -192,7 +214,7 @@ const LEVELS: [Detail, string][] = [
   ['summary', 'Summary'],
   ['full', 'Full'],
 ];
-const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping || s.drawing);
+const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping || s.drawing || s.picked);
 /** How much every card shows until it is opened up. */
 function DetailSwitch() {
   const board = useBoard(),
@@ -200,6 +222,9 @@ function DetailSwitch() {
     off = useUi(busy) || !board.blocks.some((b) => b.parent === root);
   return (
     <div id="detail" hidden={off}>
+      <Button className="ic" aria-label="Select several" onClick={() => startPicking()}>
+        <Icon name="select" />
+      </Button>
       <Segmented label="Detail on cards" options={LEVELS} value={board.detail} onPick={setDetail} />
     </div>
   );

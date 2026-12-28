@@ -9,6 +9,7 @@ import { PanelHost } from './panels/Panel';
 import { addNext, editBlock, enter, openPanel, select, startLink, startWalk } from './state/actions';
 import { cancelArrow } from './state/links';
 import { openAtlas, useProject } from './state/projects';
+import { deletePicked, duplicatePicked, stopPicking } from './state/several';
 import { cancelShape, closeShape, finishShape, isSoft, removeDot, toggleSoft, undoDot } from './state/shape';
 import { ui, useBoard, useUi } from './state/ui';
 import { Button } from './ui/controls';
@@ -87,6 +88,7 @@ function Toolbar({ inert }: { inert: boolean }) {
   const board = useBoard(),
     id = useUi((s) => s.sel),
     linking = useUi((s) => s.linking),
+    picked = useUi((s) => s.picked),
     shaping = useUi((s) => s.shaping),
     drawing = useUi((s) => !!s.drawing);
   let tools: ToolProps[];
@@ -111,7 +113,16 @@ function Toolbar({ inert }: { inert: boolean }) {
           ] satisfies ToolProps[])),
     ];
   } else if (drawing) tools = [{ icon: 'close', text: 'Cancel arrow', onPick: cancelArrow }];
-  else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
+  else if (picked) {
+    const off = !picked.size;
+    tools = [
+      { icon: 'done', text: 'Done', onPick: stopPicking },
+      { icon: 'edit', text: 'Edit', onPick: () => openPanel({ name: 'several' }), off },
+      { icon: 'copy', text: 'Duplicate', onPick: duplicatePicked, off },
+      { icon: 'share', text: 'Export', onPick: () => openPanel({ name: 'export' }), off },
+      { icon: 'bin', text: 'Delete', onPick: deletePicked, off },
+    ];
+  } else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
   else if (id)
     tools = [
       { icon: 'edit', text: 'Edit', onPick: () => editBlock(id) },
