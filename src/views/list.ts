@@ -1,11 +1,22 @@
 // A project's list of blocks: what it shows, and typing in place. What is typed is kept when the cell is left.
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
-import { allRows, pickRows, rowKey, setCell, unsetCell, type Filter, type Row, type Step } from '../core/blocklist';
+import {
+  addRow,
+  allRows,
+  pickRows,
+  rowKey,
+  setCell,
+  unsetCell,
+  type Filter,
+  type Row,
+  type Step,
+} from '../core/blocklist';
 import { low, valueOf, type Column } from '../core/cells';
+import { fieldName } from '../core/formats';
 import { find } from '../core/layout';
 import { project } from '../core/projects';
-import { edit as at, list } from '../core/store';
+import { edit as at, get, list, put } from '../core/store';
 import type { Block } from '../core/types';
 import { $ } from '../dom';
 import { jump, toast } from '../state/actions';
@@ -25,6 +36,12 @@ interface ListState extends Filter {
   edit: Editing | null;
   text: string;
   steps: Step[];
+  /** Columns added by hand, which no block has yet. */
+  extra: string[];
+  /** The board the last block was added to. */
+  last: string;
+  /** Naming a new column. */
+  adding: boolean;
   /** Goes up when the list should start from the top again. */
   tops: number;
 }
@@ -37,6 +54,9 @@ const start: Omit<ListState, 'project' | 'tops'> = {
   edit: null,
   text: '',
   steps: [],
+  extra: [],
+  last: '',
+  adding: false,
 };
 export const useList = create<ListState>()(() => ({ ...start, project: null, tops: 0 }));
 const now = useList.getState,
@@ -55,10 +75,47 @@ export function turnTo(page: number) {
   endCell();
   set({ page, tops: now().tops + 1 });
 }
+const COLS = 'blockplan.viewcols.project.';
+function extraOf(id: string): string[] {
+  try {
+    const got: unknown = JSON.parse(get(COLS + id) ?? '[]');
+    return Array.isArray(got) ? got.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+export function askColumn(adding: boolean) {
+  endCell();
+  flushSync(() => set({ adding }));
+}
+/** Adds a column, or goes to the one there is. False when the text is no name. */
+export function addColumn(text: string, have: [Column, string][]) {
+  const name = fieldName(text),
+    { project: id, extra, order, page } = now(),
+    old = have.find(([c]) => low(c) === 'f:' + low(name));
+  if (!name) return false;
+  if (!old) {
+    set({ extra: [...extra, name] });
+    put(COLS + id, JSON.stringify([...extra, name]));
+  }
+  if (order[page * PAGE]) startCell(order[page * PAGE], old ? old[0] : 'f:' + name);
+  set({ adding: false });
+  return true;
+}
+/** A new block on one of the boards, shown at the end of the list whatever is filtered. */
+export function addBlock(board: string, title: string, kind: string) {
+  const step = addRow(board, title, kind);
+  if (step) {
+    const order = [...now().order, rowKey(board, step.block)];
+    set({ order, last: board, steps: [...now().steps, step], page: Math.floor((order.length - 1) / PAGE) });
+  }
+  projectsChanged(!!step);
+  return !!step;
+}
 /** Coming back to the same project finds the list as it was left. */
 export function openList(id: string) {
   if (!project(id)) return openAtlas(id);
-  if (now().project !== id) set({ ...start, project: id });
+  if (now().project !== id) set({ ...start, project: id, extra: extraOf(id) });
   const { page } = now();
   showRows();
   set({ page: Math.min(page, Math.max(0, Math.ceil(now().order.length / PAGE) - 1)), steps: [] });
@@ -129,6 +186,7 @@ export function undoCell() {
 export function listKey(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     if (ui.getState().panel) ui.setState({ panel: null });
+    else if (now().adding) set({ adding: false });
     else if (now().edit) dropCell();
     else closeList();
   } else if (

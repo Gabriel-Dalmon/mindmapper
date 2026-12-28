@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { kidsOf } from '../core/layout';
 import { S } from '../core/store';
 import { foldAll, tidy } from '../state/actions';
 import { useBoard, useUi } from '../state/ui';
 import { Button, TextInput } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';
+import { NewColumn } from './NewColumn';
 import { Outline } from './Outline';
 import {
   addBelow,
@@ -85,7 +86,7 @@ function Tools() {
         aria-label="Search"
         onText={(query) => show({ query })}
       />
-      {tab === 'outline' ? <OutlineTools /> : adding ? <NewColumn /> : <Kinds />}
+      {tab === 'outline' ? <OutlineTools /> : adding ? <NewColumn onAdd={addColumn} /> : <Kinds />}
     </div>
   );
 }
@@ -121,34 +122,6 @@ function Kinds() {
           {k ?? 'All kinds'}
         </Button>
       ))}
-    </div>
-  );
-}
-function NewColumn() {
-  const [name, setName] = useState(''),
-    el = useRef<HTMLInputElement>(null);
-  const add = () => {
-    if (!addColumn(name)) el.current!.focus();
-  };
-  return (
-    <div className="line">
-      <TextInput
-        id="f-column"
-        ref={el}
-        autoFocus
-        value={name}
-        placeholder="Field name, such as status"
-        aria-label="New field name"
-        onText={setName}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          add();
-        }}
-      />
-      <Button look="fill" onClick={add}>
-        Add field
-      </Button>
     </div>
   );
 }

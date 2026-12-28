@@ -28,6 +28,7 @@ export type Panel =
   | { name: 'project'; id: string; focus?: boolean }
   | { name: 'exportProject'; id: string }
   | { name: 'exportBlocks'; id: string }
+  | { name: 'addRow'; id: string }
   | { name: 'importProject'; got: ProjectText }
   | { name: 'copyBackup'; made: Made }
   | { name: 'restore'; text: string }
