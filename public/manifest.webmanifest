@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Mindmapper",
+  "short_name": "Mindmapper",
+  "description": "A touch-first board editor for plans, app flows, state charts, family trees and maps.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b2540",
+  "theme_color": "#2b2540",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
