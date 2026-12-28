@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { clean } from '../../src/core/formats';
 import { accept, ignore, mentionAt, named, suggestions, unaccept, unignore } from '../../src/core/mentions';
 import { pathBetween } from '../../src/core/path';
+import { kept, tagged, untold } from '../../src/core/tags';
 import * as store from '../../src/core/store';
 import type { Loose } from '../../src/core/types';
 
@@ -47,6 +48,28 @@ describe('Mentions', () => {
     expect(titles('EL')).toEqual(['Elise']);
     expect(titles('mill')).toEqual([]);
     expect(titles('gu')).toEqual(['Guard', 'Guard']);
+  });
+});
+describe('Names in a note', () => {
+  const kay = { board: 'cast', block: 'k', title: 'Cast / Kay' },
+    mill = { board: 'w', block: 'm', title: 'A / B / Old mill' },
+    refs = [kay, mill];
+  test('lead somewhere when a ref stands behind them, over a line end too', () => {
+    expect(tagged('Ask @Kay at @Old\nmill, not @Kayla or me@Kay', refs)).toEqual([
+      'Ask ',
+      { text: '@Kay', ref: kay },
+      ' at ',
+      { text: '@Old\nmill', ref: mill },
+      ', not @Kayla or me@Kay',
+    ]);
+    expect(tagged('@Kay')).toEqual(['@Kay']);
+  });
+  test('need no mark, and take their ref along when they go', () => {
+    const b = { note: 'Ask @Kay', detail: '', refs };
+    expect(untold(b)).toEqual([mill]);
+    expect(kept(b, { note: 'Ask @Ka', detail: '' })).toEqual([mill]);
+    expect(kept(b, { note: 'Ask @Kay!', detail: '' })).toEqual(refs);
+    expect(kept(b, { note: '', detail: '@Kay' })).toEqual(refs);
   });
 });
 describe('Suggested links', () => {

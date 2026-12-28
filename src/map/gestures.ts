@@ -14,6 +14,8 @@ export interface Handlers {
   select(): void;
   tap(id: string): void;
   tapLink(id: string): void;
+  /** An @name in the note of a block. */
+  tapRef(id: string, key: string): void;
   clear(p: Spot): void;
   create(p: Spot): void;
   moved(id: string, into: string | null): void;
@@ -24,6 +26,7 @@ interface Drag {
   mode: 'press' | 'pan' | 'move' | 'size';
   id: string | null;
   link?: string;
+  ref?: string;
   fold: boolean;
   /** Where it went down, where it is now, and where the view was. */
   px: number;
@@ -230,6 +233,8 @@ function down(e: PointerEvent) {
     mode: 'press',
     id,
     link: at.closest<HTMLElement>('[data-link]')?.dataset.link,
+    // names on a card too small to read are not what was meant
+    ref: camera.z > 0.6 ? at.closest<HTMLElement>('[data-ref]')?.dataset.ref : undefined,
     fold,
     px: e.clientX,
     py: e.clientY,
@@ -414,6 +419,7 @@ function up(e: PointerEvent) {
   const p = toWorld(d.px, d.py);
   if (now().linking) return on.linkTo(d.id, p);
   if (d.id && d.fold) return foldTap(d.id);
+  if (d.id && d.ref) return on.tapRef(d.id, d.ref);
   if (d.id) return on.tap(d.id);
   if (d.link) return on.tapLink(d.link);
   const at = Date.now(),

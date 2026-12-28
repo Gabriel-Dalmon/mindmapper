@@ -1,6 +1,8 @@
 import { memo, type CSSProperties } from 'react';
 import { hexOf, inkOn, REF_MARK } from '../core/layout';
-import type { Rect } from '../core/types';
+import { keyOf } from '../core/refs';
+import { tagged } from '../core/tags';
+import type { Rect, Ref } from '../core/types';
 import { Icon } from '../ui/Icon';
 
 interface Props {
@@ -15,10 +17,20 @@ interface Props {
   /** Changes with the theme. */
   looks: number;
 }
-const Text = ({ kind, lines, top }: { kind: string; lines: string[]; top: number }) =>
+const Text = ({ kind, lines, top, refs }: { kind: string; lines: string[]; top: number; refs?: Ref[] }) =>
   lines.length ? (
     <pre className={kind} style={{ top }}>
-      {lines.join('\n')}
+      {refs
+        ? tagged(lines.join('\n'), refs).map((p, i) =>
+            typeof p === 'string' ? (
+              p
+            ) : (
+              <u key={i} data-ref={keyOf(p.ref)}>
+                {p.text}
+              </u>
+            ),
+          )
+        : lines.join('\n')}
     </pre>
   ) : null;
 
@@ -27,7 +39,7 @@ function Card({ r, selected, near, lift, drop }: Props) {
     color = hexOf(b.color),
     marks = [
       r.marks.includes('more') && 'has details',
-      b.refs && 'points elsewhere',
+      r.marks.includes('refs') && 'points elsewhere',
       r.marks.includes('hidden') && 'has a hidden note',
     ],
     is = { box: r.box, graph: b.graph, shut: r.corner === 'shut', sel: selected, near: near && !selected, lift, drop };
@@ -56,10 +68,10 @@ function Card({ r, selected, near, lift, drop }: Props) {
       <Text kind="t" lines={r.title} top={12} />
       <Text kind="k" lines={r.kind} top={r.kindY} />
       <Text kind="f" lines={r.rows} top={r.rowsY} />
-      <Text kind="n" lines={r.note} top={r.noteY} />
+      <Text kind="n" lines={r.note} top={r.noteY} refs={b.refs} />
       {r.marks.length > 0 && (
         <div className={'marks ' + r.marks.join(' ')} style={{ top: r.marksY }}>
-          {b.refs && (
+          {r.marks.includes('refs') && (
             <svg viewBox="0 0 9 9" aria-hidden="true">
               <path d={REF_MARK} />
             </svg>
