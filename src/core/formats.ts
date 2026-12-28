@@ -884,7 +884,7 @@ export async function toPNG(board: Content & { id?: string }, root: string | nul
       g.globalAlpha = 1;
       g.strokeStyle = col;
       g.lineWidth = 2;
-      g.stroke(body);
+      if (!r.b.border) g.stroke(body);
     } else if (r.look !== 'label') {
       g.fillStyle = col;
       g.fill(body);
