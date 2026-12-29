@@ -2,6 +2,7 @@
 import type { Box, Dot, Drawable, Edge, Link, Point, Rect, RectMap, Spot } from './types';
 import { bendsAt, canvasOf, dotsOf, isLoose } from './links';
 import { around, meet, outline, pathThrough } from './shape';
+import { Taken } from './taken';
 import { ctx, FONT } from './text';
 import { bounds, union } from './layout';
 
@@ -60,7 +61,7 @@ function offEdge(r: Rect, x: number, y: number) {
 }
 const headOf = (w: number) => Math.max(12, 5 + 2.4 * w);
 /** The room between a block and the arrow head that points at it. */
-export const TIP = 6;
+const TIP = 6;
 /** Where a line with an arrow head stops, short of the block it points at. On a short line it gives up less. */
 function shortOf(r: Rect, [x, y]: Point, [fx, fy]: Point, w: number): Point {
   const long = Math.hypot(fx - x, fy - y);
@@ -120,10 +121,9 @@ export function edges(
   };
   const count = new Map<string, number>(),
     out: Edge[] = [],
-    labels: (Spot & { half: number })[] = [],
-    leaves = [...map.values()]
-      .filter((r) => r.visible && (r.face || !r.box))
-      .map((r): Box => (r.face ? { ...r.face, x: r.x + r.face.x, y: r.y + r.face.y } : r));
+    taken = new Taken(); // by blocks, and by the labels placed so far
+  for (const r of map.values())
+    if (r.visible && (r.face || !r.box)) taken.add(r.face ? { ...r.face, x: r.x + r.face.x, y: r.y + r.face.y } : r);
   for (const link of board.links) {
     const a = shown(link.from),
       b = shown(link.to),
@@ -208,12 +208,12 @@ export function edges(
     ctx.font = FONT.k;
     const half = ctx.measureText(link.label || '').width / 2 + 11;
     const spot = (f: number) => part(line, f);
-    const open = (c: Spot) =>
-      !leaves.some((r) => c.x + half > r.x && c.x - half < r.x + r.w && c.y + 12 > r.y && c.y - 12 < r.y + r.h) &&
-      !labels.some((o) => Math.abs(o.x - c.x) < o.half + half && Math.abs(o.y - c.y) < 24);
-    const at =
-      (link.label && [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find(open)) || spot(0.5);
-    if (link.label) labels.push({ ...at, half });
+    const tag = ({ x, y }: Spot): Box => ({ x: x - half, y: y - 12, w: 2 * half, h: 24 }),
+      at =
+        (link.label &&
+          [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find((s) => taken.free(tag(s)))) ||
+        spot(0.5);
+    if (link.label) taken.add(tag(at));
     out.push({ link, d: pathThrough(dots, false), tip, ...at, a: a?.b.id ?? '', b: b?.b.id ?? '', dots, frame });
   }
   return out;

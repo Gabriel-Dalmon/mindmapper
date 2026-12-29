@@ -151,7 +151,7 @@ export function endCell() {
   }
   if (step !== null) saved(!!step);
 }
-export function dropCell() {
+function dropCell() {
   set({ edit: null });
 }
 /** The focus waits in a spare box while the cell is drawn, so a phone keeps its keyboard up. */

@@ -33,19 +33,23 @@ npm run dev
 
 ### Where things are
 
-| Folder       | Holds                                                                                  |
-| ------------ | -------------------------------------------------------------------------------------- |
-| `src/core`   | The board: saving and undo (`store`), sizes and positions, formats, backups. No React. |
-| `src/state`  | What is on screen (`ui`), and everything a person can do (`actions`)                   |
-| `src/map`    | The map: blocks and links as components, the camera, touch and mouse                   |
-| `src/ui`     | Buttons, fields, lists and other parts everything else is built from                   |
-| `src/panels` | One component per panel                                                                |
-| `src/views`  | Outline and table                                                                      |
-| `src/walk`   | Walk mode                                                                              |
-| `src/themes` | The themes                                                                             |
-| `src/styles` | One stylesheet per part, each in its own cascade layer                                 |
+| Folder       | Holds                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core`   | The board: storage and undo (`storage`, `store`), sizes and positions (`layout`, `edges`, `spacing`), formats, backups. Knows nothing of the screen |
+| `src/state`  | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others                            |
+| `src/map`    | The map: blocks and links as components, the camera, touch and mouse                                                                                |
+| `src/ui`     | Buttons, fields, lists and other parts everything else is built from                                                                                |
+| `src/panels` | One component per panel                                                                                                                             |
+| `src/views`  | Outline and table                                                                                                                                   |
+| `src/walk`   | Walk mode                                                                                                                                           |
+| `src/themes` | The themes                                                                                                                                          |
+| `src/styles` | One stylesheet per part, each in its own cascade layer                                                                                              |
 
-An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React.
+An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React (`src/map/looking.ts`).
+
+Every write to storage goes through `src/core/storage.ts`, which tells whoever listens which group of keys changed. What is made of stored data with `kept()` is worked out again only then, and components read it with `useStored()` or `useBoards()`. So an edit never has to say that lists should be drawn again.
+
+What a person is in the middle of on the map, such as linking, drawing a shape or choosing several blocks, is one `task` in `src/state/ui.ts`. There is one at a time, and starting another ends it.
 
 ### Links and refs
 
@@ -67,7 +71,9 @@ An end of a link can also be tied to nothing and lie at a place on the canvas. A
 
 A link's line is shaped with the same tools as a drawn block ("Edit shape…", `src/state/shape.ts`). Each bend is a place relative to the two ends; four more numbers hold the curve when it was pulled by hand, all zero for a corner.
 
-Several blocks are chosen with a box: the button beside the detail switch, a long press on the empty map, or Shift and a drag. One finger then draws the box and two move the map. What is chosen is moved, edited, duplicated, exported or deleted together (`src/core/several.ts`, `src/state/several.ts`).
+Several blocks are chosen with a box: the button beside the detail switch, a long press on the empty map, or Shift and a drag. One finger then draws the box and two move the map. What is chosen is moved, edited, duplicated, exported or deleted together (`src/core/several.ts`, `src/state/several.ts`). They can also be lined up, spaced out, tidied where they stand, given a field, linked to one block, or moved to another board. Edits take a list of blocks, so one block and several go the same way (`src/core/several.ts`, `src/state/edits.ts`).
+
+**Boards → Snap to other blocks** makes a block that is moved line up with those around it (`src/core/snap.ts`). It is off by default.
 
 A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 

@@ -62,7 +62,7 @@ export function arrowsWith(board: Board, map: RectMap, root: string | null, tops
 }
 
 /** Those of them that move with the blocks. A single block leaves the loose end of its arrow where it points. */
-export const carriedWith = (board: Board, map: RectMap, root: string | null, tops: string[]): Set<string> =>
+const carriedWith = (board: Board, map: RectMap, root: string | null, tops: string[]): Set<string> =>
   tops.length > 1 ? arrowsWith(board, map, root, tops) : new Set();
 
 /* These edit the board they are given */

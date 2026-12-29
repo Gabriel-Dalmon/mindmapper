@@ -16,7 +16,7 @@ const set = ui.setState,
 
 /* Walk mode: one block at a time, moving along its links */
 /** `walk` holds every step, for Back. */
-export function setWalk(walk: string[]) {
+function setWalk(walk: string[]) {
   set({ walk, been: new Set([...now().been, ...walk]) });
   put('blockplan.walk.' + S.board.id, JSON.stringify(walk));
 }

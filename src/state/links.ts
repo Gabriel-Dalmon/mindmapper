@@ -21,7 +21,7 @@ export const edgeOf = (id: string | null): Edge | undefined =>
   id ? sceneLinks().find((e) => e.link.id === id) : undefined;
 
 /** The card a finger is on. What holds other blocks is ground to draw on, so an end there stays loose. */
-export function cardAt(p: Spot, map: RectMap = scene()): string | null {
+function cardAt(p: Spot, map: RectMap = scene()): string | null {
   let best: Rect | null = null;
   for (const r of map.values())
     if (r.visible && over(r, p) && (!best || r.depth > best.depth || (best.b.shape && !r.b.shape))) best = r;
