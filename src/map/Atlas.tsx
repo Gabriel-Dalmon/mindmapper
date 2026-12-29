@@ -100,6 +100,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
 }
 function Open({ id }: { id: string }) {
   const list = useUi((s) => s.list),
+    folder = useUi((s) => s.folder),
     all = useBoards(),
     p = useProjectOf(id);
   const content = useMemo(() => p && atlas(p, all), [p, all]);
@@ -107,6 +108,7 @@ function Open({ id }: { id: string }) {
     if (!p) closeAtlas(); // deleted in another tab
   }, [p]);
   if (!p || !content) return null;
+  const waits = folder && (folder.state !== 'same' || [...folder.files.values()].some((f) => f.state !== 'same'));
   if (list === 'dates') return <ProjectTimeline p={p} />;
   if (list) return <BlockList p={p} />;
   return (
@@ -116,6 +118,15 @@ function Open({ id }: { id: string }) {
           <Icon name="menu" />
           <h1>{p.name}</h1>
         </Button>
+        {folder && (
+          <Button
+            className={waits ? 'ic due' : 'ic'}
+            aria-label={waits ? `Folder ${folder.name}, not up to date` : `Folder ${folder.name}`}
+            onClick={() => openPanel({ name: 'folder', id: p.id })}
+          >
+            <Icon name="file" />
+          </Button>
+        )}
         <Button look="fill" onClick={closeAtlas}>
           Close
         </Button>

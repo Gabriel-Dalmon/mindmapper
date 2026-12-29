@@ -6,7 +6,9 @@ import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
-import { canKeepFiles, openFile } from '../state/boardfile';
+import { openFile } from '../state/boardfile';
+import { canKeepFiles, canKeepFolders } from '../state/filed';
+import { openFolder } from '../state/folder';
 import { openAny } from '../state/files';
 import { setSnap } from '../state/look';
 import { setStructure } from '../state/edits';
@@ -154,6 +156,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       )}
       <Row>
         <Button onClick={newProject}>New project…</Button>
+        {canKeepFolders && <Button onClick={openFolder}>Open a folder…</Button>}
       </Row>
       <StartProject />
       <ThemePicker />

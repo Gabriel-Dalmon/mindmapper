@@ -5,6 +5,7 @@ import { projectJSON, projectMarkdown, type ProjectText, isEmpty, themeOf, type 
 import { compare } from '@mindmapper/layout';
 import { S } from '../core/store';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
+import { canKeepFolders } from '../state/filed';
 import { copyText, download } from '../state/files';
 import {
   deleteProject,
@@ -46,6 +47,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
   const p = useProjectOf(id),
     all = useBoards(),
     atlas = useUi((s) => s.atlas),
+    folder = useUi((s) => s.folder),
     [typed, setTyped] = useState({ text: '', saved: '' });
   if (!p) return null;
   const where = (b: Board) => {
@@ -88,6 +90,11 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
         <Button onClick={() => openPanel({ name: 'theme', id })}>Theme…</Button>
         <Button onClick={() => openPanel({ name: 'suggested', id })}>Suggested shortcuts…</Button>
         <Button onClick={() => openPanel({ name: 'exportProject', id })}>Export…</Button>
+        {canKeepFolders && (
+          <Button onClick={() => openPanel({ name: 'folder', id })}>
+            {folder?.project === id ? `Folder: ${folder.name}` : 'Keep in a folder…'}
+          </Button>
+        )}
         <Button onClick={() => saveProjectFile(p)}>Save file</Button>
         <Button onClick={() => duplicateProject(p)}>Duplicate</Button>
         <Button onClick={() => openPanel({ name: 'starter', id })}>Save as template…</Button>

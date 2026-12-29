@@ -7,6 +7,7 @@ import { AddRow } from './AddRow';
 import { AddBlocks } from './AddBlocks';
 import { CopyBackup, PickBoards, Restore } from './Backup';
 import { BoardFile } from './BoardFile';
+import { FolderPanel } from './Folder';
 import { Boards } from './Boards';
 import { Find } from './Find';
 import { Compare } from './Compare';
@@ -78,6 +79,8 @@ function content(p: Panel): ReactNode {
       return <Review inc={p.inc} from={p.from} file={p.file} />;
     case 'file':
       return <BoardFile />;
+    case 'folder':
+      return <FolderPanel id={p.id} />;
     case 'project':
       return <ProjectPanel id={p.id} focus={p.focus} />;
     case 'exportProject':
