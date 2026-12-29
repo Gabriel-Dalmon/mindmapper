@@ -87,7 +87,8 @@ test.describe('With a board', () => {
   });
   test('walking follows links and keeps notes', async ({ app, page }) => {
     await app.block('Hall').tap();
-    await app.tool('Walk').tap();
+    await app.tool('Edit').tap();
+    await app.press('Walk from here');
     const walk = page.locator('#walk');
     await walk.getByRole('button', { name: 'Kitchen' }).tap();
     await expect(walk.locator('h2')).toHaveText('Kitchen');

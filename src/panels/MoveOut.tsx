@@ -1,38 +1,41 @@
 import { useState } from 'react';
-import { find, nameOf, within } from '../core/layout';
+import { find, nameOf } from '../core/layout';
 import { carry, howFor } from '../core/move';
+import { insideOf } from '../core/several';
 import { boardsIn } from '../core/projects';
 import { makeId, S } from '../core/store';
 import type { Board } from '../core/types';
 import { openPanel, plural } from '../state/actions';
-import { sendBlock, useProject } from '../state/projects';
+import { sendBlocks, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button, Check, ListRow, Row } from '../ui/controls';
 import { useBoards } from './Search';
 import { Sheet } from './Sheet';
 
-const named = (id: string, from: Board): Board => ({
+const named = (ids: string[], from: Board): Board => ({
   id: makeId(),
   updated: 0,
-  name: nameOf(from, id),
+  name: ids.length > 1 ? 'New board' : nameOf(from, ids[0]),
   structure: from.structure,
   detail: from.detail,
   blocks: [],
   links: [],
   inbox: [],
 });
-/** Sends a block to another board, those of the same project first. */
-export function MoveOut({ id }: { id: string }) {
+/** Sends blocks to another board, those of the same project first. */
+export function MoveOut({ ids }: { ids: string[] }) {
   const board = useBoard(),
     home = useProject(),
     others = useBoards().filter((b) => b.id !== board.id),
     [stay, setStay] = useState(true);
-  if (!find(board, id)) return null;
+  if (!ids.every((id) => find(board, id))) return null;
   const near = home ? boardsIn(home, others) : [],
     far = others.filter((b) => !near.includes(b)),
-    inside = board.blocks.filter((b) => within(board, b.id, id)).length - 1,
-    how = howFor(board, id, true, stay),
-    lost = carry(board, id, named(id, board), { ...how, contents: false }).lost;
+    many = ids.length > 1,
+    it = many ? 'them' : 'it',
+    inside = insideOf(board, ids).size - ids.length,
+    how = howFor(board, ids, true, stay),
+    lost = carry(board, ids, named(ids, board), { ...how, contents: false }).lost;
   const rows = (list: Board[]) => (
     <ul>
       {list.map((b) => (
@@ -40,7 +43,7 @@ export function MoveOut({ id }: { id: string }) {
           key={b.id}
           title={b.name}
           sub={plural(b.blocks.length, 'block')}
-          onPick={() => sendBlock(id, b, howFor(board, id, false, stay))}
+          onPick={() => sendBlocks(ids, b, howFor(board, ids, false, stay))}
         />
       ))}
     </ul>
@@ -48,24 +51,26 @@ export function MoveOut({ id }: { id: string }) {
   return (
     <Sheet title="Move to another board">
       <p>
-        {nameOf(board, id)}
-        {inside ? ` and ${plural(inside, 'block')} inside it` : ''}. Shortcuts to it will follow.
+        {many ? plural(ids.length, 'block') : nameOf(board, ids[0])}
+        {inside ? ` and ${plural(inside, many ? 'other' : 'block')} inside ${it}` : ''}. Shortcuts to {it} will follow.
       </p>
       <Check id="f-stay" checked={stay} onPick={setStay}>
-        Leave a shortcut here
+        {many ? 'Leave shortcuts here' : 'Leave a shortcut here'}
         <small>
           {stay
-            ? 'This block stays, with its links and a shortcut to the new place.'
+            ? many
+              ? 'The blocks stay, with their links and shortcuts to the new place.'
+              : 'This block stays, with its links and a shortcut to the new place.'
             : lost
               ? `${plural(lost, 'link')} to the rest of this board will be removed.`
               : 'Nothing stays here.'}
         </small>
       </Check>
       <Row>
-        <Button look="fill" onClick={() => sendBlock(id, named(id, S.board), how, true)}>
+        <Button look="fill" onClick={() => sendBlocks(ids, named(ids, S.board), how, true)}>
           New board
         </Button>
-        <Button onClick={() => openPanel({ name: 'block', id })}>Back</Button>
+        <Button onClick={() => openPanel(many ? { name: 'several' } : { name: 'block', id: ids[0] })}>Back</Button>
       </Row>
       {how.contents && <p>The new board gets this block’s name and contents. Its note and fields stay here.</p>}
       {near.length > 0 && (

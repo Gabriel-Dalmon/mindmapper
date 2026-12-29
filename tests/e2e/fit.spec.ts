@@ -27,8 +27,7 @@ for (const width of [350, 390, 1280])
       await app.block('Hall').tap();
       await app.tool('Edit').tap();
       await look('card');
-      await app.press('Done');
-      await app.tool('Walk').tap();
+      await app.press('Walk from here');
       await look('walk');
       await page.locator('#walk').getByRole('button', { name: 'Map' }).tap();
       await page.keyboard.press('Escape');

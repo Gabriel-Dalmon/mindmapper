@@ -40,8 +40,6 @@ interface Kept {
   first?: number | null;
   /** No reminder until then. */
   quiet?: number;
-  /** Storage permission was requested. */
-  asked?: boolean;
 }
 export interface Made {
   at: number;
@@ -340,6 +338,15 @@ export function touched() {
   known = true;
   write({ first: Date.now() });
 }
+/** Whether the browser keeps what is stored here even when space runs low. `ask`: ask it to. */
+export async function lasting(ask = false): Promise<boolean | null> {
+  try {
+    const { storage } = navigator;
+    return (await storage.persisted()) || (ask && (await storage.persist()));
+  } catch {
+    return null; // it does not say
+  }
+}
 export function startBackup() {
   const st = read();
   known = isTime(st.first);
@@ -348,12 +355,7 @@ export function startBackup() {
     touched();
     if (!asked) {
       asked = true;
-      if (!read().asked) {
-        write({ asked: true });
-        try {
-          navigator.storage?.persist?.().catch(() => {});
-        } catch {}
-      }
+      void lasting(true);
     }
   });
 }

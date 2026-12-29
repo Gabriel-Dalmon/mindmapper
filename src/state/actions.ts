@@ -20,19 +20,20 @@ import {
   WIDTH,
 } from '../core/layout';
 import { bringPatterns } from '../core/kinds';
-import { canvasOf, copied, goesWith, isLoose, nextLinkId, shift } from '../core/links';
+import { canvasOf, copied, isLoose, nextLinkId, shift } from '../core/links';
 import { patterns } from '../core/projects';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { status } from '../core/backup';
 import { readPlan } from '../core/present';
 import { repoint } from '../core/refs';
-import { copyAll } from '../core/several';
-import { centre, fit, middle, restore } from '../map/camera';
+import { copyAll, dropAll, placeAll, removeAll } from '../core/several';
+import { centre, fit, middle, restore, reveal } from '../map/camera';
+import { scene } from '../map/scene';
 import { applyTheme } from '../themes/apply';
 import type { Mode } from '../themes/theme';
 import { THEMES, type ThemeId } from '../themes/themes';
-import { ui, type Panel } from './ui';
+import { doing, ui, type Panel, type Task } from './ui';
 
 const set = ui.setState,
   now = ui.getState;
@@ -62,11 +63,8 @@ function follow() {
       root: store.get('blockplan.root.' + board.id) || null,
       sel: null,
       link: null,
-      linking: null,
-      picked: null,
+      task: null,
       lift: null,
-      shaping: null,
-      drawing: null,
       aim: null,
       atlas: null,
       show: null,
@@ -78,31 +76,36 @@ function follow() {
   if (clean(board)) restore();
   if (!store.saved) toast('This browser is not saving. Back up before you leave.');
 }
+/** What is left of a task on this board, or null when what it was about is gone. */
+function still(board: Board, task: Task): Task | null {
+  const here = (id: string | null | undefined) => !id || !!find(board, id);
+  switch (task.name) {
+    case 'link':
+      return task.from.every(here) ? task : null;
+    case 'arrow':
+      return here(task.first?.id) ? task : null;
+    case 'pick':
+      return [...task.ids].every(here) ? task : { ...task, ids: new Set([...task.ids].filter(here)) };
+    case 'shape':
+      return here(task.id) && here(task.parent) && (!task.link || board.links.some((l) => l.id === task.link))
+        ? task
+        : null;
+  }
+}
 /** Drops whatever points at something that is gone. True when the subgraph on screen was. */
 function clean(board: Board) {
-  const { root: was, sel, link, linking, picked, panel, walk, show } = now(),
+  const { root: was, sel, link, task, panel, walk, show } = now(),
     ids = show?.ids.filter((id) => find(board, id)),
     trail = walk?.filter((id) => find(board, id)).filter((id, i, all) => id !== all[i - 1]);
   let root = was;
   while (root && !find(board, root)?.graph) root = rootOf(board, root);
   const gone =
-    ((panel?.name === 'block' ||
-      panel?.name === 'point' ||
-      panel?.name === 'moveOut' ||
-      panel?.name === 'path' ||
-      panel?.name === 'compare') &&
+    ((panel?.name === 'block' || panel?.name === 'point' || panel?.name === 'path' || panel?.name === 'compare') &&
       !find(board, panel.id)) ||
+    (panel?.name === 'moveOut' && !panel.ids.every((id) => find(board, id))) ||
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);
-  const { shaping, drawing } = now();
-  if (drawing?.first?.id && !find(board, drawing.first.id)) set({ drawing: null });
-  if (
-    shaping &&
-    ([shaping.id, shaping.parent].some((id) => id && !find(board, id)) ||
-      (shaping.link && !board.links.some((l) => l.id === shaping.link)))
-  )
-    set({ shaping: null });
   if (walk && !trail?.length) store.put('blockplan.walking', '');
   set({
     root,
@@ -112,10 +115,7 @@ function clean(board: Board) {
       : {}),
     sel: sel && find(board, sel) && rootOf(board, sel) === root ? sel : null,
     link: link && board.links.some((l) => l.id === link) ? link : null,
-    linking: linking && find(board, linking) ? linking : null,
-    ...(picked && [...picked].some((id) => !find(board, id))
-      ? { picked: new Set([...picked].filter((id) => find(board, id))) }
-      : {}),
+    task: task && still(board, task),
     ...(gone ? { panel: null } : {}),
   });
   return root !== was;
@@ -127,10 +127,14 @@ export function setTint(tint: string | null) {
 }
 
 /* Moving around */
-export const select = (sel: string | null) => set({ sel, link: null });
+export const select = (sel: string | null) => set({ sel, link: null, task: null });
+/** Starts something on the map, which ends what was going on there. */
+export const start = (task: Task, sel: string | null = null) =>
+  set({ task, sel, link: null, panel: null, toast: null });
+export const endTask = () => set({ task: null });
 /** Shows a block on the map, opening whatever hides it. */
 export function go(id: string) {
-  set({ root: rootOf(S.board, id), sel: id, link: null });
+  set({ root: rootOf(S.board, id), sel: id, link: null, task: null });
   change((b) => {
     for (let p = find(b, must(b, id).parent); p && !p.graph; p = find(b, p.parent))
       if (p.open === false) {
@@ -153,7 +157,8 @@ export function jump(id: string) {
 }
 export function enter(root: string | null) {
   const sorting = now().panel?.name === 'sort';
-  set({ root, sel: null, link: null, drawing: null, toast: null, ...(sorting ? {} : { panel: null }) });
+  // a link may lead to another canvas, so that goes on
+  set({ root, sel: null, link: null, task: doing('link'), toast: null, ...(sorting ? {} : { panel: null }) });
   if (sorting) fit();
   else restore();
 }
@@ -170,9 +175,10 @@ export function visit({ board, block }: Pick<Ref, 'board' | 'block'>, inside = t
   go(block);
   centre(block);
 }
-export const startLink = (id: string) => set({ sel: id, link: null, linking: id, drawing: null, panel: null });
+/** The next block tapped is linked from these. */
+export const startLink = (from: string[]) => start({ name: 'link', from }, from.length === 1 ? from[0] : null);
 export function tapLink(id: string, focus = false) {
-  set({ link: id, sel: null });
+  set({ link: id, sel: null, task: null });
   openPanel({ name: 'link', id, focus });
 }
 
@@ -189,7 +195,7 @@ export function startWalk(id?: string | null) {
   } catch {}
   const at = id || old.at(-1) || S.board.links[0]?.from || S.board.blocks[0]?.id;
   if (!at) return toast('Add a block first, then walk through the board');
-  set({ linking: null, panel: null, toast: null, been: new Set(), over: [], jot: '' });
+  set({ task: null, panel: null, toast: null, been: new Set(), over: [], jot: '' });
   setWalk(old.at(-1) === at ? old : [at]);
   store.put('blockplan.walking', S.board.id);
 }
@@ -242,7 +248,7 @@ export function endWalk(then: 'map' | 'edit' | 'link' = 'map') {
   if (then === 'edit') return jump(id);
   go(id);
   centre(id);
-  if (then === 'link') startLink(id);
+  if (then === 'link') startLink([id]);
 }
 
 /* Presenting: the chosen blocks one after another */
@@ -251,7 +257,7 @@ export function startShow(at?: string) {
   const { order, off } = readPlan(S.board),
     ids = order.filter((id) => !off.includes(id));
   if (!ids.length) return toast('Choose at least one block to present');
-  set({ show: { ids, at: Math.max(0, ids.indexOf(at ?? '')) }, linking: null, panel: null, toast: null });
+  set({ show: { ids, at: Math.max(0, ids.indexOf(at ?? '')) }, task: null, panel: null, toast: null });
 }
 export function stepShow(d: 1 | -1) {
   const { show } = now(),
@@ -304,47 +310,71 @@ function carryLoose(links: Link[], dx: number, dy: number, on?: string | null) {
     }
 }
 const looseOn = (b: Content, canvas: string | null) => b.links.filter((l) => isLoose(l) && canvasOf(b, l) === canvas);
-export function createAt(p: Spot, from?: string | null) {
+/** A new block, linked from others if it was tapped for them. */
+export function createAt(p: Spot, from: string[] = []) {
   const id = newId(S.board);
   change((b) => {
     const at = { x: Math.round(p.x - WIDTH / 2), y: Math.round(p.y - 24) };
     b.blocks.push(blank(id, { color: randomColor(b.blocks), parent: now().root, ...at }));
-    if (from) addLink(b, from, id);
+    for (const f of from) addLink(b, f, id);
     reflow(b, id);
   });
   select(id);
   editBlock(id, true);
 }
-export function removeBlock(id: string) {
-  const inside = (b: Content) => b.blocks.filter((x) => within(b, x.id, id)).map((x) => x.id),
-    n = inside(S.board).length;
-  change((b) => {
-    const gone = new Set(inside(b));
-    b.blocks = b.blocks.filter((x) => !gone.has(x.id));
-    b.links = b.links.filter((l) => !goesWith(l, gone));
-  });
-  set({ sel: null, panel: null });
+
+/* One block or more. `ids` holds none that is inside another of them. */
+export function removeBlocks(ids: string[]) {
+  let n = 0;
+  change((b) => (n = removeAll(b, scene(), now().root, ids)));
+  set({ sel: null, task: null, panel: null });
   undoToast(n > 1 ? `${n} blocks deleted` : 'Block deleted');
 }
-export function duplicate(id: string) {
-  let fresh = id;
+/** Puts copies beside them, and returns their ids. */
+export function copyBlocks(ids: string[]) {
+  let fresh: string[] = [];
   change((b) => {
-    const root = rootOf(b, id);
-    [fresh] = copyAll(b, layout(b, root), root, [id]);
+    const root = rootOf(b, ids[0]);
+    fresh = copyAll(b, layout(b, root), root, ids);
   });
-  jump(fresh);
+  return fresh;
 }
-/** Puts a block into another, or on the board itself, in a free place. */
-export function moveInto(id: string, parent: string | null) {
+export function duplicate(id: string) {
+  const [fresh] = copyBlocks([id]);
+  if (now().panel) return jump(fresh);
+  go(fresh);
+  reveal(scene().get(fresh)!);
+  undoToast('Block duplicated');
+}
+/** Puts them into another block, or on the board itself, in a free place. */
+export function moveInto(ids: string[], parent: string | null) {
   change((b) => {
-    const it = must(b, id),
-      m = layout(b).get(id)!,
-      from = parent ? { x: 0, y: 0 } : { x: m.x, y: m.y };
-    Object.assign(it, freeSpot({ ...b, blocks: b.blocks.filter((k) => k !== it) }, parent, m.w, m.h, from.x, from.y));
-    it.parent = parent;
-    reflow(b, id);
+    const root = rootOf(b, ids[0]);
+    placeAll(b, layout(b, root), root, ids, parent);
   });
-  jump(id);
+  if (ids.length === 1) return jump(ids[0]);
+  if (parent) go(parent);
+  else set({ root: null, task: null });
+  closePanel();
+  undoToast(`${ids.length} blocks moved to ${parent ? nameOf(S.board, parent) : S.board.name}`);
+}
+/** Moves them a little, each in its own place. */
+export function nudge(ids: string[], dx: number, dy: number) {
+  change((b) => dropAll(b, scene(), now().root, ids, { dx, dy, into: null, stay: true }), 'nudge ' + ids.join(' '));
+}
+/** Links them to one block. Of several, those already linked to it are left as they are. */
+export function linkBlocks(from: string[], to: string) {
+  const joined = (id: string) =>
+      S.board.links.some((l) => (l.from === id && l.to === to) || (l.from === to && l.to === id)),
+    ids = from.filter((id) => id !== to && (from.length === 1 || !joined(id)));
+  let made = '';
+  change((b) => {
+    for (const id of ids) made = addLink(b, id, to).id;
+  });
+  if (from.length === 1) return tapLink(made, true);
+  select(to);
+  if (ids.length) undoToast(`${plural(ids.length, 'link')} to ${nameOf(S.board, to)}`);
+  else toast('They are all linked to it already');
 }
 export function makeSubgraph(id: string) {
   change((b) => {
@@ -505,7 +535,7 @@ export function nextIdea(at: number, said: string) {
   undoToast(said + '. Inbox is empty');
 }
 export function sortIdeas(at: number) {
-  set({ sel: null, link: null, linking: null });
+  select(null);
   openPanel({ name: 'sort', at });
   fit();
 }
@@ -563,7 +593,7 @@ export function startLook() {
     mode = store.get('blockplan.mode');
   const look = { theme: isTheme(theme) ? theme : ('classic' as const), mode: isMode(mode) ? mode : ('auto' as const) };
   applyTheme(THEMES[look.theme], look.mode);
-  set(look);
+  set({ ...look, snap: store.get('blockplan.snap') === 'on' });
 }
 /** Text was measured with another font until now. */
 export function remeasure() {
@@ -571,15 +601,17 @@ export function remeasure() {
   set({ looks: now().looks + 1 });
 }
 
+/** Whether a block that is moved lines up with others. */
+export function setSnap(snap: boolean) {
+  store.put('blockplan.snap', snap ? 'on' : '');
+  set({ snap });
+}
+
 /** Call once, when the map is on the page. */
 export function startFollowing() {
   store.onChange(follow);
   ui.subscribe((s, was) => {
     if (s.root !== was.root && s.board === was.board) store.put('blockplan.root.' + s.board, s.root || '');
-    // doing anything else ends choosing several
-    const other = s.sel || s.link || s.linking || s.drawing || s.shaping || s.walk || s.show || s.views || s.atlas;
-    if (s.picked && (other || s.root !== was.root))
-      set({ picked: null, ...(s.panel?.name === 'several' ? { panel: null } : {}) });
   });
   follow();
 }

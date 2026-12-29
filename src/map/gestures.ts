@@ -2,16 +2,19 @@
 // Touch: one finger pans from anywhere, two zoom. A block moves by its handle, after a long press, or (small blocks) once selected.
 // Mouse: any block drags. Every new first finger resets the state, so a lost finger-up can never jam the map.
 import { change, S } from '../core/store';
-import { find, isRegion, must, ownSize, PAD, reflow, within } from '../core/layout';
+import { find, isRegion, must, ownSize, reflow } from '../core/layout';
 import { contains } from '../core/shape';
 import type { Box, Rect, Spot } from '../core/types';
+import { boxOf, dropAll, insideOf } from '../core/several';
+import { snap } from '../core/snap';
 import { select } from '../state/actions';
 import { dropGrip, gripAt, pullGrip, tapGrip, type Held } from '../state/links';
-import { drop as dropPicked, isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state/several';
+import { isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state/several';
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
-import { ui, type Lift } from '../state/ui';
+import { doing, ui, type Lift } from '../state/ui';
 import { $ } from '../dom';
-import { box, camera, forgetFrame, scene, toWorld, view, zoom } from './camera';
+import { box, camera, forgetFrame, toWorld, view, zoom } from './camera';
+import { scene } from './scene';
 
 /** What the map tells the app. */
 export interface Handlers {
@@ -110,6 +113,12 @@ function letGo(was: Drag | null) {
   if (was?.move) ui.setState({ lift: null });
   else if (was?.size && was.moved) change((b) => reflow(b, was.id!), was.size.key);
 }
+/** From here on the finger draws a box around blocks, to choose them as well as those in `before`. */
+function startBox(drag: Drag, before: Set<string>) {
+  drag.mode = 'box';
+  drag.around = { from: toWorld(drag.px, drag.py), before };
+  edge();
+}
 /** Draws the box where the finger is now. Straight to the page, as it moves with every frame. */
 function drawBox(drag: Drag, { from, before }: NonNullable<Drag['around']>) {
   const to = toWorld(drag.x, drag.y),
@@ -134,7 +143,7 @@ function endBox(back?: Set<string>) {
 }
 function grab(drag: Drag, id: string) {
   const frozen = scene(),
-    several = now().picked ? tops() : undefined;
+    all = doing('pick') ? tops() : [id];
   unpress();
   drag.mode = 'move';
   drag.id = id;
@@ -145,8 +154,9 @@ function grab(drag: Drag, id: string) {
     start: toWorld(drag.px, drag.py),
     frozen,
     into: now().root,
-    set: new Set([...frozen.keys()].filter((k) => (several ?? [id]).some((t) => within(S.board, k, t)))),
-    ...(several ? { tops: several } : {}),
+    guides: [],
+    tops: all,
+    set: insideOf(S.board, all),
   };
   ui.setState({ lift: drag.move });
   navigator.vibrate?.(12);
@@ -197,57 +207,48 @@ function edge() {
   else if (drag.around) drawBox(drag, drag.around);
   raf = requestAnimationFrame(edge);
 }
+/** The same way, but so that it lines up with the blocks in sight it would stand among. */
+function lineUp({ frozen, tops, set }: Move, { dx, dy }: { dx: number; dy: number }, into: string | null) {
+  const mine = boxOf(frozen, tops)!,
+    r = box(),
+    from = toWorld(r.left, r.top),
+    to = toWorld(r.right, r.bottom),
+    others = [...frozen.values()].filter(
+      (o) =>
+        o.visible &&
+        !set.has(o.b.id) &&
+        (o.b.parent || null) === into &&
+        o.x < to.x &&
+        o.y < to.y &&
+        o.x + o.w > from.x &&
+        o.y + o.h > from.y,
+    ),
+    by = snap({ ...mine, x: mine.x + dx, y: mine.y + dy }, others, 8 / camera.z);
+  return { dx: dx + by.dx, dy: dy + by.dy, guides: by.guides };
+}
 function follow(drag: Drag, m: Move) {
   const p = toWorld(drag.x, drag.y),
-    dx = p.x - m.start.x,
-    dy = p.y - m.start.y,
-    into = drag.moved ? target(drag, m) : now().root;
+    into = drag.moved ? target(drag, m) : now().root,
+    to = { dx: p.x - m.start.x, dy: p.y - m.start.y },
+    { dx, dy, guides } = drag.moved && now().snap ? lineUp(m, to, into) : { ...to, guides: [] };
   if (dx !== m.dx || dy !== m.dy || into !== m.into) {
-    drag.move = { ...m, dx, dy, into };
+    drag.move = { ...m, dx, dy, into, guides };
     ui.setState({ lift: drag.move });
   }
 }
-function drop(was: Drag, { id, into, frozen, start, tops }: Move) {
-  const r = frozen.get(id)!,
-    p = toWorld(was.x, was.y),
-    dx = p.x - start.x,
-    dy = p.y - start.y;
+function drop(was: Drag, { id, into, dx, dy, tops }: Move) {
   drag = null;
   cancelAnimationFrame(raf);
   dwell = null;
-  ui.setState({ lift: null });
-  if (!was.moved) return;
-  const before = must(S.board, id).parent;
-  if (tops) {
-    // over the place it came from, each stays in its own
-    const stay = (into || null) === (before || null) || (!tops.includes(id) && into === now().root);
-    dropPicked({ dx, dy, into, stay });
+  if (was.moved) {
+    const { root } = now(),
+      before = must(S.board, id).parent || null,
+      // over the place it came from, each stays in its own
+      stay = into === before || (!tops.includes(id) && into === root);
+    change((b) => dropAll(b, scene(), root, tops, { dx, dy, into, stay }));
     if (!stay) on.moved(id, into);
-    return;
   }
-  change((b) => {
-    const it = must(b, id),
-      to = into && frozen.get(into);
-    it.parent = into || null;
-    // where its own corner is now; it may be drawn further out than that
-    const x = r.x - r.sx + dx,
-      y = r.y - r.sy + dy;
-    if (!to) {
-      it.x = x;
-      it.y = y;
-    } else if (to.box || (isRegion(to.b) && to.open)) {
-      it.x = x - to.x - to.ox;
-      it.y = y - to.y - to.oy;
-    } else {
-      const ks = b.blocks.filter((k) => k.parent === into && k !== it);
-      it.x = 0;
-      it.y = ks.length ? Math.max(...ks.map((k) => k.y + frozen.get(k.id)!.h)) + PAD : 0;
-    }
-    it.x = Math.round(it.x);
-    it.y = Math.round(it.y);
-    reflow(b, id);
-  });
-  if ((into || null) !== (before || null)) on.moved(id, into);
+  ui.setState({ lift: null });
 }
 const startPinch = () => {
   const [a, b] = [...pts.values()];
@@ -291,7 +292,7 @@ function down(e: PointerEvent) {
     moved: false,
     lift: false,
   });
-  if (now().shaping) {
+  if (doing('shape')) {
     drag = { ...fresh(), hold: holdAt(toWorld(e.clientX, e.clientY)) };
     return;
   }
@@ -312,9 +313,10 @@ function down(e: PointerEvent) {
     r = scene().get(id ?? ''),
     mouse = e.pointerType === 'mouse',
     fold = !!at.closest('.fold'),
-    aiming = !!(now().linking || now().drawing);
-  if (mouse && e.shiftKey && !aiming && !now().picked) startPicking(now().sel ? [now().sel!] : []);
-  const picking = !!now().picked;
+    aiming = !!(doing('link') || doing('arrow')),
+    { sel } = now();
+  if (mouse && e.shiftKey && !now().task) startPicking(sel ? [sel] : []);
+  const picking = !!doing('pick');
   drag = {
     ...fresh(),
     id,
@@ -350,9 +352,7 @@ function down(e: PointerEvent) {
     hold = setTimeout(() => {
       if (drag?.mode !== 'press') return;
       startPicking();
-      drag.mode = 'box';
-      drag.around = { from: toWorld(drag.px, drag.py), before: new Set() };
-      edge();
+      startBox(drag, new Set());
     }, 480);
 }
 function move(e: PointerEvent) {
@@ -378,7 +378,7 @@ function move(e: PointerEvent) {
   if (drag.hold) {
     if (first) {
       drag.mode = 'dot';
-      takeHold(drag.hold);
+      drag.hold = takeHold(drag.hold);
     }
     // it keeps its distance from the finger, which would hide it otherwise
     const { p } = drag.hold;
@@ -403,12 +403,10 @@ function move(e: PointerEvent) {
   }
   if (drag.mode === 'press' && first) {
     unpress();
-    if (now().picked && !drag.lift) {
-      drag.mode = 'box';
-      drag.around = { from: toWorld(drag.px, drag.py), before: now().picked! };
-      edge();
-    } else if (drag.lift && drag.id) {
-      if (!now().picked) select(drag.id);
+    const chosen = doing('pick')?.ids;
+    if (chosen && !drag.lift) startBox(drag, chosen);
+    else if (drag.lift && drag.id) {
+      if (!chosen) select(drag.id);
       grab(drag, drag.id);
       on.select();
     } else {
@@ -514,6 +512,7 @@ function up(e: PointerEvent) {
     }
     d.x = e.clientX;
     d.y = e.clientY;
+    follow(d, d.move);
     drop(d, d.move);
     if (!d.moved && d.was !== undefined) {
       select(d.was);
@@ -541,10 +540,16 @@ function up(e: PointerEvent) {
     view(); // a short wobble was meant as a tap
   }
   const p = toWorld(d.px, d.py);
-  if (now().shaping) return tapHold(d.hold, p);
-  if (now().drawing) return on.drawTo(p);
-  if (now().picked) return d.id ? togglePick(d.id) : pick(new Set());
-  if (now().linking) return on.linkTo(d.id, p);
+  switch (now().task?.name) {
+    case 'shape':
+      return tapHold(d.hold, p);
+    case 'arrow':
+      return on.drawTo(p);
+    case 'pick':
+      return d.id ? togglePick(d.id) : pick(new Set());
+    case 'link':
+      return on.linkTo(d.id, p);
+  }
   if (d.id && d.fold) return foldTap(d.id);
   if (d.id && d.ref) return on.tapRef(d.id, d.ref);
   if (d.id) return on.tap(d.id);

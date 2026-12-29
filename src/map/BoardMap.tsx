@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
-import { change, S } from '../core/store';
+import { S } from '../core/store';
 import { keyOf } from '../core/refs';
 import { edges, find, nameOf, rootOf } from '../core/layout';
 import { pathBetween } from '../core/path';
-import type { Board, Detail } from '../core/types';
+import type { Board, Detail, Link } from '../core/types';
 import {
-  addLink,
   closePanel,
   createAt,
   editBlock,
+  endTask,
   enter,
+  linkBlocks,
   placeIdea,
   select,
   setDetail,
@@ -17,14 +18,14 @@ import {
   undoToast,
   visit,
 } from '../state/actions';
-import { ui, useBoard, useThemed, useUi, type Ui } from '../state/ui';
+import { doing, ui, useBoard, useThemed, useUi, type Task, type Ui } from '../state/ui';
 import { Button, Segmented } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { arrowsWith, topsOf } from '../core/several';
 import { shift } from '../core/links';
 import { startPicking } from '../state/several';
 import { BlockCard } from './BlockCard';
-import { scene } from './camera';
+import { scene, sceneLinks } from './scene';
 import { attach, type Handlers } from './gestures';
 import { Legend } from './Legend';
 import { Bounds, ShapeEditor } from './ShapeEditor';
@@ -71,15 +72,11 @@ const handlers: Handlers = {
     undoToast(into && into !== now().root ? `Moved into ${nameOf(S.board, into)}` : 'Moved out');
   },
   linkTo(id, p) {
-    const from = now().linking;
-    if (!from || id === from) return;
-    ui.setState({ linking: null });
-    if (!id) return createAt(p, from);
-    let made = '';
-    change((b) => {
-      made = addLink(b, from, id).id;
-    });
-    tapLink(made, true);
+    const { from } = doing('link')!;
+    if (id && from.length === 1 && from[0] === id) return;
+    endTask();
+    if (id) linkBlocks(from, id);
+    else createAt(p, from);
   },
   drawTo,
 };
@@ -96,22 +93,28 @@ function shifted(board: Board, ids: Set<string>, dx: number, dy: number): Board 
 }
 function World() {
   const board = useThemed(),
-    { root, looks, sel, link, lift, panel, shaping, drawing, aim, picked } = useUi(),
+    { root, looks, sel, link, lift, panel, task, aim } = useUi(),
+    shaping = doing('shape', { task }),
+    drawing = doing('arrow', { task }),
+    picked = doing('pick', { task })?.ids,
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
-  const map = scene(); // also depends on root, looks and tint, read above
+  const map = scene(); // also depends on root, looks and tint, read above, as do the links
   const at = lift
     ? new Map(
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
       )
     : map;
   // while they are carried, arrows that go along are drawn where they will be
-  const along = picked?.size ? arrowsWith(board, map, root, topsOf(board, picked)) : null,
-    moved = lift?.tops && along?.size ? shifted(board, along, lift.dx, lift.dy) : board;
-  const lines = edges(moved, at, root),
-    near = way
-      ? new Set(way.map((l) => l.id))
-      : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
+  const along = picked && arrowsWith(board, map, root, topsOf(board, picked)),
+    moved = lift && along && lift.tops.length > 1 ? shifted(board, along, lift.dx, lift.dy) : board;
+  const still = sceneLinks(),
+    goes = (l: Link) => !!lift && (lift.set.has(l.from) || lift.set.has(l.to) || !!along?.has(l.id)),
+    rerouted = new Map((lift ? edges(moved, at, root, goes) : []).map((e) => [e.link.id, e])),
+    lines = lift ? still.map((e) => rerouted.get(e.link.id) ?? e) : still;
+  const near = way
+    ? new Set(way.map((l) => l.id))
+    : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
   const held = !lift && !shaping && !drawing && lines.find((e) => e.link.id === link);
   const tone = (e: (typeof lines)[number]): Tone =>
     way
@@ -167,6 +170,13 @@ function World() {
             ),
         )}
         <div id="around" hidden />
+        {lift?.guides.map((g) => (
+          <i
+            key={`${g.x} ${g.y} ${g.w}`}
+            className={g.w ? 'guide flat' : 'guide'}
+            style={{ transform: `translate(${g.x}px,${g.y}px)`, width: g.w || undefined, height: g.h || undefined }}
+          />
+        ))}
         {shaping && <ShapeEditor shaping={shaping} />}
         {held && <LinkGrips edge={held} />}
         {drawing?.first && (
@@ -183,29 +193,32 @@ function World() {
     </>
   );
 }
+/** What to do next, in one line. */
+function said(board: Board, task: Task) {
+  switch (task.name) {
+    case 'arrow':
+      return task.first ? 'Tap where it ends' : 'Tap where the arrow starts';
+    case 'pick':
+      return task.ids.size
+        ? `${task.ids.size} selected. Drag one to move them`
+        : 'Drag to select. Two fingers move the map';
+    case 'link': {
+      const [id, ...more] = task.from,
+        from = more.length ? `${task.from.length} blocks` : nameOf(board, id);
+      return `Tap a block to link from ${from}, or empty space for a new one${rootOf(board, id) ? '. Use the path above to link outside this subgraph' : ''}`;
+    }
+    case 'shape':
+      if (task.placing) return task.dots.length < 3 ? 'Tap to place dots' : 'Tap the first dot to close it';
+      if (task.at !== null) return 'Drag to move it';
+      return task.link ? 'Drag a dot. Small ones add a bend' : 'Drag a dot. Small ones bend the side';
+  }
+}
 function Banner() {
   const board = useBoard(),
-    from = useUi((s) => s.linking),
-    shaping = useUi((s) => s.shaping),
-    drawing = useUi((s) => s.drawing),
-    picked = useUi((s) => s.picked);
+    task = useUi((s) => s.task);
   return (
-    <div id="banner" role="status" hidden={!from && !shaping && !drawing && !picked}>
-      {picked &&
-        (picked.size ? `${picked.size} selected. Drag one to move them` : 'Drag to select. Two fingers move the map')}
-      {drawing && (drawing.first ? 'Tap where it ends' : 'Tap where the arrow starts')}
-      {shaping &&
-        (!shaping.closed
-          ? shaping.dots.length < 3
-            ? 'Tap to place dots'
-            : 'Tap the first dot to close it'
-          : shaping.at === null
-            ? shaping.link
-              ? 'Drag a dot. Small ones add a bend'
-              : 'Drag a dot. Small ones bend the side'
-            : 'Drag to move it')}
-      {from &&
-        `Tap a block to link from ${nameOf(board, from)}, or empty space for a new one${rootOf(board, from) ? '. Use the path above to link outside this subgraph' : ''}`}
+    <div id="banner" role="status" hidden={!task}>
+      {task && said(board, task)}
     </div>
   );
 }
@@ -214,7 +227,7 @@ const LEVELS: [Detail, string][] = [
   ['summary', 'Summary'],
   ['full', 'Full'],
 ];
-const busy = (s: Ui) => !!(s.sel || s.link || s.linking || s.shaping || s.drawing || s.picked);
+const busy = (s: Ui) => !!(s.sel || s.link || s.task);
 /** How much every card shows until it is opened up. */
 function DetailSwitch() {
   const board = useBoard(),

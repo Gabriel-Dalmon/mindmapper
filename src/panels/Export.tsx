@@ -2,13 +2,13 @@ import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
 import { withPatterns } from '../core/projects';
 import { partOf, topsOf } from '../core/several';
-import { scene } from '../map/camera';
+import { scene } from '../map/scene';
 import { get, put } from '../core/store';
 import { isEmpty, themeOf } from '../core/theme';
 import { tinted } from '../core/tint';
 import type { Part } from '../core/types';
 import { copyText, download, openPanel, plural } from '../state/actions';
-import { useBoard, useUi } from '../state/ui';
+import { useBoard, useDoing, useUi } from '../state/ui';
 import { Button, Check, Code, Row, Segmented } from '../ui/controls';
 import { Sheet } from './Sheet';
 
@@ -69,7 +69,8 @@ let lastScope: string | null = null; // the whole board, or the id of one block
 
 export function Export() {
   const whole = withPatterns(useBoard()),
-    { root, sel, tint, picked: several } = useUi(),
+    { root, sel, tint } = useUi(),
+    several = useDoing('pick')?.ids,
     [o, setOptions] = useState(saved),
     chosen = several?.size ? topsOf(whole, several) : [],
     [picked, setScope] = useState(chosen.length ? SEVERAL : lastScope),

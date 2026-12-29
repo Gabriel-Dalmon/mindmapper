@@ -55,7 +55,7 @@ function content(p: Panel): ReactNode {
     case 'present':
       return <Present />;
     case 'moveOut':
-      return <MoveOut id={p.id} />;
+      return <MoveOut ids={p.ids} />;
     case 'insert':
       return <InsertBoard into={p.into} />;
     case 'capture':

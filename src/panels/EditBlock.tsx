@@ -10,8 +10,9 @@ import {
   makeSubgraph,
   moveInto,
   openPanel,
-  removeBlock,
+  removeBlocks,
   startLink,
+  startWalk,
   tapLink,
   untitled,
 } from '../state/actions';
@@ -67,7 +68,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
       <h3>Links</h3>
       <LinkList id={id} />
       <Row>
-        <Button onClick={() => startLink(id)}>Link to…</Button>
+        <Button onClick={() => startLink([id])}>Link to…</Button>
         <Button onClick={() => openPanel({ name: 'path', id })}>Find a path…</Button>
       </Row>
       <Refs id={id} show={refs} />
@@ -97,7 +98,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         {b.graph && <Button onClick={() => flatten(id)}>Show contents on card</Button>}
       </Row>
       <Field label="Placed in">
-        <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto(id, e.target.value || null)}>
+        <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto([id], e.target.value || null)}>
           <option value="">{board.name}</option>
           {board.blocks
             .filter((x) => !within(board, x.id, id))
@@ -121,9 +122,10 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
             Tidy contents
           </Button>
         )}
-        <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to board…</Button>
+        <Button onClick={() => openPanel({ name: 'moveOut', ids: [id] })}>Move to board…</Button>
         <Button onClick={() => openPanel({ name: 'compare', id, also: [] })}>Compare…</Button>
-        <Button look="bad" onClick={() => removeBlock(id)}>
+        <Button onClick={() => startWalk(id)}>Walk from here</Button>
+        <Button look="bad" onClick={() => removeBlocks([id])}>
           Delete
         </Button>
       </Row>

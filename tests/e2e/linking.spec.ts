@@ -54,7 +54,8 @@ test('an @name leads to its block from the card, the map and a walk, and leaves 
   await expect(app.block('Kay')).toHaveClass(/sel/);
   await page.goBack();
   await app.block('Mill').tap();
-  await app.tool('Walk').tap();
+  await app.tool('Edit').tap();
+  await app.press('Walk from here');
   await page.locator('#walk button.tag').tap();
   await expect(page.locator('#walk h2')).toHaveText('Kay');
   await page.goto('/#/world/block/m/edit');

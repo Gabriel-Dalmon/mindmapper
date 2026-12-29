@@ -25,6 +25,14 @@ const PATHS = {
   done: 'm5 13 4 4L19 7',
   copy: 'M9 9h11v11H9zM15 9V4H4v11h5',
   select: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M12 4h.01M12 20h.01M4 12h.01M20 12h.01',
+  left: 'M4 4v16M8 6h12v4H8zM8 14h7v4H8z',
+  centre: 'M12 4v2M12 10v4M12 18v2M6 6h12v4H6zM8.5 14h7v4h-7z',
+  right: 'M20 4v16M4 6h12v4H4zM9 14h7v4H9z',
+  top: 'M4 4h16M6 8h4v12H6zM14 8h4v7h-4z',
+  middle: 'M4 12h2M10 12h4M18 12h2M6 6h4v12H6zM14 8.5h4v7h-4z',
+  bottom: 'M4 20h16M6 4h4v12H6zM14 9h4v7h-4z',
+  across: 'M4 4v16M20 4v16M9.5 7h5v10h-5z',
+  down: 'M4 4h16M4 20h16M7 9.5h10v5H7z',
   close: 'M6 6l12 12M18 6 6 18',
 };
 export type IconName = keyof typeof PATHS;

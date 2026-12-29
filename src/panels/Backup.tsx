@@ -17,6 +17,7 @@ import {
   type Item,
   type Made,
   WEEK,
+  lasting,
 } from '../core/backup';
 import * as store from '../core/store';
 import type { Project } from '../core/types';
@@ -65,14 +66,13 @@ export function BackupReminder() {
 }
 export function BackupSection() {
   const s = useStatus(),
-    [lasting, setLasting] = useState<boolean | null>(null);
+    [safe, setSafe] = useState<boolean | null>(null);
   useEffect(() => {
-    void navigator.storage?.persisted?.().then(setLasting, () => {});
+    void lasting().then(setSafe);
   }, []);
   const keeping = !store.saved
     ? 'This browser is not saving your changes. Back up before you leave.'
-    : 'Boards are kept in this browser only' +
-      (lasting === null ? '.' : lasting ? '.' : ', and it may clear them if space runs low.');
+    : 'Boards are kept in this browser only' + (safe !== false ? '.' : ', and it may clear them if space runs low.');
   return (
     <div id="backup">
       <h3>Backup</h3>

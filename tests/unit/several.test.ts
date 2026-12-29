@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
 import { layout, must } from '../../src/core/layout';
 import {
+  align,
   arrowsWith,
   caughtBy,
   copyAll,
@@ -10,9 +11,13 @@ import {
   partOf,
   placeAll,
   removeAll,
+  spaceOut,
+  tidySome,
   topsOf,
 } from '../../src/core/several';
 import { compare } from '../../src/core/merge';
+import { carry, howFor } from '../../src/core/move';
+import { snap } from '../../src/core/snap';
 import * as store from '../../src/core/store';
 import type { Block, Board, Box, Loose } from '../../src/core/types';
 
@@ -146,5 +151,61 @@ describe('Several blocks', () => {
       ),
     ).items;
     expect(less.map((i) => [i.group, 'id' in i && i.id])).toEqual([['removed', 'in']]);
+  });
+  test('line up by an edge or a middle, without lying over each other', () => {
+    const b = make([at('a', 0, 0), at('b', 200, 10), at('c', 90, 200, { w: 300 })]);
+    align(b, layout(b), ['a', 'b', 'c'], 'left');
+    expect(['a', 'b', 'c'].map((id) => place(b, id)[0])).toEqual([0, 0, 0]);
+    const rs = layout(b);
+    expect(overlaps(rs.get('a')!, rs.get('b')!)).toBe(false);
+    align(b, rs, ['a', 'c'], 'right');
+    expect(place(b, 'a')[0]).toBe(300 - rs.get('a')!.w);
+    const c = make([at('a', 0, 0), at('b', 200, 80), at('c', 400, 30)]);
+    align(c, layout(c), ['a', 'b', 'c'], 'middle');
+    expect(new Set(['a', 'b', 'c'].map((id) => place(c, id)[1])).size).toBe(1);
+    expect(['a', 'b', 'c'].map((id) => place(c, id)[0])).toEqual([0, 200, 400]);
+  });
+  test('are spaced out evenly between the outer two', () => {
+    const b = make([at('a', 0, 0), at('b', 180, 0), at('c', 800, 0)]);
+    spaceOut(b, layout(b), ['a', 'b', 'c'], 'x');
+    expect(['a', 'b', 'c'].map((id) => place(b, id)[0])).toEqual([0, 400, 800]);
+  });
+  test('are lined up only with those in the same place', () => {
+    const b = town();
+    align(b, layout(b), ['a', 'c', 'in'], 'right');
+    expect(must(b, 'in')).toMatchObject({ x: 0, y: 0, parent: 'box' });
+  });
+  test('are tidied where they stand, and the rest stays', () => {
+    const b = town(),
+      others = place(b, 'g');
+    tidySome(b, layout(b), ['a', 'b']);
+    expect(Math.min(place(b, 'a')[0], place(b, 'b')[0])).toBe(0);
+    expect(Math.min(place(b, 'a')[1], place(b, 'b')[1])).toBe(0);
+    expect(place(b, 'g')).toEqual(others);
+  });
+  test('go to another board as they stand, with links and arrows among them', () => {
+    const b = town(),
+      to: Board = { ...make([at('z', 0, 0)]), id: 'other' },
+      { here, to: there, ids, lost } = carry(b, ['a', 'b'], to, howFor(b, ['a', 'b'], false, false));
+    expect(gap(there, ids.get('a')!, ids.get('b')!)).toEqual(gap(b, 'a', 'b'));
+    expect(there.links.map((l) => l.label).sort()).toEqual(['loose', 'road']);
+    const loose = there.links.find((l) => l.label === 'loose')!;
+    expect(loose.start!.x - place(there, ids.get('a')!)[0]).toBe(40);
+    expect(here.links).toEqual([]);
+    expect(lost).toBe(1);
+    const stay = carry(b, ['a', 'b'], to, howFor(b, ['a', 'b'], false, true));
+    expect(must(stay.here, 'a').refs).toMatchObject([{ board: 'other', block: stay.ids.get('a') }]);
+    expect(stay.here.links.map((l) => l.label)).toEqual(['river']);
+  });
+});
+describe('Snapping', () => {
+  const box = (x: number, y: number): Box => ({ x, y, w: 100, h: 40 });
+  test('goes to the nearest edge or middle within reach, and shows the line', () => {
+    expect(snap(box(4, 200), [box(0, 0)], 8)).toEqual({ dx: -4, dy: 0, guides: expect.any(Array) });
+    expect(snap(box(4, 200), [box(0, 0)], 8).guides).toContainEqual({ x: 0, y: 0, w: 0, h: 240 });
+    expect(snap(box(150, 44), [box(0, 0)], 8)).toMatchObject({ dx: 0, dy: -4 });
+  });
+  test('leaves alone what is not near anything', () => {
+    expect(snap(box(130, 100), [box(0, 0)], 8)).toEqual({ dx: 0, dy: 0, guides: [] });
   });
 });

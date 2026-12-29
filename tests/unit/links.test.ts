@@ -177,10 +177,10 @@ describe('Elsewhere', () => {
   test('moving a block takes the arrows on it along', () => {
     const b = make(ALL),
       to: Board = { ...make([], 'other'), blocks: [] };
-    const a = carry(b, 'a', to, { stay: false, contents: false });
+    const a = carry(b, ['a'], to, { stay: false, contents: false });
     expect(a.to.links).toMatchObject([{ from: a.ids.get('a'), label: 'look here' }]);
     expect(a.here.links.map((l) => l.label)).toEqual(['', '']);
-    const g = carry(b, 'g', to, { stay: true, contents: true });
+    const g = carry(b, ['g'], to, { stay: true, contents: true });
     expect(g.to.links).toMatchObject([{ from: '', to: '', start: DEEP.start }]);
     expect(g.to.links[0]).not.toHaveProperty('on');
   });

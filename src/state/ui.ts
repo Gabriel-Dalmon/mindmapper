@@ -5,6 +5,7 @@ import type { Found, Made } from '../core/backup';
 import type { Named } from '../core/rename';
 import type { ProjectText } from '../core/projecttext';
 import { themed, type NamedTheme } from '../core/theme';
+import type { Guide } from '../core/snap';
 import type { Dot, Parsed, RectMap, Spot } from '../core/types';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
@@ -19,7 +20,7 @@ export type Panel =
   /** The blocks chosen together. */
   | { name: 'several' }
   | { name: 'point'; id: string }
-  | { name: 'moveOut'; id: string }
+  | { name: 'moveOut'; ids: string[] }
   | { name: 'path'; id: string; to?: string; arrows?: boolean }
   | { name: 'suggested'; id: string }
   | { name: 'compare'; id: string; also: string[]; adding?: boolean }
@@ -50,22 +51,25 @@ export type Panel =
   | { name: 'rename'; what: Named; from: string; to?: string; id: string | null; back?: Panel }
   | { name: 'problem' };
 
-/** A block being carried by a finger. */
+/** Blocks being carried by a finger, held by the one called `id`. */
 export interface Lift {
   id: string;
   dx: number;
   dy: number;
   /** The layout when it was picked up. */
   frozen: RectMap;
-  /** The block and everything inside it. */
+  /** All that are carried: that block, or every chosen one. */
+  tops: string[];
+  /** Those and everything inside them. */
   set: Set<string>;
-  /** All that are carried, when it is one of several. */
-  tops?: string[];
   /** The block it would be dropped into. */
   into: string | null;
+  /** What it lines up with now. */
+  guides: Guide[];
 }
 /** A shape being drawn or changed. Its dots stand where they are on the canvas. */
 export interface Shaping {
+  name: 'shape';
   /** The block that gets it, or null for a new one in `parent`. */
   id: string | null;
   /** Or the link whose line it is. Its dots then run from one end to the other, and the ends stay put. */
@@ -73,11 +77,21 @@ export interface Shaping {
   parent: string | null;
   color: string;
   dots: Dot[];
-  closed: boolean;
+  /** Dots are still being placed, one by one. After that they are only changed. */
+  placing: boolean;
   /** The chosen dot. */
   at: number | null;
-  past: { dots: Dot[]; closed: boolean }[];
+  past: Pick<Shaping, 'dots' | 'placing'>[];
 }
+/** What a tap or a drag on the map does while something is going on there. One at a time: starting another ends it. */
+export type Task =
+  /** The next block tapped is linked from these. */
+  | { name: 'link'; from: string[] }
+  /** An arrow being drawn, and where it starts: on a block, or at a place. */
+  | { name: 'arrow'; first?: { id: string; p: Spot } }
+  /** Several blocks are being chosen. */
+  | { name: 'pick'; ids: Set<string> }
+  | Shaping;
 export interface Toast {
   text: string;
   label?: string;
@@ -90,16 +104,11 @@ export interface Ui {
   board: string | null;
   /** The subgraph on screen, or null for the board itself. */
   root: string | null;
-  /** Selected block, selected link, and the block a new link starts from. */
+  /** Selected block, selected link. */
   sel: string | null;
   link: string | null;
-  linking: string | null;
-  /** The blocks chosen together, or null when not choosing several. */
-  picked: Set<string> | null;
+  task: Task | null;
   lift: Lift | null;
-  shaping: Shaping | null;
-  /** An arrow being drawn, and where it starts: on a block, or at a place. */
-  drawing: { first?: { id: string; p: Spot } } | null;
   /** The block that the end of a link in hand would be tied to. */
   aim: string | null;
   panel: Panel | null;
@@ -127,6 +136,8 @@ export interface Ui {
   due: boolean;
   theme: ThemeId;
   mode: Mode;
+  /** Blocks line up with others while they are moved. Off unless asked for. */
+  snap: boolean;
   /** Goes up when text must be measured again, and when boards other than the open one changed. */
   looks: number;
   boards: number;
@@ -136,11 +147,8 @@ export const useUi = create<Ui>()(() => ({
   root: null,
   sel: null,
   link: null,
-  linking: null,
-  picked: null,
+  task: null,
   lift: null,
-  shaping: null,
-  drawing: null,
   aim: null,
   panel: null,
   filing: 'block',
@@ -157,10 +165,15 @@ export const useUi = create<Ui>()(() => ({
   due: false,
   theme: 'classic',
   mode: 'auto',
+  snap: false,
   looks: 0,
   boards: 0,
 }));
 export const ui = useUi;
+/** The task going on, if it is this one. */
+export const doing = <N extends Task['name']>(name: N, { task }: Pick<Ui, 'task'> = ui.getState()) =>
+  task?.name === name ? (task as Extract<Task, { name: N }>) : null;
+export const useDoing = <N extends Task['name']>(name: N) => useUi((s) => doing(name, s));
 export const useBoard = () => useSyncExternalStore(onChange, () => S.board);
 /** The open board in the colours of its theme, for showing only. */
 export function useThemed() {

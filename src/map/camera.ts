@@ -1,22 +1,13 @@
 // Where the map is looking. Moves with every frame of a gesture, so it goes straight to the page and never through React.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { areaOf, extent, layout, union } from '../core/layout';
-import { tinted } from '../core/tint';
+import { areaOf, extent, union } from '../core/layout';
 import { get, put, S } from '../core/store';
-import type { Board, Box, RectMap, Spot } from '../core/types';
+import type { Box, Spot } from '../core/types';
 import { ui } from '../state/ui';
+import { scene } from './scene';
 
 export const camera = { x: 0, y: 0, z: 1 };
-
-let laid: { board: Board; root: string | null; looks: number; tint: string | null; map: RectMap } | null = null;
-/** The layout on screen; worked out once per state of the board. */
-export function scene(board = S.board): RectMap {
-  const { root, looks, tint } = ui.getState();
-  if (laid?.board !== board || laid.root !== root || laid.looks !== looks || laid.tint !== tint)
-    laid = { board, root, looks, tint, map: layout(tinted(board, tint), root) };
-  return laid.map;
-}
 
 let frame: DOMRect | null = null,
   drawnZ = 0,

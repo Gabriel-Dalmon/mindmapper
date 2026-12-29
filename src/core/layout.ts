@@ -1,5 +1,5 @@
 // Pure geometry: turns a board into absolute rectangles and link lines.
-import type { Block, Board, Box, Content, Dot, Drawable, Edge, Point, Rect, RectMap, Size, Spot } from './types';
+import type { Block, Board, Box, Content, Dot, Drawable, Edge, Link, Point, Rect, RectMap, Size, Spot } from './types';
 import { place } from './arrange';
 import { bendsAt, canvasOf, dotsOf, isLoose } from './links';
 import { around, fitShape, meet, outline, pathThrough, room, stretch, UNIT } from './shape';
@@ -165,6 +165,17 @@ export function within(board: Pick<Content, 'blocks'>, id: string, ancestor: str
   return false;
 }
 
+/** Blocks by what they are in, null for the board itself. Each group keeps their order. */
+export function byParent(blocks: Block[]) {
+  const groups = new Map<string | null, Block[]>();
+  for (const b of blocks) {
+    const p = b.parent || null,
+      g = groups.get(p);
+    if (g) g.push(b);
+    else groups.set(p, [b]);
+  }
+  return groups;
+}
 // The nearest subgraph a block lives in, or null for the board itself.
 export function rootOf(board: Pick<Content, 'blocks'>, id: string) {
   for (let b = find(board, find(board, id)?.parent); b; b = find(board, b.parent)) if (b.graph) return b.id;
@@ -193,16 +204,10 @@ export function faceless(x: number, y: number, w: number, h: number) {
 export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 // `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
 export function layout(board: Drawable, root: string | null = null): RectMap {
-  const kids = new Map<string | null, Block[]>(),
+  const kids = byParent(board.blocks),
     map: RectMap = new Map(),
     lookOfKind = kindLooks(board),
     tagged = kindTags(board);
-  for (const b of board.blocks) {
-    const p = b.parent || null;
-    const g = kids.get(p);
-    if (g) g.push(b);
-    else kids.set(p, [b]);
-  }
   const size = (b: Block): Rect => {
     const ks = kids.get(b.id) || [],
       open = !!b.graph || !ks.length || b.open !== false,
@@ -501,8 +506,21 @@ function part(line: Point[], f: number): Spot {
   return { x: line[0][0], y: line[0][1] };
 }
 
-/** `root` is the canvas `map` was made for: links with a loose end show only on their own. */
-export function edges(board: Drawable, map: RectMap, root: string | null = null): Edge[] {
+/** The same as `within`, for blocks of a layout. */
+function lies(map: RectMap, id: string, ancestor: string) {
+  for (let r = map.get(id); r; r = map.get(r.b.parent ?? '')) if (r.b.id === ancestor) return true;
+  return false;
+}
+/**
+ * `root` is the canvas `map` was made for: links with a loose end show only on their own.
+ * `wanted` leaves out the others, for when only some have moved.
+ */
+export function edges(
+  board: Drawable,
+  map: RectMap,
+  root: string | null = null,
+  wanted: (l: Link) => boolean = () => true,
+): Edge[] {
   const shown = (id: string) => {
     let r = map.get(id);
     while (r && !r.visible) r = map.get(r.b.parent ?? '');
@@ -521,17 +539,22 @@ export function edges(board: Drawable, map: RectMap, root: string | null = null)
     let p: Point,
       q: Point,
       frame: [Point, Point],
-      via: Point[] = [];
+      via: Point[] = [],
+      n = 0;
     if (a && b) {
       if (a === b) continue;
-      const key = [a.b.id, b.b.id].sort().join('|'),
-        n = count.get(key) || 0;
+      // links between the same two lie side by side, so all of them count
+      const key = [a.b.id, b.b.id].sort().join('|');
+      n = count.get(key) || 0;
       count.set(key, n + 1);
+    }
+    if (!wanted(link)) continue;
+    if (a && b) {
       // a block and what it holds are joined at the left
       const start = (r: Rect): Point => (r.poly ? rim(r, ...aim(r), -1, 0) : [r.x, r.y + r.h / 2]),
         wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]),
-        holds = within(board, b.b.id, a.b.id),
-        held = within(board, a.b.id, b.b.id);
+        holds = lies(map, b.b.id, a.b.id),
+        held = lies(map, a.b.id, b.b.id);
       if (holds) {
         q = start(b);
         p = wall(a, q);
@@ -691,13 +714,7 @@ export function reflow(board: Drawable, id: string) {
 }
 /** The same for several that were moved together: none of them pushes another. */
 export function reflowAll(board: Drawable, ids: string[]) {
-  const by = new Map<string | null, Block[]>();
-  for (const id of ids) {
-    const b = must(board, id),
-      p = b.parent || null;
-    by.set(p, [...(by.get(p) ?? []), b]);
-  }
-  for (const [p, bs] of by) {
+  for (const [p, bs] of byParent(ids.map((id) => must(board, id)))) {
     const sibs = kidsOf(board, p);
     clear(bs, sibs, layout(board));
     pullIn(find(board, p), sibs);
@@ -707,18 +724,12 @@ export function reflowAll(board: Drawable, ids: string[]) {
 // The same for a whole board whose cards changed size, innermost groups first.
 export function settle(board: Drawable) {
   const by = new Map(board.blocks.map((b) => [b.id, b])),
-    groups = new Map<string | null, Block[]>(),
+    groups = byParent(board.blocks),
     depth = (p: string | null) => {
       let d = 0;
       for (let b = by.get(p ?? ''); b; b = by.get(b.parent ?? '')) d++;
       return d;
     };
-  for (const b of board.blocks) {
-    const p = b.parent || null;
-    const g = groups.get(p);
-    if (g) g.push(b);
-    else groups.set(p, [b]);
-  }
   const levels: [string | null, Block[]][][] = [];
   for (const [p, sibs] of groups) (levels[depth(p)] ||= []).push([p, sibs]);
   for (const level of levels.reverse()) {

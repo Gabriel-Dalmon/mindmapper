@@ -17,11 +17,12 @@ import {
 } from '../core/shape';
 import { change, newId, S } from '../core/store';
 import type { Block, Board, Box, Dot, Rect, Spot } from '../core/types';
-import { camera, centre, fit, scene } from '../map/camera';
+import { camera, centre, fit } from '../map/camera';
+import { scene } from '../map/scene';
 import { linkLook, rulesOf, themed } from '../core/theme';
-import { blank, editBlock, linkOf, select, toast } from './actions';
+import { blank, editBlock, linkOf, select, start, toast } from './actions';
 import { edgeOf, reshapeLink, revealLink } from './links';
-import { ui, type Shaping } from './ui';
+import { doing, ui, type Shaping } from './ui';
 
 const now = ui.getState,
   set = ui.setState;
@@ -36,12 +37,7 @@ const ownBox = (r: Rect): Box => ({ x: r.x - r.sx, y: r.y - r.sy, ...ownSize(r.b
 /** Draws a new block, or another shape for the block `id`. */
 export function startDraw(id: string | null, parent = now().root) {
   const color = id ? must(themed(S.board), id).color : randomColor(S.board.blocks);
-  set({
-    shaping: { id, parent, color, dots: [], closed: false, at: null, past: [] },
-    panel: null,
-    linking: null,
-    toast: null,
-  });
+  start({ name: 'shape', id, parent, color, dots: [], placing: true, at: null, past: [] });
   if (id) centre(id);
 }
 /** Changes the shape a block has. */
@@ -50,12 +46,8 @@ export function startAdjust(id: string) {
   if (!r?.b.shape) return;
   const { x, y, w, h } = ownBox(r),
     { color, parent, shape } = r.b;
-  set({
-    shaping: { id, parent, color, dots: stretch(shape, w / UNIT, h / UNIT, x, y), closed: true, at: null, past: [] },
-    panel: null,
-    linking: null,
-    toast: null,
-  });
+  const dots = stretch(shape, w / UNIT, h / UNIT, x, y);
+  start({ name: 'shape', id, parent, color, dots, placing: false, at: null, past: [] });
   centre(id);
 }
 /** Changes the line of a link, with the same tools. */
@@ -63,32 +55,28 @@ export function startLine(id: string) {
   const e = edgeOf(id);
   if (!e) return;
   const color = linkLook(rulesOf(S.board), linkOf(S.board, id)).color ?? 'plain';
-  set({
-    shaping: { id: null, link: id, parent: null, color, dots: e.dots, closed: true, at: null, past: [] },
-    panel: null,
-    linking: null,
-    toast: null,
-  });
+  start({ name: 'shape', id: null, link: id, parent: null, color, dots: e.dots, placing: false, at: null, past: [] });
   revealLink(id);
 }
 /** The dots that may be moved and changed: all of a shape, but not the ends of a line. */
 const free = ({ dots, link }: Shaping, i: number) => !link || (i > 0 && i < dots.length - 1);
 /** One step, which Undo takes back. */
 function step(patch: Partial<Shaping>) {
-  const { shaping: s } = now();
-  if (s) set({ shaping: { ...s, past: [...s.past, { dots: s.dots, closed: s.closed }].slice(-100), ...patch } });
+  const s = doing('shape');
+  if (s) set({ task: { ...s, past: [...s.past, { dots: s.dots, placing: s.placing }].slice(-100), ...patch } });
 }
 export function undoDot() {
-  const { shaping: s } = now(),
+  const s = doing('shape'),
     was = s?.past.at(-1);
-  if (s && was) set({ shaping: { ...s, ...was, at: null, past: s.past.slice(0, -1) } });
+  if (s && was) set({ task: { ...s, ...was, at: null, past: s.past.slice(0, -1) } });
 }
 /** Leaves without changing the board. What was drawn can be brought back for a moment. */
 export function cancelShape() {
-  const { shaping } = now();
-  set({ shaping: null });
-  if (shaping?.past.length)
-    toast('Drawing discarded', 'Undo', () => S.board.id === now().board && set({ shaping, panel: null }));
+  const s = doing('shape'),
+    { board } = S;
+  if (!s) return;
+  set({ task: null });
+  if (s.past.length) toast('Drawing discarded', 'Undo', () => S.board.id === board.id && start(s));
 }
 
 /** What a finger can take hold of. `i` is a dot, or the dot a side starts from. */
@@ -98,9 +86,9 @@ export interface Hold {
   p: Spot;
 }
 export function holds(s: Shaping): Hold[] {
-  const { dots, closed, at, link } = s,
+  const { dots, placing, at, link } = s,
     all = dots.map((p, i): Hold => ({ what: 'dot', i, p })).filter((h) => free(s, h.i));
-  if (!closed) return all;
+  if (placing) return all;
   const d = at === null ? undefined : dots[at];
   for (const what of ['in', 'out'] as const) {
     const pull = d?.[what];
@@ -110,11 +98,11 @@ export function holds(s: Shaping): Hold[] {
 }
 /** What is under a finger. Dots win over what is drawn smaller. */
 export function holdAt(p: Spot): Hold | undefined {
-  const { shaping } = now();
-  if (!shaping) return;
+  const s = doing('shape');
+  if (!s) return;
   let best: Hold | undefined,
     least = 26;
-  for (const h of holds(shaping)) {
+  for (const h of holds(s)) {
     const far = Math.hypot(h.p.x - p.x, h.p.y - p.y) * camera.z + (h.what === 'side' ? 6 : 0);
     if (far < least) {
       least = far;
@@ -123,30 +111,32 @@ export function holdAt(p: Spot): Hold | undefined {
   }
   return best;
 }
-/** A finger starts to move something: from here on it is one step. */
-export function takeHold(h: Hold) {
-  const { shaping: s } = now();
+/** A finger starts to move something: from here on it is one step. Returns what it holds then. */
+export function takeHold(h: Hold): Hold {
+  const s = doing('shape');
   if (s?.link && h.what === 'side') {
     // pulling at a line makes a bend there
     step({
       dots: s.dots.toSpliced(h.i + 1, 0, h.p).map((d, k, all) => (k === h.i + 1 ? soften(all, k)[k] : d)),
       at: h.i + 1,
     });
-    Object.assign(h, { what: 'dot', i: h.i + 1 });
-  } else step(h.what === 'dot' ? { at: h.i } : {});
+    return { ...h, what: 'dot', i: h.i + 1 };
+  }
+  step(h.what === 'dot' ? { at: h.i } : {});
+  return h;
 }
 export function moveHold({ what, i }: Hold, to: Spot) {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s?.dots[i]) return;
   const dots =
     what === 'dot' ? moveDot(s.dots, i, to) : what === 'side' ? bend(s.dots, i, to) : movePull(s.dots, i, what, to);
-  set({ shaping: { ...s, dots } });
+  set({ task: { ...s, dots } });
 }
 /** A tap: places a dot while drawing; afterwards it picks one, or adds one in the middle of a side. */
 export function tapHold(h: Hold | undefined, p: Spot) {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s) return;
-  if (!s.closed) {
+  if (s.placing) {
     if (h?.i === 0 && s.dots.length > 2) return closeShape();
     if (h) return;
     if (s.dots.length >= MOST) return toast('This shape cannot have more dots');
@@ -154,13 +144,13 @@ export function tapHold(h: Hold | undefined, p: Spot) {
   }
   if (h?.what === 'side') {
     if (s.dots.length < MOST) step({ dots: split(s.dots, h.i), at: h.i + 1 });
-  } else if (h?.what === 'dot') set({ shaping: { ...s, at: s.at === h.i ? null : h.i } });
-  else if (!h) set({ shaping: { ...s, at: null } });
+  } else if (h?.what === 'dot') set({ task: { ...s, at: s.at === h.i ? null : h.i } });
+  else if (!h) set({ task: { ...s, at: null } });
 }
 export function closeShape() {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s || s.dots.length < 3) return toast('Tap the map to place at least three dots');
-  step({ closed: true, at: null });
+  step({ placing: false, at: null });
 }
 /** Whether the chosen dot, or without one every dot, is round. */
 export const isSoft = (s: Shaping) =>
@@ -168,7 +158,7 @@ export const isSoft = (s: Shaping) =>
     ? s.dots.some((_, i) => free(s, i)) && s.dots.every((d, i) => d.soft || !free(s, i))
     : !!s.dots[s.at]?.soft;
 export function toggleSoft() {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s) return;
   const turn = isSoft(s) ? sharpen : soften;
   step({
@@ -176,7 +166,7 @@ export function toggleSoft() {
   });
 }
 export function removeDot() {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s || s.at === null) return;
   if (!s.link && s.dots.length < 4) return toast('A shape needs at least three dots');
   step({ dots: s.dots.toSpliced(s.at, 1), at: null });
@@ -213,16 +203,16 @@ function reshape(b: Board, it: Block, dots: Dot[] | null, from: Spot, was?: Rect
   reflow(b, it.id);
 }
 export function finishShape() {
-  const { shaping: s } = now();
+  const s = doing('shape');
   if (!s) return;
-  if (!s.closed) return closeShape();
+  if (s.placing) return closeShape();
   if (s.link) {
-    set({ shaping: null });
+    set({ task: null });
     return reshapeLink(s.link, s.dots);
   }
   const id = s.id ?? newId(S.board),
     from = origin(s.parent);
-  set({ shaping: null });
+  set({ task: null });
   change((b) => {
     if (!s.id) b.blocks.push(blank(id, { color: s.color, parent: s.parent }));
     if (s.parent) must(b, s.parent).open = true;

@@ -67,7 +67,7 @@ beforeEach(() => {
 
 describe('moving a block to another board', () => {
   test('it goes with all it holds, and leaves a pointer that keeps its links', () => {
-    const { here, to, lost } = carry(plan(), 'v', town(), howFor(plan(), 'v', false, true));
+    const { here, to, lost } = carry(plan(), ['v'], town(), howFor(plan(), ['v'], false, true));
     expect(new Set(to.blocks.map((b) => b.id)).size).toBe(4);
     const vault = named(to, 'Vault');
     expect(vault).toMatchObject({ note: 'Deep', graph: true, parent: null, fields: [{ name: 'size', value: '4' }] });
@@ -83,7 +83,7 @@ describe('moving a block to another board', () => {
     expect(lost).toBe(0);
   });
   test('refs follow in every direction, and only the patterns it uses go along', () => {
-    const { here, to } = carry(plan(), 'v', town(), howFor(plan(), 'v', false, true)),
+    const { here, to } = carry(plan(), ['v'], town(), howFor(plan(), ['v'], false, true)),
       diamond = named(to, 'Diamond');
     expect(diamond.refs).toEqual([
       { board: 'plan', block: 'w', title: 'x' },
@@ -93,24 +93,24 @@ describe('moving a block to another board', () => {
     expect(to.kinds).toEqual([{ name: 'room', fields: ['size'] }]);
   });
   test('without a pointer nothing stays, and the links that go are counted', () => {
-    const { here, lost } = carry(plan(), 'v', town(), howFor(plan(), 'v', false, false));
+    const { here, lost } = carry(plan(), ['v'], town(), howFor(plan(), ['v'], false, false));
     expect(here.blocks.map((b) => b.title)).toEqual(['Watchman']);
     expect([here.links, lost]).toEqual([[], 3]);
   });
   test('a new board gets the contents, and the block keeps what it says itself', () => {
     const empty = make('new', { name: 'Vault' }),
-      { here, to } = carry(plan(), 'v', empty, howFor(plan(), 'v', true, true));
+      { here, to } = carry(plan(), ['v'], empty, howFor(plan(), ['v'], true, true));
     expect(to.blocks.map((b) => [b.title, b.parent])).toEqual([
       ['Diamond', null],
       ['Box', null],
     ]);
     expect(named(here, 'Vault')).toMatchObject({ note: 'Deep', refs: [{ board: 'new', title: 'Vault' }] });
     expect(targetOf([to], named(here, 'Vault').refs![0])?.board.name).toBe('Vault');
-    expect(howFor(plan(), 'w', true, true).contents).toBe(false);
+    expect(howFor(plan(), ['w'], true, true).contents).toBe(false);
   });
   test('other boards are led there too, and one step each takes it all back', () => {
     const before = store.dump().map((d) => d.raw);
-    const did = moveOut('v', town(), howFor(plan(), 'v', false, true))!;
+    const did = moveOut(['v'], town(), howFor(plan(), ['v'], false, true))!;
     const [t, f] = ['town', 'far'].map((id) => store.list().find((b) => b.id === id)!);
     expect(f.blocks[0].refs).toEqual([{ board: 'town', block: named(t, 'Diamond').id, title: 'Town / Diamond' }]);
     expect(did.back()).toBe(true);

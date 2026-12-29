@@ -126,7 +126,7 @@ export function openViews(from: string | null = null) {
     extra: Array.isArray(extra) ? extra.map(String) : [],
     last: from,
   });
-  ui.setState({ views: true, panel: null });
+  ui.setState({ views: true, panel: null, task: null });
   store.put('blockplan.viewing', S.board.id);
 }
 /** Back to the map: with the card of `card` open, or at the block last worked on. */

@@ -42,7 +42,7 @@ export function useProject(): Project | null {
 
 export function openAtlas(id: string, list: false | ProjectPage = false) {
   if (!project(id)) return toast('That project is not in this browser.');
-  ui.setState({ atlas: id, list, panel: null, linking: null, toast: null });
+  ui.setState({ atlas: id, list, panel: null, task: null, toast: null });
 }
 /** What the project's map can do for a panel over it. */
 export const map: { tidy?: () => void } = {};
@@ -99,15 +99,16 @@ export function deleteProject(p: Project) {
   });
 }
 /** Moves a block of the open board to another one. A new board joins the project on screen. */
-export function sendBlock(id: string, target: Board, how: How, fresh = false) {
+/** `ids` holds none that is inside another of them. */
+export function sendBlocks(ids: string[], target: Board, how: How, fresh = false) {
   const from = S.board,
-    title = nameOf(from, id),
+    title = ids.length > 1 ? `${ids.length} blocks` : nameOf(from, ids[0]),
     into = fresh ? projectOf(from.id)?.id : undefined;
-  const did = moveOut(id, target, how);
+  const did = moveOut(ids, target, how);
   if (!did) return toast(FULL);
   const after = S.board,
     leave = into && moveBoard(target.id, into);
-  ui.setState({ panel: null, sel: how.stay ? id : null });
+  ui.setState({ panel: null, task: null, sel: how.stay && ids.length === 1 ? ids[0] : null });
   projectsChanged();
   toast(`${title} moved to ${fresh ? 'a new board' : target.name}`, 'Undo', () => {
     // both sides go back together, or not at all

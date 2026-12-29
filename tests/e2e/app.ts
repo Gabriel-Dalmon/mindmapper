@@ -6,7 +6,7 @@ type XY = [x: number, y: number];
 export class App {
   private constructor(
     readonly page: Page,
-    private readonly send: (type: string, points: { x: number; y: number; id: number }[]) => Promise<unknown>,
+    readonly send: (type: string, points: { x: number; y: number; id: number }[]) => Promise<unknown>,
   ) {}
   static async open(page: Page) {
     const cdp = await page.context().newCDPSession(page);

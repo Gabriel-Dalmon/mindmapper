@@ -6,10 +6,20 @@ import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import type { Board, Project } from '../core/types';
-import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, setTint, toast } from '../state/actions';
+import {
+  boardsChanged,
+  closePanel,
+  openAny,
+  openPanel,
+  plural,
+  setSnap,
+  setStructure,
+  setTint,
+  toast,
+} from '../state/actions';
 import { newProject, openAtlas, showBoard, startBoard, useProject } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
-import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
+import { Button, Check, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
 import { ProjectList } from './Projects';
 import { BoardPointers } from './Refs';
@@ -144,11 +154,21 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       </Row>
       <StartProject />
       <ThemePicker />
+      <Snapping />
       <BackupSection />
       <Row>
         <Button onClick={() => openPanel({ name: 'problem' })}>Report a problem</Button>
       </Row>
     </>
+  );
+}
+function Snapping() {
+  const on = useUi((s) => s.snap);
+  return (
+    <Check id="f-snap" checked={on} onPick={setSnap}>
+      Snap to other blocks
+      <small>A block you move lines up with those around it.</small>
+    </Check>
   );
 }
 /** Colours on the map only: the blocks keep their own. */
