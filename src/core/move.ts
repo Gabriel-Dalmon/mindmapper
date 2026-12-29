@@ -1,7 +1,9 @@
 // Moving blocks, with all they hold, to another board. What pointed to it anywhere follows it there.
 import { BOARD, writeAll } from './storage';
 import { bringPatterns, patternOf, styleOf } from './kinds';
-import { bounds, freeSpot, kidsOf, layout, must, reflowAll, rootOf, settle, within } from './layout';
+import { bounds, layout } from './layout';
+import { freeSpot, reflowAll, settle } from './spacing';
+import { kidsOf, must, rootOf, within } from './tree';
 import { canvasOf, copied, isLoose, shift } from './links';
 import { arrowsWith, boxOf } from './several';
 import { patterns } from './projects';

@@ -1,7 +1,9 @@
 // Where the board's map is looking, and how to bring something into view.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { areaOf, extent, union } from '../core/layout';
+import { areaOf } from '../core/spacing';
+import { extent } from '../core/edges';
+import { union } from '../core/layout';
 import { S } from '../core/store';
 import type { Box, Spot } from '../core/types';
 import { ui } from '../state/ui';

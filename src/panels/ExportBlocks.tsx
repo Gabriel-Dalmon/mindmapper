@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { allRows, listColumns, listCSV, listMarkdown } from '../core/blocklist';
 import { project } from '../core/projects';
-import { copyText, download, plural } from '../state/actions';
+import { copyText, download } from '../state/files';
+import { plural } from '../state/messages';
 import { Button, Code, Row, Segmented } from '../ui/controls';
 import { useList } from '../views/list';
 import { useBoards } from '../state/stored';

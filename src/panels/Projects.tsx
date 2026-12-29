@@ -6,7 +6,8 @@ import { compare } from '../core/merge';
 import { isEmpty, themeOf } from '../core/theme';
 import { S } from '../core/store';
 import type { Board } from '../core/types';
-import { closePanel, copyText, download, openPanel, plural, toast } from '../state/actions';
+import { closePanel, openPanel, plural, toast } from '../state/messages';
+import { copyText, download } from '../state/files';
 import {
   deleteProject,
   duplicateProject,

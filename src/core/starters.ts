@@ -1,6 +1,6 @@
 // Project templates: whole sets of boards to start a project from. Each has one key of its own, so nothing takes its boards for boards.
 import { frozen, kept, BOARD, PROJECT, STARTER, dump, put, remove, writeAll } from './storage';
-import { clean } from './formats';
+import { clean } from './clean';
 import { bare } from './own';
 import { boardsIn, cleanProject, nameFor } from './projects';
 import { repoint, setRefs } from './refs';

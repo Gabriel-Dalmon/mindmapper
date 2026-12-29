@@ -1,8 +1,8 @@
 // The theme of a board or a project: how each kind of block and each label of a link looks, on one page.
 import { useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
-import { fieldName } from '../core/formats';
+import { fieldName } from '../core/words';
 import { dropPattern, patternOf, styleKind, styleLink, styleOf, styles } from '../core/kinds';
-import { hexOf } from '../core/layout';
+import { hexOf } from '../core/palette';
 import { dashOf, USUAL, WIDTHS } from '../core/links';
 import { kindKey, LOOKS } from '../core/looks';
 import { project, projects } from '../core/projects';
@@ -22,7 +22,8 @@ import {
 } from '../core/theme';
 import { change, edit, keepStep, S } from '../core/store';
 import type { Board, LinkStyle, Theme } from '../core/types';
-import { copyText, download, openPanel, plural, toast } from '../state/actions';
+import { copyText, download } from '../state/files';
+import { openPanel, plural, toast } from '../state/messages';
 import { useProject } from '../state/projects';
 import { boardsOf, editTheme, takeBack } from '../state/theme';
 import { useBoard, useUi } from '../state/ui';

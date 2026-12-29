@@ -1,22 +1,15 @@
 import { useLayoutEffect, useRef } from 'react';
-import { find, nameOf, rootOf } from './core/layout';
+import { find, nameOf, rootOf } from './core/tree';
 import { redo, S, undo } from './core/store';
 import { Atlas } from './map/Atlas';
 import { BoardMap } from './map/BoardMap';
 import { fit } from './map/camera';
 import { Tool, type ToolProps } from './map/Tools';
 import { PanelHost } from './panels/Panel';
-import {
-  addNext,
-  duplicate,
-  editBlock,
-  endTask,
-  enter,
-  openPanel,
-  select,
-  startLink,
-  startWalk,
-} from './state/actions';
+import { addNext, editBlock, endTask, enter, select, startLink } from './state/moving';
+import { duplicate } from './state/edits';
+import { openPanel } from './state/messages';
+import { startWalk } from './state/walking';
 import { openAtlas, useProject } from './state/projects';
 import { deletePicked, duplicatePicked, stopPicking } from './state/several';
 import { cancelShape, closeShape, finishShape, isSoft, removeDot, toggleSoft, undoDot } from './state/shape';

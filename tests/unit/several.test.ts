@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
-import { layout, must } from '../../src/core/layout';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { toJSON } from '../../src/core/json';
+import { layout } from '../../src/core/layout';
+import { must } from '../../src/core/tree';
 import {
   align,
   arrowsWith,

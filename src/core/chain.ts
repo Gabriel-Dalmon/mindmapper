@@ -1,7 +1,10 @@
 // Typing a chain: a new block related to the last one, in a clear place next to it.
 import { change, newId, S } from './store';
 import { giveKind } from './projects';
-import { find, freeSpot, GAP, isRegion, kidsOf, layout, must, randomColor, reflow, WIDTH } from './layout';
+import { find, kidsOf, must } from './tree';
+import { freeSpot, reflow } from './spacing';
+import { GAP, isRegion, layout, WIDTH } from './layout';
+import { randomColor } from './palette';
 import type { Block, Content, Link } from './types';
 
 /** Link names on this board, most used first. */

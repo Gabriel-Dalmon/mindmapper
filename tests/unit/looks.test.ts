@@ -1,7 +1,9 @@
 import { put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { damagedNote, makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
-import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { toJSON } from '../../src/core/json';
 import { styleKind } from '../../src/core/kinds';
 import { layout } from '../../src/core/layout';
 import { kindLooks, lifeOf } from '../../src/core/looks';

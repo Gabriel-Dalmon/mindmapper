@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { marked, search, wordsOf } from '../../src/core/search';
 import type { Board, Loose } from '../../src/core/types';
 

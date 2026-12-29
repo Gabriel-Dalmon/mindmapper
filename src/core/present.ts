@@ -1,6 +1,6 @@
 // The blocks to show one after another, in an order of their own. Kept beside the board, like where it was last looked at.
 import { get, put } from './storage';
-import { kidsOf } from './layout';
+import { kidsOf } from './tree';
 import type { Block, Board, Content } from './types';
 
 const KEY = 'blockplan.show.';

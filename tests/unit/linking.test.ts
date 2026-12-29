@@ -1,6 +1,6 @@
 import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { accept, ignore, mentionAt, named, suggestions, unaccept, unignore } from '../../src/core/mentions';
 import { pathBetween } from '../../src/core/path';
 import { kept, tagged, untold } from '../../src/core/tags';

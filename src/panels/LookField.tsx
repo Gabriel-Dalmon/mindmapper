@@ -1,13 +1,14 @@
 // How a block looks: its colour, look and picture, and passing that on to every block of its kind.
 import { useRef, useState, type ChangeEvent } from 'react';
 import { styleKind } from '../core/kinds';
-import { must, reflow } from '../core/layout';
+import { must } from '../core/tree';
+import { reflow } from '../core/spacing';
 import { LOOKS } from '../core/looks';
 import { keep, pictureOf, shrink } from '../core/pictures';
 import { change, keepStep, S } from '../core/store';
 import { follow, ownLook, rulesOf } from '../core/theme';
 import type { Block, Board, LookName, Project } from '../core/types';
-import { toast } from '../state/actions';
+import { toast } from '../state/messages';
 import { spread } from '../state/theme';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Segmented } from '../ui/controls';

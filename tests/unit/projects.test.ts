@@ -1,7 +1,7 @@
 import { BOARD, PROJECT, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { parse } from '../../src/core/formats';
+import { parse } from '../../src/core/markdown';
 import {
   atlas,
   boardsIn,

@@ -1,22 +1,8 @@
 // Doing something with one or more blocks: which ones, what goes along with them, and moving, copying or taking them away together.
-import {
-  arrange,
-  byParent,
-  edges,
-  find,
-  freeSpot,
-  GAP,
-  isRegion,
-  kidsOf,
-  layout,
-  must,
-  PAD,
-  reflow,
-  reflowAll,
-  rootOf,
-  union,
-  within,
-} from './layout';
+import { arrange, freeSpot, reflow, reflowAll } from './spacing';
+import { byParent, find, kidsOf, must, rootOf, within } from './tree';
+import { edges } from './edges';
+import { GAP, isRegion, layout, PAD, union } from './layout';
 import { canvasOf, copied, goesWith, isLoose, nextLinkId, shift } from './links';
 import { patternOf, styleOf } from './kinds';
 import { repoint } from './refs';

@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { clean, parse, part, toJSON, toLinksCSV, toMarkdown, toMermaid } from '../../src/core/formats';
-import { edges, extent, layout } from '../../src/core/layout';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { part } from '../../src/core/part';
+import { toJSON } from '../../src/core/json';
+import { toLinksCSV } from '../../src/core/csv';
+import { toMermaid } from '../../src/core/mermaid';
+import { edges, extent } from '../../src/core/edges';
+import { layout } from '../../src/core/layout';
 import { bendLike, bendsAt, bendsFrom, copied, dotsOf, turned } from '../../src/core/links';
 import { apply, compare } from '../../src/core/merge';
 import { carry } from '../../src/core/move';

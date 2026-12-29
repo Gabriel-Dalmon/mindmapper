@@ -1,5 +1,5 @@
 // The drawn timeline: when each block starts and ends, and where that lies on a line of time. No interface in here.
-import { low } from './cells';
+import { low } from './words';
 import { whenOf, type When } from './dates';
 import { BORN, DIED } from './looks';
 import { dateFields } from './timeline';

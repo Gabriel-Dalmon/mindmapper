@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { bandsOf, barsOf, goesOn, pack, ticks } from '../../src/core/bars';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import type { Loose } from '../../src/core/types';
 
 const board = (list: [title: string, kind: string, fields: Record<string, string>][]) => ({

@@ -6,7 +6,6 @@ import { create } from 'zustand';
 import {
   fieldColumns,
   fieldOf,
-  low,
   matches,
   setValue,
   sortRows,
@@ -15,16 +14,20 @@ import {
   type Column,
   type Sort,
 } from '../core/cells';
-import { fieldName } from '../core/formats';
+import { fieldName, low } from '../core/words';
 import { goesWith } from '../core/links';
 import { giveKind } from '../core/projects';
-import { find, freeSpot, GAP, kidsOf, layout, must, randomColor, reflow, within } from '../core/layout';
+import { find, kidsOf, must, within } from '../core/tree';
+import { freeSpot, reflow } from '../core/spacing';
+import { GAP, layout } from '../core/layout';
+import { randomColor } from '../core/palette';
 import * as store from '../core/store';
 import { S } from '../core/store';
 import type { Block, Board, Content } from '../core/types';
 import { $ } from '../dom';
 import { centre, middle } from '../map/camera';
-import { blank as makeBlock, go, jump } from '../state/actions';
+import { blank as makeBlock } from '../core/blank';
+import { go, jump } from '../state/moving';
 import { ui } from '../state/ui';
 
 export const PAGE = 40;

@@ -10,13 +10,15 @@ import {
   removeProject,
   saveProject as save,
 } from '../core/projects';
-import { arrange, layout, nameOf } from '../core/layout';
+import { arrange } from '../core/spacing';
+import { layout } from '../core/layout';
+import { nameOf } from '../core/tree';
 import { moveOut, type How } from '../core/move';
 import { startFrom } from '../core/starters';
 import { create, list, open, S, undo } from '../core/store';
 import { fitAtlas } from '../map/atlasCamera';
 import type { Board, Content, Loose, Project } from '../core/types';
-import { closePanel, openPanel, toast } from './actions';
+import { closePanel, openPanel, toast } from './messages';
 import { useStored } from './stored';
 import { ui, useBoard, useUi, type ProjectPage } from './ui';
 

@@ -1,6 +1,9 @@
 // Drawing the shape of a block. While it goes on, the dots live here, where they stand on the canvas; the board changes
 // once, at the end.
-import { kidsOf, layout, must, ownSize, randomColor, reflow, areaOf } from '../core/layout';
+import { kidsOf, must } from '../core/tree';
+import { layout, ownSize } from '../core/layout';
+import { randomColor } from '../core/palette';
+import { reflow, areaOf } from '../core/spacing';
 import {
   bend,
   framed,
@@ -20,7 +23,10 @@ import type { Block, Board, Box, Dot, Rect, Spot } from '../core/types';
 import { camera, centre, fit } from '../map/camera';
 import { scene } from '../map/scene';
 import { linkLook, rulesOf, themed } from '../core/theme';
-import { blank, editBlock, linkOf, select, start, toast } from './actions';
+import { linkOf } from './edits';
+import { blank } from '../core/blank';
+import { editBlock, select, start } from './moving';
+import { toast } from './messages';
 import { edgeOf, reshapeLink, revealLink } from './links';
 import { doing, ui, type Shaping } from './ui';
 

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { boardsIn, project } from '../core/projects';
 import { removeStarter, saveStarter, starters, startFrom, type Starter } from '../core/starters';
-import { openPanel, plural, toast } from '../state/actions';
+import { openPanel, plural, toast } from '../state/messages';
 import { openAtlas, saved } from '../state/projects';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { useBoards, useStored } from '../state/stored';

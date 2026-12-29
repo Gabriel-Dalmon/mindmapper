@@ -1,7 +1,7 @@
 import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { project } from '../../src/core/projects';
 import { removeStarter, saveStarter, starters, startFrom } from '../../src/core/starters';
 import * as store from '../../src/core/store';

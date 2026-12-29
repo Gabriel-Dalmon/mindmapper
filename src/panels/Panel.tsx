@@ -1,6 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { $ } from '../dom';
-import { closePanel } from '../state/actions';
+import { closePanel } from '../state/messages';
 import { useUi, type Panel } from '../state/ui';
 import { Guarded } from '../ui/Guarded';
 import { AddRow } from './AddRow';

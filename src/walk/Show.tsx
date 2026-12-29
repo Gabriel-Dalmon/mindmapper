@@ -1,7 +1,9 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { find, hexOf, inkOn, kidsOf } from '../core/layout';
+import { find, kidsOf } from '../core/tree';
+import { hexOf, inkOn } from '../core/palette';
 import { shownFields } from '../core/totals';
-import { endShow, stepShow, untitled } from '../state/actions';
+import { endShow, stepShow } from '../state/walking';
+import { untitled } from '../state/messages';
 import { useThemed, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';

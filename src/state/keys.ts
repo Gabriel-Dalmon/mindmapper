@@ -1,24 +1,13 @@
 // Shortcuts for a keyboard. Everything here can also be done by touch.
-import { rootOf } from '../core/layout';
+import { rootOf } from '../core/tree';
 import { redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
 import { listKey } from '../views/list';
 import { viewKey } from '../views/state';
-import {
-  closePanel,
-  createAt,
-  duplicate,
-  endShow,
-  endTask,
-  endWalk,
-  enter,
-  openPanel,
-  nudge,
-  removeBlocks,
-  select,
-  startWalk,
-  stepShow,
-} from './actions';
+import { closePanel, openPanel } from './messages';
+import { createAt, duplicate, nudge, removeBlocks } from './edits';
+import { endShow, endWalk, startWalk, stepShow } from './walking';
+import { endTask, enter, select } from './moving';
 import { closeAtlas, showBoard } from './projects';
 import { duplicatePicked, pickAll, togglePick, tops } from './several';
 import { cancelShape, finishShape, removeDot, undoDot } from './shape';

@@ -1,10 +1,11 @@
 // A project's own map: a card for each of its boards. Tapping one opens it; a long press, or the mouse, moves it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { atlas } from '../core/projects';
-import { edges, layout } from '../core/layout';
+import { edges } from '../core/edges';
+import { layout } from '../core/layout';
 import type { Content, Project } from '../core/types';
 import { useBoards, useProjectOf } from '../state/stored';
-import { openPanel } from '../state/actions';
+import { openPanel } from '../state/messages';
 import { closeAtlas, placeCards, showBoard, startBoard } from '../state/projects';
 import { useUi } from '../state/ui';
 import { Button } from '../ui/controls';

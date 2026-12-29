@@ -1,6 +1,6 @@
 import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { carry, howFor, moveOut } from '../../src/core/move';
 import { targetOf } from '../../src/core/refs';
 import * as store from '../../src/core/store';

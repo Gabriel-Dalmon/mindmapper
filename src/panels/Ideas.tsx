@@ -1,10 +1,11 @@
 // Quick capture: ideas go into the board's inbox now and get a place later.
 import { get, put } from '../core/storage';
 import { useMemo, useRef, useState } from 'react';
-import { find, kidsOf, nameOf } from '../core/layout';
+import { find, kidsOf, nameOf } from '../core/tree';
 import { change, giveIdea, list, S, undo } from '../core/store';
 import { isEnter } from '../dom';
-import { closePanel, nextIdea, openPanel, placeIdea, plural, sortIdeas, toast, undoToast } from '../state/actions';
+import { closePanel, openPanel, plural, toast, undoToast } from '../state/messages';
+import { nextIdea, placeIdea, sortIdeas } from '../state/inbox';
 import { ui, useBoard, useUi } from '../state/ui';
 import { Button, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { Sheet } from './Sheet';

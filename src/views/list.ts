@@ -13,13 +13,14 @@ import {
   type Row,
   type Step,
 } from '../core/blocklist';
-import { low, valueOf, type Column } from '../core/cells';
-import { fieldName } from '../core/formats';
-import { find } from '../core/layout';
+import { valueOf, type Column } from '../core/cells';
+import { fieldName, low } from '../core/words';
+import { find } from '../core/tree';
 import { project } from '../core/projects';
 import { boardOf, list } from '../core/store';
 import { $ } from '../dom';
-import { jump, toast } from '../state/actions';
+import { jump } from '../state/moving';
+import { toast } from '../state/messages';
 import { openAtlas, saved, showBoard } from '../state/projects';
 import { ui, type ProjectPage } from '../state/ui';
 import { PAGE } from './state';

@@ -1,5 +1,6 @@
 // What a link can be besides a plain line between two blocks: coloured, thick, dashed, bent, or with ends tied to nothing.
-import { isColor, rootOf } from './layout';
+import { isColor } from './palette';
+import { rootOf } from './tree';
 import { soften } from './shape';
 import type { Bend, Content, Dot, Link, LinkStyle, Loose, Point, Spot } from './types';
 

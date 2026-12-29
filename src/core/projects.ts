@@ -13,7 +13,7 @@ import {
 } from './kinds';
 import { firstPattern, kindKey, readProjectThemes } from './looks';
 import { themed } from './theme';
-import { find } from './layout';
+import { find } from './tree';
 import { keyOf } from './refs';
 import { boardOf, edit, makeId, prepare } from './store';
 import type { Block, Board, Content, Loose, Project, Theme } from './types';

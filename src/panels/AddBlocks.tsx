@@ -1,10 +1,11 @@
 import { get, put } from '../core/storage';
 import { useRef, useState } from 'react';
-import { nameOf } from '../core/layout';
+import { nameOf } from '../core/tree';
 import { quickAdd } from '../core/quickadd';
 import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
-import { closePanel, openPanel, plural, select, toast, undoToast } from '../state/actions';
+import { closePanel, openPanel, plural, toast, undoToast } from '../state/messages';
+import { select } from '../state/moving';
 import { startArrow } from '../state/links';
 import { startDraw } from '../state/shape';
 import { ui } from '../state/ui';

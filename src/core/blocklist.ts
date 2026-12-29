@@ -1,8 +1,13 @@
 // Every block of a project as one list, whichever board it is on.
-import { fieldColumns, low, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
-import { csv } from './formats';
+import { one, low } from './words';
+import { blank } from './blank';
+import { fieldColumns, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
+import { csv } from './csv';
 import { bringPatterns, patternOf } from './kinds';
-import { bounds, find, freeSpot, kidsOf, layout, randomColor, reflow } from './layout';
+import { bounds, layout } from './layout';
+import { find, kidsOf } from './tree';
+import { freeSpot, reflow } from './spacing';
+import { randomColor } from './palette';
 import { boardsIn, giveKind } from './projects';
 import { boardOf, edit, newId } from './store';
 import { sumIn } from './totals';
@@ -90,19 +95,11 @@ export function unsetCell(step: Step) {
 export function addRow(board: string, title: string, kind: string): Step | false {
   let step: Step | undefined;
   const ok = edit(board, (b) => {
-    const it: Block = {
-      id: newId(b),
-      title: title.replace(/\s+/g, ' ').trim(),
+    const it = blank(newId(b), {
+      title: one(title),
       kind: kind.replace(/[()]/g, '').trim(),
-      note: '',
-      detail: '',
-      fields: [],
       color: randomColor(b.blocks),
-      parent: null,
-      x: 0,
-      y: 0,
-      open: true,
-    };
+    });
     giveKind(b, it);
     const all = bounds(layout(b)),
       { w, h } = layout({ id: b.id, kinds: b.kinds, detail: b.detail, blocks: [it], links: [] }).get(it.id)!;

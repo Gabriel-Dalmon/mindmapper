@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { find, must, reflow } from '../core/layout';
+import { find, must } from '../core/tree';
+import { reflow } from '../core/spacing';
 import { mentionAt, named, type Place } from '../core/mentions';
 import { keyOf, setRefs, titleOf } from '../core/refs';
 import { kept, refsIn, TAG } from '../core/tags';
 import { change } from '../core/store';
-import { visit } from '../state/actions';
+import { visit } from '../state/moving';
 import { near } from '../state/refs';
 import { useBoard } from '../state/ui';
 import { Button, Field, TextArea } from '../ui/controls';

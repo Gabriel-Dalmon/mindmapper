@@ -1,5 +1,6 @@
 // What the map shows now: where every block is and how every link runs. Worked out once per state of the board.
-import { edges, layout } from '../core/layout';
+import { edges } from '../core/edges';
+import { layout } from '../core/layout';
 import { S } from '../core/store';
 import { tinted } from '../core/tint';
 import type { Board, Edge, RectMap } from '../core/types';

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { list, S } from '../core/store';
-import { insertBoard } from '../state/actions';
+import { insertBoard } from '../state/edits';
 import { ListRow } from '../ui/controls';
 import { Sheet } from './Sheet';
 

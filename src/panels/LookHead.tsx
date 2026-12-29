@@ -1,4 +1,4 @@
-import { openPanel } from '../state/actions';
+import { openPanel } from '../state/messages';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 

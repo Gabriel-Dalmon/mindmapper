@@ -2,13 +2,14 @@
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
 import { covers, patternFrom, patternOf, styleKind } from '../core/kinds';
 import { kindKey } from '../core/looks';
-import { must, reflow } from '../core/layout';
+import { must } from '../core/tree';
+import { reflow } from '../core/spacing';
 import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
 import type { Block, Board, Project, Theme } from '../core/types';
 import { $, isEnter } from '../dom';
-import { toast, undoToast } from '../state/actions';
+import { toast, undoToast } from '../state/messages';
 import { saveProject, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { RenameButton } from './Rename';

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { setLookTo } from '../state/actions';
+import { setLookTo } from '../state/look';
 import { useUi } from '../state/ui';
 import type { Mode, Theme } from '../themes/theme';
 import { variables } from '../themes/apply';

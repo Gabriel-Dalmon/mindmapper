@@ -1,7 +1,12 @@
 import { BOARD, dump, writeAll, remove } from '../../src/core/storage';
 import { describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { clean, parse, part, toBlocksCSV, toJSON, toMarkdown, toMermaid } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { part } from '../../src/core/part';
+import { toBlocksCSV } from '../../src/core/csv';
+import { toJSON } from '../../src/core/json';
+import { toMermaid } from '../../src/core/mermaid';
 import { layout } from '../../src/core/layout';
 import { apply, compare } from '../../src/core/merge';
 import { quickAdd } from '../../src/core/quickadd';

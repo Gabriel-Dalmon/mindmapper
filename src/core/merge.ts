@@ -1,17 +1,15 @@
 // Compares an imported board with the open one, and applies the differences a person ticked. No interface in here.
+import { low } from './words';
 import type { Block, Board, Content, Field, KindPattern, Link, LinkStyle, Loose, Parsed, Ref } from './types';
 import { sameBorder } from './border';
 import { covers, patternOf, setPattern, styleLink, styleOf, styles } from './kinds';
 import { follows, linkLook, rulesOf } from './theme';
-import { find, must, within, reflow } from './layout';
+import { find, must, within } from './tree';
+import { reflow } from './spacing';
 import { goesWith, isLoose, lookOf, STYLE_KEYS, writeLook } from './links';
 import { HERE, keyOf, repoint, setRefs, targetOf } from './refs';
 import { prepare, newId } from './store';
-const low = (s: unknown) =>
-    String(s ?? '')
-      .trim()
-      .toLowerCase(),
-  text = (s: unknown) =>
+const text = (s: unknown) =>
     String(s ?? '')
       .replace(/[ \t]+$/gm, '')
       .trim(),

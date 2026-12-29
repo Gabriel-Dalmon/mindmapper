@@ -1,23 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { S } from '../core/store';
 import { keyOf } from '../core/refs';
-import { edges, find, nameOf, rootOf } from '../core/layout';
+import { edges } from '../core/edges';
+import { find, nameOf, rootOf } from '../core/tree';
 import { pathBetween } from '../core/path';
 import type { Board, Detail, Link } from '../core/types';
-import {
-  closePanel,
-  createAt,
-  editBlock,
-  endTask,
-  enter,
-  linkBlocks,
-  placeIdea,
-  select,
-  setDetail,
-  tapLink,
-  undoToast,
-  visit,
-} from '../state/actions';
+import { closePanel, undoToast } from '../state/messages';
+import { createAt, linkBlocks, setDetail } from '../state/edits';
+import { editBlock, endTask, enter, select, tapLink, visit } from '../state/moving';
+import { placeIdea } from '../state/inbox';
 import { doing, ui, useBoard, useThemed, useUi, type Task, type Ui } from '../state/ui';
 import { Button, Segmented } from '../ui/controls';
 import { Icon } from '../ui/Icon';

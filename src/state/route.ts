@@ -4,25 +4,15 @@
 //   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { BOARD, get, put } from '../core/storage';
-import { find, nameOf, rootOf } from '../core/layout';
+import { find, nameOf, rootOf } from '../core/tree';
 import { project } from '../core/projects';
 import { onChange, open, S } from '../core/store';
 import { centre, inSight } from '../map/camera';
 import { openList } from '../views/list';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
-import {
-  editBlock,
-  endShow,
-  endWalk,
-  enter,
-  go,
-  select,
-  startShow,
-  startWalk,
-  tapLink,
-  toast,
-  walkBack,
-} from './actions';
+import { editBlock, enter, go, select, tapLink } from './moving';
+import { endShow, endWalk, startShow, startWalk, walkBack } from './walking';
+import { toast } from './messages';
 import { openAtlas } from './projects';
 import { cancelShape } from './shape';
 import { ui, type ProjectPage } from './ui';

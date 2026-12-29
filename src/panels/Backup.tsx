@@ -21,7 +21,8 @@ import {
 } from '../core/backup';
 import * as store from '../core/store';
 import type { Project } from '../core/types';
-import { copyText, download, openAny, openPanel, toast } from '../state/actions';
+import { copyText, download, openAny } from '../state/files';
+import { openPanel, toast } from '../state/messages';
 import { useStatus } from '../state/stored';
 import { Button, Code, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';

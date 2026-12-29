@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { find, must, reflow } from '../core/layout';
+import { find, must } from '../core/tree';
+import { reflow } from '../core/spacing';
 import { keyOf, pointersTo, setRefs, targetOf, titleOf, whereabouts } from '../core/refs';
 import { change } from '../core/store';
 import type { Board, Ref } from '../core/types';
-import { openPanel, plural, untitled, visit } from '../state/actions';
+import { openPanel, plural, untitled } from '../state/messages';
+import { visit } from '../state/moving';
 import { useReach } from '../state/refs';
 import { useBoard } from '../state/ui';
 import { Button, ListRow, Row, TextInput } from '../ui/controls';

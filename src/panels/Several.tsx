@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { fieldColumns } from '../core/cells';
-import { find, must, pathOf } from '../core/layout';
+import { find, must, pathOf } from '../core/tree';
 import { kindKey } from '../core/looks';
 import { patterns } from '../core/projects';
 import { insideOf, topsOf, type Side } from '../core/several';
 import { kindHints } from '../core/structures';
 import { rulesOf } from '../core/theme';
 import { isEnter } from '../dom';
-import { openPanel, plural, startLink, toast, untitled } from '../state/actions';
+import { openPanel, plural, toast, untitled } from '../state/messages';
+import { startLink } from '../state/moving';
 import {
   alignPicked,
   eachPicked,

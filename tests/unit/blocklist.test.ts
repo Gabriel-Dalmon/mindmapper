@@ -10,7 +10,7 @@ import {
   setCell,
   unsetCell,
 } from '../../src/core/blocklist';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { project } from '../../src/core/projects';
 import * as store from '../../src/core/store';
 import type { Board, Loose } from '../../src/core/types';

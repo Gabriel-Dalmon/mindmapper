@@ -1,6 +1,7 @@
 import { dump, remove } from '../../src/core/storage';
 import { beforeEach, expect, test } from 'vitest';
-import { clean, toBlocksCSV } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
+import { toBlocksCSV } from '../../src/core/csv';
 import { linesToBlocks, readAnything, shiftLine, type Line } from '../../src/core/paste';
 import { addParts } from '../../src/core/quickadd';
 import * as store from '../../src/core/store';

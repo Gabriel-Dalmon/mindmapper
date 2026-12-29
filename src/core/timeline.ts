@@ -1,5 +1,5 @@
 // Blocks in order of time, by any field that holds dates.
-import { low } from './cells';
+import { low } from './words';
 import { whenOf, type When } from './dates';
 import { shownFields } from './totals';
 import type { Block, Content } from './types';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { nameAs, uses, type Named } from '../core/rename';
-import { closePanel, openPanel, plural } from '../state/actions';
+import { closePanel, openPanel, plural } from '../state/messages';
 import { useProject } from '../state/projects';
 import { rename } from '../state/rename';
 import { boardsOf } from '../state/theme';

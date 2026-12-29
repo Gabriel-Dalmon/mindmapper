@@ -1,21 +1,11 @@
-import { arrange, find, kidsOf, nameOf, pathOf, reflow, rootOf, within, must } from '../core/layout';
+import { arrange, reflow } from '../core/spacing';
+import { find, kidsOf, nameOf, pathOf, rootOf, within, must } from '../core/tree';
 import { change } from '../core/store';
 import type { Link } from '../core/types';
-import {
-  closePanel,
-  duplicate,
-  enter,
-  flatten,
-  jump,
-  makeSubgraph,
-  moveInto,
-  openPanel,
-  removeBlocks,
-  startLink,
-  startWalk,
-  tapLink,
-  untitled,
-} from '../state/actions';
+import { closePanel, openPanel, untitled } from '../state/messages';
+import { duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
+import { enter, jump, startLink, tapLink } from '../state/moving';
+import { startWalk } from '../state/walking';
 import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';

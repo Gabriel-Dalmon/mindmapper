@@ -1,6 +1,7 @@
 // Blocks named in what is written: with an @ while typing, or found afterwards.
-import { get, put } from './storage';
-import { find, reflow, within } from './layout';
+import { get, put, IGNORED, kept } from './storage';
+import { find, within } from './tree';
+import { reflow } from './spacing';
 import { keyOf, setRefs, titleOf } from './refs';
 import { plain } from './search';
 import { edit } from './store';
@@ -37,16 +38,16 @@ export interface Suggestion {
   to: Place;
   key: string;
 }
-const IGNORED = 'blockplan.ignored',
-  letter = /[\p{L}\p{N}]/u;
-const ignored = (): string[] => {
+const letter = /[\p{L}\p{N}]/u;
+/** What the person turned down. */
+export const ignored = kept([IGNORED], (): string[] => {
   try {
     const got: unknown = JSON.parse(get(IGNORED) ?? '[]');
     return Array.isArray(got) ? got.map(String) : [];
   } catch {
     return [];
   }
-};
+});
 export const ignore = (key: string) => put(IGNORED, JSON.stringify([...ignored(), key].slice(-3000)));
 export const unignore = (key: string) => put(IGNORED, JSON.stringify(ignored().filter((k) => k !== key)));
 

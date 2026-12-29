@@ -1,7 +1,9 @@
 // Boards in localStorage, one key each, plus undo history for the open one.
 import type { Board, Content, Loose } from './types';
-import { clean } from './formats';
-import { layout, reflow, arrange, kidsOf } from './layout';
+import { clean } from './clean';
+import { layout } from './layout';
+import { reflow, arrange } from './spacing';
+import { kidsOf } from './tree';
 import { HERE, repoint } from './refs';
 import { BOARD, dump, frozen, get, kept, put, TEMPLATE } from './storage';
 

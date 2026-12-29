@@ -1,11 +1,12 @@
 import { get, put } from '../core/storage';
 import { useRef, useState, type CSSProperties } from 'react';
 import { linesToBlocks, readAnything, settleDepth, shiftLine, type Line } from '../core/paste';
-import { nameOf } from '../core/layout';
+import { nameOf } from '../core/tree';
 import { addParts } from '../core/quickadd';
 import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
-import { closePanel, openPanel, plural, select, undoToast } from '../state/actions';
+import { closePanel, openPanel, plural, undoToast } from '../state/messages';
+import { select } from '../state/moving';
 import { ui } from '../state/ui';
 import { Button, Check, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';

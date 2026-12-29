@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
-import { areaOf, find, hexOf } from '../core/layout';
+import { areaOf } from '../core/spacing';
+import { find } from '../core/tree';
+import { hexOf } from '../core/palette';
 import { pathThrough, shapePath } from '../core/shape';
 import type { Board, RectMap } from '../core/types';
 import { holds, type Corner } from '../state/shape';

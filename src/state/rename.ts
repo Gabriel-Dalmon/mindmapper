@@ -1,10 +1,11 @@
-import { low } from '../core/cells';
-import { settle } from '../core/layout';
+import { low } from '../core/words';
+import { settle } from '../core/spacing';
 import { project } from '../core/projects';
 import { renameInTheme, renameOn, type Named } from '../core/rename';
 import { edit } from '../core/store';
 import { useView } from '../views/state';
-import { setTint, toast } from './actions';
+import { setTint } from './moving';
+import { toast } from './messages';
 import { saveProject } from './projects';
 import { boardsOf } from './theme';
 import { ui } from './ui';

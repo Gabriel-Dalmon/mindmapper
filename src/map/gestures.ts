@@ -2,12 +2,14 @@
 // Touch: one finger pans from anywhere, two zoom. A block moves by its handle, after a long press, or (small blocks) once selected.
 // Mouse: any block drags. Every new first finger resets the state, so a lost finger-up can never jam the map.
 import { change, S } from '../core/store';
-import { find, isRegion, must, ownSize, reflow } from '../core/layout';
+import { find, must } from '../core/tree';
+import { isRegion, ownSize } from '../core/layout';
+import { reflow } from '../core/spacing';
 import { contains } from '../core/shape';
 import type { Box, Rect, Spot } from '../core/types';
 import { boxOf, dropAll, insideOf } from '../core/several';
 import { snap } from '../core/snap';
-import { select } from '../state/actions';
+import { select } from '../state/moving';
 import { dropGrip, gripAt, pullGrip, tapGrip, type Held } from '../state/links';
 import { isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state/several';
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';

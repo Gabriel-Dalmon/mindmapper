@@ -1,7 +1,7 @@
 // Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
 import { BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
 import type { Board, Content, Loose, Project } from './types';
-import { clean } from './formats';
+import { clean } from './clean';
 import { templates } from './own';
 import { isPicture, isPictureId, keepAll, pictureOf, picturesIn } from './pictures';
 import { cleanProject, project, projects } from './projects';

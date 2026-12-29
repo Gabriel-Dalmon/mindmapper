@@ -3,14 +3,15 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { bandsOf, barsOf, goesOn, pack, ticks, type Band, type Bar } from '../core/bars';
 import { matches } from '../core/cells';
-import { hexOf, inkOn } from '../core/layout';
+import { hexOf, inkOn } from '../core/palette';
 import { boardsIn } from '../core/projects';
 import { themed } from '../core/theme';
 import type { Project } from '../core/types';
 import { attach } from '../map/drag';
 import { ToastBar } from '../map/Tools';
 import { useBoards } from '../state/stored';
-import { jump, openPanel, plural, untitled } from '../state/actions';
+import { jump } from '../state/moving';
+import { openPanel, plural, untitled } from '../state/messages';
 import { showBoard } from '../state/projects';
 import { useThemed, useUi } from '../state/ui';
 import { Button, Chips, TextInput } from '../ui/controls';

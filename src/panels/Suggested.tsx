@@ -1,9 +1,10 @@
-import { accept, ignore, suggestions, unaccept, unignore, type Suggestion } from '../core/mentions';
+import { ignored, accept, ignore, suggestions, unaccept, unignore, type Suggestion } from '../core/mentions';
 import { projectOf, boardsIn, project } from '../core/projects';
-import { openPanel, toast, untitled, visit } from '../state/actions';
+import { openPanel, toast, untitled } from '../state/messages';
+import { visit } from '../state/moving';
 import { useBoard } from '../state/ui';
 import { Button, ListRow, Row } from '../ui/controls';
-import { useBoards } from '../state/stored';
+import { useBoards, useStored } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const after = (ok: boolean, said: string, back: () => unknown) => {
@@ -30,6 +31,7 @@ const Answers = ({ s }: { s: Suggestion }) => (
 );
 /** In a block's card: what its own text names. */
 export function Named({ id }: { id: string }) {
+  useStored(ignored);
   const board = useBoard(),
     home = projectOf(board.id),
     others = useBoards().filter((b) => b.id !== board.id && home?.boards.some((m) => m.id === b.id)),
@@ -55,6 +57,7 @@ export function Named({ id }: { id: string }) {
 }
 /** All over a project. */
 export function Suggested({ id }: { id: string }) {
+  useStored(ignored);
   const all = useBoards(),
     p = project(id),
     found = p ? suggestions(boardsIn(p, all)) : [];

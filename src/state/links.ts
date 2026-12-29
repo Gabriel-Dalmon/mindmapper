@@ -1,12 +1,16 @@
 // Drawing arrows, and changing a link by its dots on the map.
-import { edges, isRegion, nameOf, rootOf } from '../core/layout';
+import { edges } from '../core/edges';
+import { isRegion } from '../core/layout';
+import { nameOf, rootOf } from '../core/tree';
 import { bendLike, bendsFrom, canvasOf, isLoose, nextLinkId, reframe, shift } from '../core/links';
 import { contains, middleOf } from '../core/shape';
 import { change, S } from '../core/store';
 import type { Bend, Board, Dot, Edge, Link, Rect, RectMap, Spot } from '../core/types';
 import { camera, reveal } from '../map/camera';
 import { scene, sceneLinks } from '../map/scene';
-import { go, lastDirection, linkOf, start, tapLink, toast, undoToast } from './actions';
+import { go, start, tapLink } from './moving';
+import { lastDirection, linkOf } from './edits';
+import { toast, undoToast } from './messages';
 import { doing, ui } from './ui';
 
 const now = ui.getState,

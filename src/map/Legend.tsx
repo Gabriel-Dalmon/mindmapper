@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import { hexOf } from '../core/layout';
+import { hexOf } from '../core/palette';
 import { tones } from '../core/tint';
-import { setTint } from '../state/actions';
+import { setTint } from '../state/moving';
 import { useBoard, useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 

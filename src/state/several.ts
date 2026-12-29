@@ -1,15 +1,20 @@
 // Choosing several blocks, by drawing a box or by taps, and what is done with all of them. What can also be done with one
 // block is in actions.ts.
-import { cleanFields } from '../core/formats';
-import { low } from '../core/fields';
-import { must, randomColor, reflowAll } from '../core/layout';
+import { low } from '../core/words';
+import { cleanFields } from '../core/clean';
+import { must } from '../core/tree';
+import { randomColor } from '../core/palette';
+import { reflowAll } from '../core/spacing';
 import { giveKind } from '../core/projects';
 import { align, boxOf, caughtBy, groupAll, insideOf, spaceOut, tidySome, topsOf, type Side } from '../core/several';
 import { change, newId, S } from '../core/store';
 import type { Block, Board, Box, Field, RectMap } from '../core/types';
 import { reveal } from '../map/camera';
 import { scene } from '../map/scene';
-import { blank, copyBlocks, editBlock, moveInto, plural, removeBlocks, select, start, undoToast } from './actions';
+import { copyBlocks, moveInto, removeBlocks } from './edits';
+import { blank } from '../core/blank';
+import { editBlock, select, start } from './moving';
+import { plural, undoToast } from './messages';
 import { doing, ui } from './ui';
 
 const now = ui.getState,
