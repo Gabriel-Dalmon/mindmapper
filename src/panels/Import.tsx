@@ -17,7 +17,8 @@ import { change } from '../core/store';
 import { closePanel, openPanel, toast, undoToast } from '../state/messages';
 import { copyText } from '../state/files';
 import { currentProject, saveProject, startBoard } from '../state/projects';
-import { ui, useBoard } from '../state/ui';
+import { writeBoard } from '../state/boardfile';
+import { ui, useBoard, type Panel } from '../state/ui';
 import { Button, Check, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
 
@@ -107,7 +108,7 @@ const GROUPS: [Group, string, string?][] = [
   ['removed', 'Not in the import', 'Tick what to delete.'],
 ];
 /** Every difference between the board and an import, each to accept or not. */
-export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {
+export function Review({ inc, from, file }: { inc: Parsed; from?: ProjectText; file?: boolean }) {
   const board = useBoard(),
     [seen, setSeen] = useState(() => ({ board, plan: compare(withPatterns(board), inc) }));
   if (seen.board !== board) setSeen({ board, plan: compare(withPatterns(board), inc) }); // the board changed underneath, by an undo for example
@@ -116,7 +117,7 @@ export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {
   const tick = (which: (i: Difference) => boolean, on: boolean) =>
     setSeen({ board, plan: { ...plan, items: plan.items.map((i) => (which(i) ? { ...i, on } : i)) } });
   const accept = () => {
-    if (!from) draft = '';
+    if (!from && !file) draft = '';
     ui.setState({ panel: null, link: null });
     change((b) => apply(b, plan));
     const home = currentProject(),
@@ -128,17 +129,17 @@ export function Review({ inc, from }: { inc: Parsed; from?: ProjectText }) {
       saveProject(home);
     }
     if (from) openPanel({ name: 'importProject', got: from });
+    if (file) void writeBoard();
     undoToast('Board updated');
   };
+  const back = (): Panel => (from ? { name: 'importProject', got: from } : { name: file ? 'file' : 'import' });
   return (
     <Sheet title="Review changes">
       <Row>
         <Button look="fill" disabled={!n} onClick={accept}>
           Accept {n} change{n === 1 ? '' : 's'}
         </Button>
-        <Button onClick={() => openPanel(from ? { name: 'importProject', got: from } : { name: 'import' })}>
-          Back
-        </Button>
+        <Button onClick={() => openPanel(back())}>Back</Button>
       </Row>
       {GROUPS.map(([key, title, about]) => {
         const list = plan.items.filter((i) => i.group === key),

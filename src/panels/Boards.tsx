@@ -6,6 +6,7 @@ import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
+import { canKeepFiles, openFile } from '../state/boardfile';
 import { openAny } from '../state/files';
 import { setSnap } from '../state/look';
 import { setStructure } from '../state/edits';
@@ -68,6 +69,7 @@ export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
 /** The name and shape of the open board. */
 function ThisBoard({ rename }: { rename?: boolean }) {
   const board = useBoard(),
+    filed = useUi((s) => s.filed),
     [typed, setTyped] = useState({ text: '', saved: '' }); // spaces at the end, or nothing yet, are not saved
   return (
     <>
@@ -90,6 +92,11 @@ function ThisBoard({ rename }: { rename?: boolean }) {
       <TintPicker />
       <Row>
         <Button onClick={() => openPanel({ name: 'theme', id: null })}>Board theme…</Button>
+        {canKeepFiles && (
+          <Button onClick={() => openPanel({ name: 'file' })}>
+            {filed ? `File: ${filed.name}` : 'Keep in a file…'}
+          </Button>
+        )}
       </Row>
       <BoardPointers />
     </>
@@ -117,6 +124,7 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
           Blank
         </Button>
         <Button onClick={() => openPanel({ name: 'import' })}>Import…</Button>
+        {canKeepFiles && <Button onClick={openFile}>Open a file…</Button>}
       </Row>
       <Starters />
       <Row>

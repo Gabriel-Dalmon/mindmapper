@@ -140,6 +140,8 @@ The built-in starters are Markdown in `src/core/templates.ts`. People make their
 
 ### Storage
 
+A board can be kept in a file on the device as well (`src/state/boardfile.ts`, `src/core/boardfiles.ts`), in browsers that let a page do so: Chrome and Edge. While the board is open, a change to one goes to the other. Storage stays what the app works with, so it runs the same without the file. When both changed, a person decides. The browser's handles for the files are in a database of their own, `mindmapper-files`; they mean nothing on another device, so backups leave them out.
+
 Each board is saved under `blockplan.board.<id>`, and each template under `blockplan.template.<id>` in the same shape, so nothing that lists boards sees templates. Backups hold both. All storage keys start with `blockplan.`, the app's first name. Changing them, or the shape of a saved board, would lose people's boards.
 
 ## Branches and releases
