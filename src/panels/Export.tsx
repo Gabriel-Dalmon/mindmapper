@@ -1,9 +1,9 @@
+import { get, put } from '../core/storage';
 import { useRef, useState } from 'react';
 import { part, toBlocksCSV, toJSON, toLinksCSV, toMarkdown, toMermaid, toPNG } from '../core/formats';
 import { withPatterns } from '../core/projects';
 import { partOf, topsOf } from '../core/several';
 import { scene } from '../map/scene';
-import { get, put } from '../core/store';
 import { isEmpty, themeOf } from '../core/theme';
 import { tinted } from '../core/tint';
 import type { Part } from '../core/types';

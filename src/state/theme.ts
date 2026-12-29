@@ -14,9 +14,9 @@ export const boardsOf = (id: string | null, all = list()): Board[] => {
 /** Cards may take more room now, on whichever board of the project. */
 function makeRoom(p: Project) {
   for (const b of boardsIn(p, list())) {
-    const was = JSON.stringify(b.blocks);
-    settle(b);
-    if (JSON.stringify(b.blocks) !== was) edit(b.id, settle);
+    const next = structuredClone(b);
+    settle(next);
+    if (JSON.stringify(next.blocks) !== JSON.stringify(b.blocks)) edit(b.id, settle);
   }
 }
 interface Step {

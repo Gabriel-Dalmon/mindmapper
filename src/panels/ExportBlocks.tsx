@@ -4,7 +4,7 @@ import { project } from '../core/projects';
 import { copyText, download, plural } from '../state/actions';
 import { Button, Code, Row, Segmented } from '../ui/controls';
 import { useList } from '../views/list';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const FORMATS = [

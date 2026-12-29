@@ -1,7 +1,7 @@
 // Suggestions for a block's fields, and rows that cannot be saved on the board yet.
+import { get, put } from './storage';
 import { patternOf } from './kinds';
 import { find } from './layout';
-import { get, put } from './store';
 import type { Content, Field } from './types';
 
 export const low = (s: unknown) =>

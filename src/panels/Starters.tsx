@@ -1,30 +1,22 @@
 // Project templates: saving a project as one, starting from one, and deleting them.
-import { useMemo, useState } from 'react';
-import { touched } from '../core/backup';
+import { useState } from 'react';
 import { boardsIn, project } from '../core/projects';
 import { removeStarter, saveStarter, starters, startFrom, type Starter } from '../core/starters';
-import { boardsChanged, openPanel, plural, toast } from '../state/actions';
-import { openAtlas, projectsChanged } from '../state/projects';
-import { useUi } from '../state/ui';
+import { openPanel, plural, toast } from '../state/actions';
+import { openAtlas, saved } from '../state/projects';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
-import { useBoards } from './Search';
+import { useBoards, useStored } from '../state/stored';
 import { Sheet } from './Sheet';
 
-/** Read again when one changes. */
-function useStarters() {
-  const changed = useUi((s) => s.boards);
-  return useMemo(() => starters(), [changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
-}
 function begin(t: Starter) {
   const did = startFrom(t);
-  projectsChanged(!!did);
-  if (!did) return;
+  if (!saved(!!did) || !did) return;
   openAtlas(did.id);
   openPanel({ name: 'project', id: did.id, focus: true });
 }
 /** Shown under New project once there are any. */
 export function StartProject() {
-  const all = useStarters();
+  const all = useStored(starters);
   if (!all.length) return null;
   return (
     <div className="starters">
@@ -43,15 +35,11 @@ export function StartProject() {
 }
 /** The list in the Templates panel. */
 export function StarterList() {
-  const all = useStarters();
+  const all = useStored(starters);
   if (!all.length) return null;
   const discard = (t: Starter) => {
     const back = removeStarter(t.id);
-    boardsChanged();
-    toast(`Deleted ${t.name}`, 'Undo', () => {
-      back();
-      boardsChanged();
-    });
+    toast(`Deleted ${t.name}`, 'Undo', back);
   };
   return (
     <>
@@ -80,7 +68,7 @@ const KEEP = [
 export function SaveStarter({ id }: { id: string }) {
   const p = project(id),
     all = useBoards(),
-    others = useStarters(),
+    others = useStored(starters),
     [name, setName] = useState(p?.name ?? ''),
     [how, setHow] = useState<'all' | 'bare'>('bare');
   if (!p) return null;
@@ -88,8 +76,6 @@ export function SaveStarter({ id }: { id: string }) {
   const save = () => {
     const ok = saveStarter(p, all, name.trim() || p.name, how === 'bare');
     if (!ok) return toast('This browser is out of storage, so the template was not saved.');
-    touched();
-    boardsChanged();
     openPanel({ name: 'project', id });
     toast('Saved. Find it in Boards, under New project');
   };

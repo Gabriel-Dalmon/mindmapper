@@ -1,8 +1,9 @@
+import { get, put } from '../core/storage';
 import { useRef, useState, type CSSProperties } from 'react';
 import { linesToBlocks, readAnything, settleDepth, shiftLine, type Line } from '../core/paste';
 import { nameOf } from '../core/layout';
 import { addParts } from '../core/quickadd';
-import { get, put, S } from '../core/store';
+import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
 import { closePanel, openPanel, plural, select, undoToast } from '../state/actions';
 import { ui } from '../state/ui';

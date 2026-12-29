@@ -1,3 +1,4 @@
+import { dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { clean, parse, part, toJSON, toMarkdown } from '../../src/core/formats';
 import { styleKind, styleLink } from '../../src/core/kinds';
@@ -42,7 +43,7 @@ const make = (more: Loose = {}): Board => ({
 const colors = (b: Board) => themed(b).blocks.map((x) => x.color),
   lines = (b: Board) => themed(b).links.map(({ color, width, line }) => ({ color, width, line }));
 beforeEach(() => {
-  for (const { id } of store.dump('blockplan.')) store.remove(id, 'blockplan.');
+  for (const { id } of dump('blockplan.')) remove('blockplan.' + id);
 });
 
 describe('Drawing by a theme', () => {

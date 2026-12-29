@@ -1,29 +1,21 @@
+import { BOARD, remove } from '../core/storage';
 import { useState } from 'react';
 import { parse, STRUCTURES } from '../core/formats';
 import { boardsIn, projectOf, projects } from '../core/projects';
-import { change, open, remove, S } from '../core/store';
+import { change, open, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import type { Board, Project } from '../core/types';
-import {
-  boardsChanged,
-  closePanel,
-  openAny,
-  openPanel,
-  plural,
-  setSnap,
-  setStructure,
-  setTint,
-  toast,
-} from '../state/actions';
+import { closePanel, openAny, openPanel, plural, setSnap, setStructure, setTint, toast } from '../state/actions';
 import { newProject, openAtlas, showBoard, startBoard, useProject } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Check, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
 import { ProjectList } from './Projects';
 import { BoardPointers } from './Refs';
-import { Results, useBoards } from './Search';
+import { Results } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 import { OwnStarters } from './Templates';
 import { StartProject } from './Starters';
@@ -233,14 +225,12 @@ function BoardList({ all }: { all: Board[] }) {
   const board = useBoard(),
     atlas = useUi((s) => s.atlas);
   const discard = (b: Board) => {
-    const back = remove(b.id),
+    const back = remove(BOARD + b.id),
       current = b.id === S.board.id;
     if (current) openAny();
-    boardsChanged();
     toast(`Deleted ${b.name}`, 'Undo', () => {
       back();
       if (current) open(b.id);
-      boardsChanged();
     });
   };
   const about = (b: Board) =>

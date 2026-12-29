@@ -9,7 +9,7 @@ import { openPanel, plural } from '../state/actions';
 import { sendBlocks, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button, Check, ListRow, Row } from '../ui/controls';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const named = (ids: string[], from: Board): Board => ({

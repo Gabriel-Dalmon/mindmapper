@@ -1,21 +1,16 @@
 import { useMemo, useState } from 'react';
 import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
-import { list } from '../core/store';
 import type { Board } from '../core/types';
 import { centre } from '../map/camera';
 import { go, openPanel, plural } from '../state/actions';
 import { showLink } from '../state/links';
 import { showBoard } from '../state/projects';
-import { useBoard, useUi } from '../state/ui';
+import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 
+import { useBoards } from '../state/stored';
+
 const FEW = 6;
-/** Every saved board, read again when one changes. */
-export function useBoards() {
-  const board = useBoard(),
-    changed = useUi((s) => s.boards);
-  return useMemo(() => list(), [board, changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
-}
 function show(board: Board, hit?: Hit) {
   if (!showBoard(board.id)) return;
   if (!hit) return;

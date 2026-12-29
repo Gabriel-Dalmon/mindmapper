@@ -30,7 +30,7 @@ import { Button, Check, Field, ListRow, Row, Segmented, Slider, TextInput } from
 import { Icon } from '../ui/Icon';
 import { BorderField } from './BorderField';
 import { LINE } from './LinkStyle';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 import { Swatches } from './Swatches';
 

@@ -1,34 +1,27 @@
 // Templates people made: saving the open board as one, and looking after them.
-import { useMemo, useState } from 'react';
-import { touched } from '../core/backup';
+import { useState } from 'react';
 import { bare, removeTemplate, saveTemplate, templates } from '../core/own';
 import { withPatterns } from '../core/projects';
 import { S } from '../core/store';
 import type { Board, Content } from '../core/types';
-import { boardsChanged, closePanel, openPanel, plural, toast } from '../state/actions';
+import { closePanel, openPanel, plural, toast } from '../state/actions';
 import { startBoard } from '../state/projects';
-import { useBoard, useUi } from '../state/ui';
+import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { StarterList } from './Starters';
+import { useStored } from '../state/stored';
 import { Sheet } from './Sheet';
 
-/** Read again when one changes. */
-function useTemplates() {
-  const changed = useUi((s) => s.boards);
-  return useMemo(() => templates(), [changed]); // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
-}
 function keep(from: Content, id?: string) {
   const ok = saveTemplate(from, id);
   if (ok) {
-    touched();
-    boardsChanged();
   } else toast('This browser is out of storage, so the template was not saved.');
   return ok;
 }
 
 /** Their own starters, shown with the built-in ones once there are any. */
 export function OwnStarters() {
-  const all = useTemplates();
+  const all = useStored(templates);
   if (!all.length) return null;
   return (
     <div role="group" aria-label="Yours">
@@ -71,7 +64,7 @@ const KeepPicker = ({ value, onPick }: { value: Keep; onPick: (k: Keep) => void 
 );
 
 export function Templates({ id }: { id?: string }) {
-  const all = useTemplates(),
+  const all = useStored(templates),
     one = all.find((t) => t.id === id);
   if (one) return <OneTemplate key={one.id} t={one} />;
   return (
@@ -125,12 +118,8 @@ function OneTemplate({ t }: { t: Board }) {
     [name, setName] = useState(t.name),
     [how, setHow] = useState<Keep>('all');
   const leave = (said: string, back: () => unknown) => {
-    boardsChanged();
     openPanel({ name: 'boards' });
-    toast(said, 'Undo', () => {
-      back();
-      boardsChanged();
-    });
+    toast(said, 'Undo', back);
   };
   return (
     <Sheet title="Template">

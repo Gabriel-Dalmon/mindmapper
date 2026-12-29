@@ -1,20 +1,14 @@
-import { useMemo } from 'react';
 import { accept, ignore, suggestions, unaccept, unignore, type Suggestion } from '../core/mentions';
-import { boardsIn, project } from '../core/projects';
-import { boardsChanged, openPanel, toast, untitled, visit } from '../state/actions';
-import { near } from '../state/refs';
-import { useBoard, useUi } from '../state/ui';
+import { projectOf, boardsIn, project } from '../core/projects';
+import { openPanel, toast, untitled, visit } from '../state/actions';
+import { useBoard } from '../state/ui';
 import { Button, ListRow, Row } from '../ui/controls';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const after = (ok: boolean, said: string, back: () => unknown) => {
-  boardsChanged();
   if (!ok) return toast('This browser is out of storage, so nothing was saved.');
-  toast(said, 'Undo', () => {
-    back();
-    boardsChanged();
-  });
+  toast(said, 'Undo', back);
 };
 const Answers = ({ s }: { s: Suggestion }) => (
   <>
@@ -37,8 +31,8 @@ const Answers = ({ s }: { s: Suggestion }) => (
 /** In a block's card: what its own text names. */
 export function Named({ id }: { id: string }) {
   const board = useBoard(),
-    changed = useUi((s) => s.boards),
-    others = useMemo(() => near(true), [board.id, changed]), // eslint-disable-line react-hooks/exhaustive-deps -- reads storage
+    home = projectOf(board.id),
+    others = useBoards().filter((b) => b.id !== board.id && home?.boards.some((m) => m.id === b.id)),
     all = suggestions([board, ...others], { board: board.id, block: id }).slice(0, 5);
   if (!all.length) return null;
   return (

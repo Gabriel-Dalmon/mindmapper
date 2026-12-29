@@ -1,7 +1,8 @@
 // Pictures on blocks. Each is kept once, small; a block only names it, so edits and undo stay light.
 // They are in the browser's database, which has far more room than local storage. That is left to boards.
+import { BOARD, STARTER, TEMPLATE, dump, get, put, remove } from './storage';
 import { fromShelf, hasShelf, lookAgain, offShelf, onShelf, openShelf, toShelf } from './shelf';
-import { BOARD, dump, get, makeId, put, remove, STARTER, TEMPLATE } from './store';
+import { makeId } from './store';
 import type { Block, Loose } from './types';
 
 const PICTURE = 'blockplan.picture.',
@@ -24,7 +25,7 @@ export async function startPictures(show: () => void) {
   if (!(await openShelf())) return;
   const old = Object.fromEntries(dump(PICTURE).flatMap(({ id, raw }) => (raw ? [[id, raw]] : [])));
   // only what is safely written goes from where it was
-  if (Object.keys(old).length && (await toShelf(old))) for (const id of Object.keys(old)) remove(id, PICTURE);
+  if (Object.keys(old).length && (await toShelf(old))) for (const id of Object.keys(old)) remove(PICTURE + id);
   if (onShelf().length) show();
 }
 /** Keeps pictures under the ids they have. False when there is no room. */
@@ -34,7 +35,7 @@ export async function keepAll(all: Record<string, string>) {
   let ok = true;
   for (const [id, data] of Object.entries(all))
     if (!put(PICTURE + id, data)) {
-      remove(id, PICTURE);
+      remove(PICTURE + id);
       ok = false;
     }
   return ok;
@@ -58,7 +59,7 @@ export function picturesIn(boards: Loose[]): Record<string, string> {
 export function sweep() {
   const kept = [BOARD, TEMPLATE, STARTER].flatMap((at) => dump(at).map((d) => d.raw ?? ''));
   const idle = (id: string) => Date.now() - parseInt(id.slice(0, 8), 36) > DAY && !kept.some((raw) => raw.includes(id));
-  for (const { id } of dump(PICTURE)) if (idle(id)) remove(id, PICTURE);
+  for (const { id } of dump(PICTURE)) if (idle(id)) remove(PICTURE + id);
   const gone = onShelf().filter(idle);
   if (gone.length) offShelf(gone);
 }

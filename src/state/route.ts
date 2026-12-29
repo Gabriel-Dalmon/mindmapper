@@ -3,9 +3,10 @@
 //   #/project/<project>[/blocks | /timeline]
 //   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]
 // It is a hash because the site is static files: a real path would not be found after a reload.
+import { BOARD, get, put } from '../core/storage';
 import { find, nameOf, rootOf } from '../core/layout';
 import { project } from '../core/projects';
-import { dump, onChange, open, put, S } from '../core/store';
+import { onChange, open, S } from '../core/store';
 import { centre, inSight } from '../map/camera';
 import { openList } from '../views/list';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
@@ -182,7 +183,7 @@ function soon() {
   });
 }
 
-export const isHere = (id: string) => dump().some((d) => d.id === id);
+export const isHere = (id: string) => get(BOARD + id) !== null;
 /** Shows what an address stands for. `fresh`: it was typed or followed, so bring the block into view as well. */
 export function apply(r: Route, fresh: boolean) {
   const known = isHere(r.board),

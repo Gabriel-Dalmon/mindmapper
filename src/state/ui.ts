@@ -138,9 +138,8 @@ export interface Ui {
   mode: Mode;
   /** Blocks line up with others while they are moved. Off unless asked for. */
   snap: boolean;
-  /** Goes up when text must be measured again, and when boards other than the open one changed. */
+  /** Goes up when everything must be drawn anew: text has other sizes, or a project's theme changed. */
   looks: number;
-  boards: number;
 }
 export const useUi = create<Ui>()(() => ({
   board: null,
@@ -167,7 +166,6 @@ export const useUi = create<Ui>()(() => ({
   mode: 'auto',
   snap: false,
   looks: 0,
-  boards: 0,
 }));
 export const ui = useUi;
 /** The task going on, if it is this one. */

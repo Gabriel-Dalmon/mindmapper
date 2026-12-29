@@ -1,3 +1,4 @@
+import { BOARD, dump, writeAll, remove } from '../../src/core/storage';
 import { describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
 import { clean, parse, part, toBlocksCSV, toJSON, toMarkdown, toMermaid } from '../../src/core/formats';
@@ -30,7 +31,7 @@ const house = () =>
   });
 const refs = (b: { blocks: { id: string; refs?: Ref[] }[] }, id = 'a') => b.blocks.find((x) => x.id === id)?.refs;
 const leads = (list?: Ref[]) => list?.map((r) => [r.board, r.block]);
-const wipe = () => Object.keys(localStorage).forEach((k) => localStorage.removeItem(k));
+const wipe = () => dump('').forEach(({ id }) => remove(id));
 const stored = (id: string): Board => JSON.parse(localStorage.getItem('blockplan.board.' + id)!);
 
 describe('Loading', () => {
@@ -157,7 +158,7 @@ describe('Copies point at themselves', () => {
       name: 'Town',
       blocks: [{ id: 'm', title: 'Mill', refs: [{ board: 'house', title: 'House' }] }],
     });
-    store.writeAll([house(), town].map((b) => ({ key: store.BOARD + b.id, raw: JSON.stringify(b) })));
+    writeAll([house(), town].map((b) => ({ key: BOARD + b.id, raw: JSON.stringify(b) })));
     store.open('house');
     const { text } = makeBackup();
     for (const how of ['both', 'replace'] as const) {

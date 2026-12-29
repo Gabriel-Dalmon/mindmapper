@@ -1,3 +1,4 @@
+import { BOARD, get } from '../core/storage';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   counted,
@@ -10,7 +11,6 @@ import {
   many,
   readBackup,
   restoreBoards,
-  status,
   when,
   write,
   type Found,
@@ -21,8 +21,8 @@ import {
 } from '../core/backup';
 import * as store from '../core/store';
 import type { Project } from '../core/types';
-import { boardsChanged, copyText, download, openAny, openPanel, toast } from '../state/actions';
-import { useBoard, useUi } from '../state/ui';
+import { copyText, download, openAny, openPanel, toast } from '../state/actions';
+import { useStatus } from '../state/stored';
 import { Button, Code, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
 
@@ -35,14 +35,7 @@ async function backUp() {
   const made = makeBackup();
   if (!(await download('json', made.text, fileName(made.at)))) return openPanel({ name: 'copyBackup', made });
   done(made);
-  boardsChanged();
   toast(`${counted(made.count) || 'Nothing'} backed up${damagedNote(made)}`);
-}
-/** Read again after every change to any board. */
-function useStatus() {
-  useBoard();
-  useUi((s) => s.boards);
-  return status();
 }
 /** Sits at the top of the panel, only when a backup is due. */
 export function BackupReminder() {
@@ -50,7 +43,6 @@ export function BackupReminder() {
   if (!s.due) return null;
   const later = () => {
     write({ quiet: Date.now() + WEEK });
-    boardsChanged();
   };
   return (
     <div id="backup-due" className="said">
@@ -68,7 +60,7 @@ export function BackupSection() {
   const s = useStatus(),
     [safe, setSafe] = useState<boolean | null>(null);
   useEffect(() => {
-    void lasting().then(setSafe);
+    void lasting(true).then(setSafe);
   }, []);
   const keeping = !store.saved
     ? 'This browser is not saving your changes. Back up before you leave.'
@@ -95,7 +87,6 @@ export function CopyBackup({ made }: { made: Made }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const stored = () => {
     done(made);
-    boardsChanged();
     openPanel({ name: 'boards' });
     toast('Backup recorded');
   };
@@ -194,9 +185,8 @@ export function PickBoards({ found }: { found: Found }) {
     const settle = () => {
       // the open board may have been replaced, or be gone after an undo
       const { id } = store.S.board;
-      if (!store.dump().some((d) => d.id === id)) openAny();
+      if (get(BOARD + id) === null) openAny();
       else if (did.ids.includes(id)) store.open(id);
-      boardsChanged();
     };
     settle();
     void did.pictures.then((ok) => ok || toast('This browser is out of storage, so some pictures were not restored.'));

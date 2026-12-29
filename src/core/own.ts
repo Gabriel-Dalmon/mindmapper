@@ -1,9 +1,12 @@
 // Templates people made themselves: whole boards, kept under a key of their own so nothing takes them for boards.
+import { kept, TEMPLATE, put, remove } from './storage';
 import { HERE, repoint, setRefs } from './refs';
-import { list, makeId, put, remove, TEMPLATE } from './store';
+import { listTemplates, makeId } from './store';
 import type { Block, Board, Content } from './types';
 
-export const templates = (): Board[] => list(TEMPLATE).sort((a, b) => a.name.localeCompare(b.name));
+export const templates = kept([TEMPLATE], (): Board[] =>
+  listTemplates().toSorted((a, b) => a.name.localeCompare(b.name)),
+);
 /** The structure alone: everything a person would fill in is empty. */
 export const bare = (c: Content & { id?: string }): Content => ({
   ...c,
@@ -22,4 +25,4 @@ export function saveTemplate(from: Content & { id?: string }, id = makeId()) {
   repoint(t, t.blocks, (r) => (r.board === from.id ? { ...r, board: HERE } : null));
   return put(TEMPLATE + id, JSON.stringify(t));
 }
-export const removeTemplate = (id: string) => remove(id, TEMPLATE);
+export const removeTemplate = (id: string) => remove(TEMPLATE + id);

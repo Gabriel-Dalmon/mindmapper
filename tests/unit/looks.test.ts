@@ -1,3 +1,4 @@
+import { put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { damagedNote, makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
 import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
@@ -20,7 +21,7 @@ const kay = (more: Loose = {}): Loose => ({ id: 'k', title: 'Kay', kind: 'person
   });
 /** An empty browser. Through the store, as the app itself would. */
 const empty = () => {
-  for (const { id } of store.dump('blockplan.')) store.remove(id, 'blockplan.');
+  for (const { id } of dump('blockplan.')) remove('blockplan.' + id);
 };
 beforeEach(empty);
 
@@ -30,7 +31,7 @@ describe('What says how a block looks', () => {
   test('is the block, then the board, then the project', () => {
     store.create({ name: 'Cast', blocks: [kay()] }, 'cast');
     expect(of(store.S.board)).toBe('card'); // boards from before stay as they were
-    const p = project(createProject('Saga', ['cast']))!;
+    const p = structuredClone(project(createProject('Saga', ['cast'])))!;
     styleKind(p, 'person', { look: 'label' });
     saveProject(p);
     expect(of(store.S.board)).toBe('label');
@@ -131,13 +132,13 @@ describe('Pictures', () => {
     expect(await did.pictures).toBe(true);
     expect(pictureOf(id)).toBe(PIC);
     expect(makeBackup().missing).toBe(0);
-    store.remove(id, 'blockplan.picture.');
+    remove('blockplan.picture.' + id);
     expect(damagedNote(makeBackup())).toBe('. 1 picture could not be included');
   });
   test('go when nothing has used them for a day, and are no part of a bare structure', async () => {
     const old = (Date.now() - 3 * 864e5).toString(36),
       [used, loose] = [old + 'aaaa', old + 'bbbb'];
-    for (const id of [used, loose]) store.put('blockplan.picture.' + id, PIC);
+    for (const id of [used, loose]) put('blockplan.picture.' + id, PIC);
     const fresh = (await keep(PIC))!;
     store.create({ name: 'Cast', blocks: [kay({ picture: used })] }, 'cast');
     sweep();

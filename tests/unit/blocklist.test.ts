@@ -1,3 +1,4 @@
+import { BOARD, get, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import {
   allRows,
@@ -14,23 +15,23 @@ import { project } from '../../src/core/projects';
 import * as store from '../../src/core/store';
 import type { Board, Loose } from '../../src/core/types';
 
-const put = (id: string, data: Loose) =>
-  store.put(store.BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
+const save = (id: string, data: Loose) =>
+  put(BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
 const board = (id: string): Board => store.list().find((b) => b.id === id)!;
 const block = (b: string, id: string) => board(b).blocks.find((x) => x.id === id)!;
 const p = () => project('p')!;
 const rows = () => allRows(p(), store.list());
 const all = { query: '', kind: null, sort: null };
 beforeEach(() => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
-  put('one', {
+  for (const { id } of dump('')) remove(id);
+  save('one', {
     name: 'One',
     blocks: [
       { id: 'a', title: 'Ann', kind: 'character', fields: [{ name: 'age', value: '30' }] },
       { id: 'm', title: 'Mill', kind: 'place', note: 'Old|new\nwheel' },
     ],
   });
-  put('two', {
+  save('two', {
     name: 'Two',
     blocks: [
       {
@@ -45,8 +46,8 @@ beforeEach(() => {
       { id: 'c', title: 'Cy', kind: 'character', parent: 'a' },
     ],
   });
-  put('three', { name: 'Three', blocks: [{ id: 'x', title: 'Elsewhere', kind: 'character' }] });
-  store.put(
+  save('three', { name: 'Three', blocks: [{ id: 'x', title: 'Elsewhere', kind: 'character' }] });
+  put(
     'blockplan.project.p',
     JSON.stringify({
       id: 'p',
@@ -87,10 +88,10 @@ describe('A project as one list', () => {
     expect(unsetCell(one)).toBe(false);
   });
   test('nothing typed changes nothing, a new kind brings its fields, a missing block is refused', () => {
-    const before = store.get(store.BOARD + 'two');
+    const before = get(BOARD + 'two');
     expect(setCell('two', 'c', 'f:motive', '  ')).toBeNull();
     expect(setCell('two', 'c', 'title', 'Cy')).toBeNull();
-    expect(store.get(store.BOARD + 'two')).toBe(before);
+    expect(get(BOARD + 'two')).toBe(before);
     expect(setCell('two', 'zz', 'title', 'x')).toBe(false);
     setCell('one', 'm', 'kind', 'character');
     expect(block('one', 'm')).toMatchObject({

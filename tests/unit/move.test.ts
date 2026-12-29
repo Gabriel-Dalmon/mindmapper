@@ -1,3 +1,4 @@
+import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { clean } from '../../src/core/formats';
 import { carry, howFor, moveOut } from '../../src/core/move';
@@ -60,8 +61,8 @@ const links = (b: Board) =>
       `${b.blocks.find((x) => x.id === l.from)!.title} ${l.dir} ${b.blocks.find((x) => x.id === l.to)!.title}: ${l.label}`,
   );
 beforeEach(() => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
-  for (const b of [plan(), town(), far()]) store.put(store.BOARD + b.id, JSON.stringify(b));
+  for (const { id } of dump('')) remove(id);
+  for (const b of [plan(), town(), far()]) put(BOARD + b.id, JSON.stringify(b));
   store.open('plan');
 });
 
@@ -109,13 +110,13 @@ describe('moving a block to another board', () => {
     expect(howFor(plan(), ['w'], true, true).contents).toBe(false);
   });
   test('other boards are led there too, and one step each takes it all back', () => {
-    const before = store.dump().map((d) => d.raw);
+    const before = dump(BOARD).map((d) => d.raw);
     const did = moveOut(['v'], town(), howFor(plan(), ['v'], false, true))!;
     const [t, f] = ['town', 'far'].map((id) => store.list().find((b) => b.id === id)!);
     expect(f.blocks[0].refs).toEqual([{ board: 'town', block: named(t, 'Diamond').id, title: 'Town / Diamond' }]);
     expect(did.back()).toBe(true);
     store.undo();
-    const now = store.dump().map((d) => ({ ...JSON.parse(d.raw!), updated: 1 }));
+    const now = dump(BOARD).map((d) => ({ ...JSON.parse(d.raw!), updated: 1 }));
     expect(now).toEqual(before.map((r) => ({ ...JSON.parse(r!), updated: 1 })));
   });
 });

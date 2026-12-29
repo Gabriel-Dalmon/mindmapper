@@ -1,11 +1,12 @@
 // Moving blocks, with all they hold, to another board. What pointed to it anywhere follows it there.
+import { BOARD, writeAll } from './storage';
 import { bringPatterns, patternOf, styleOf } from './kinds';
 import { bounds, freeSpot, kidsOf, layout, must, reflowAll, rootOf, settle, within } from './layout';
 import { canvasOf, copied, isLoose, shift } from './links';
 import { arrowsWith, boxOf } from './several';
 import { patterns } from './projects';
 import { keyOf, repoint, setRefs, titleOf } from './refs';
-import { BOARD, change, list, newId, S, writeAll } from './store';
+import { change, list, newId, S } from './store';
 import type { Block, Board, Link } from './types';
 
 export interface How {
@@ -140,7 +141,7 @@ export function moveOut(tops: string[], target: Board, how: How) {
   const from = S.board,
     { here, to, ids } = carry(from, tops, target, how),
     updated = Date.now(),
-    others = list().filter((b) => b.id !== from.id && b.id !== to.id && lead(b, from.id, to, ids));
+    others = structuredClone(list()).filter((b) => b.id !== from.id && b.id !== to.id && lead(b, from.id, to, ids));
   const entries = [to, ...others].map((b) => ({ key: BOARD + b.id, raw: JSON.stringify({ ...b, updated }) })),
     back = writeAll(entries);
   if (!back) return null;

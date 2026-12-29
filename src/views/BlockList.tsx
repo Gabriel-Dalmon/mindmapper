@@ -3,7 +3,7 @@ import { allRows, kindsOf, listColumns, type Row } from '../core/blocklist';
 import { low, textOf, type Column } from '../core/cells';
 import type { Project } from '../core/types';
 import { ToastBar } from '../map/Tools';
-import { useBoards } from '../panels/Search';
+import { useBoards } from '../state/stored';
 import { openPanel, plural, untitled } from '../state/actions';
 import { Button, TextInput } from '../ui/controls';
 import {

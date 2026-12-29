@@ -1,7 +1,8 @@
+import { put } from '../core/storage';
 import { useEffect } from 'react';
 import { find, nameOf } from '../core/layout';
 import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL, WIDTHS } from '../core/links';
-import { change, keepStep, put } from '../core/store';
+import { change, keepStep } from '../core/store';
 import { uses } from '../core/rename';
 import { styleLink } from '../core/kinds';
 import { hasOwn, linkLook, rulesOf } from '../core/theme';

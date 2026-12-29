@@ -9,7 +9,7 @@ import { themed } from '../core/theme';
 import type { Project } from '../core/types';
 import { attach } from '../map/drag';
 import { ToastBar } from '../map/Tools';
-import { useBoards } from '../panels/Search';
+import { useBoards } from '../state/stored';
 import { jump, openPanel, plural, untitled } from '../state/actions';
 import { showBoard } from '../state/projects';
 import { useThemed, useUi } from '../state/ui';

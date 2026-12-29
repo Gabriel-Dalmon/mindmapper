@@ -1,7 +1,8 @@
+import { get, put } from '../core/storage';
 import { useRef, useState } from 'react';
 import { nameOf } from '../core/layout';
 import { quickAdd } from '../core/quickadd';
-import { get, put, S } from '../core/store';
+import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
 import { closePanel, openPanel, plural, select, toast, undoToast } from '../state/actions';
 import { startArrow } from '../state/links';

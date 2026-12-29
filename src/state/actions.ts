@@ -1,4 +1,5 @@
 // What a person can do, whichever button, key or gesture it came from.
+import { onStored, PROJECT, get, put } from '../core/storage';
 import { flushSync } from 'react-dom';
 import * as store from '../core/store';
 import { change, newId, S } from '../core/store';
@@ -24,7 +25,6 @@ import { canvasOf, copied, isLoose, nextLinkId, shift } from '../core/links';
 import { patterns } from '../core/projects';
 import type { Block, Board, Content, Detail, Direction, Link, Ref, Spot, Structure } from '../core/types';
 import { STRUCTURE_HINTS } from '../core/structures';
-import { status } from '../core/backup';
 import { readPlan } from '../core/present';
 import { repoint } from '../core/refs';
 import { copyAll, dropAll, placeAll, removeAll } from '../core/several';
@@ -60,7 +60,7 @@ function follow() {
   if (now().board !== board.id) {
     set({
       board: board.id,
-      root: store.get('blockplan.root.' + board.id) || null,
+      root: get('blockplan.root.' + board.id) || null,
       sel: null,
       link: null,
       task: null,
@@ -68,7 +68,7 @@ function follow() {
       aim: null,
       atlas: null,
       show: null,
-      tint: store.get('blockplan.tint.' + board.id) || null,
+      tint: get('blockplan.tint.' + board.id) || null,
     });
     clean(board);
     return restore();
@@ -106,7 +106,7 @@ function clean(board: Board) {
     (panel?.name === 'link' && !board.links.some((l) => l.id === panel.id)) ||
     (panel?.name === 'next' && !find(board, panel.start)) ||
     (panel?.name === 'sort' && !board.inbox.length);
-  if (walk && !trail?.length) store.put('blockplan.walking', '');
+  if (walk && !trail?.length) put('blockplan.walking', '');
   set({
     root,
     walk: trail?.length ? trail : null,
@@ -122,7 +122,7 @@ function clean(board: Board) {
 }
 
 export function setTint(tint: string | null) {
-  store.put('blockplan.tint.' + S.board.id, tint ?? '');
+  put('blockplan.tint.' + S.board.id, tint ?? '');
   set({ tint });
 }
 
@@ -186,18 +186,18 @@ export function tapLink(id: string, focus = false) {
 /** `walk` holds every step, for Back. */
 export function setWalk(walk: string[]) {
   set({ walk, been: new Set([...now().been, ...walk]) });
-  store.put('blockplan.walk.' + S.board.id, JSON.stringify(walk));
+  put('blockplan.walk.' + S.board.id, JSON.stringify(walk));
 }
 export function startWalk(id?: string | null) {
   let old: string[] = [];
   try {
-    old = JSON.parse(store.get('blockplan.walk.' + S.board.id) ?? '[]').filter((x: string) => find(S.board, x));
+    old = JSON.parse(get('blockplan.walk.' + S.board.id) ?? '[]').filter((x: string) => find(S.board, x));
   } catch {}
   const at = id || old.at(-1) || S.board.links[0]?.from || S.board.blocks[0]?.id;
   if (!at) return toast('Add a block first, then walk through the board');
   set({ task: null, panel: null, toast: null, been: new Set(), over: [], jot: '' });
   setWalk(old.at(-1) === at ? old : [at]);
-  store.put('blockplan.walking', S.board.id);
+  put('blockplan.walking', S.board.id);
 }
 /** Words typed but not added yet still belong to the block being left. */
 export function keepJot() {
@@ -226,7 +226,7 @@ export function walkOver({ board, block }: Pick<Ref, 'board' | 'block'>) {
     set({ walk });
     return toast(GONE);
   }
-  store.put('blockplan.walking', '');
+  put('blockplan.walking', '');
   startWalk(find(S.board, block)?.id); // an empty board has nowhere to walk, so that ends on its map
   if (now().walk) set({ over: [...over, from] });
 }
@@ -243,7 +243,7 @@ export function endWalk(then: 'map' | 'edit' | 'link' = 'map') {
   keepJot();
   const id = now().walk?.at(-1);
   set({ walk: null, over: [] });
-  store.put('blockplan.walking', '');
+  put('blockplan.walking', '');
   if (!id || !find(S.board, id)) return;
   if (then === 'edit') return jump(id);
   go(id);
@@ -295,7 +295,7 @@ export const ARROWS: [Direction, string][] = [
   ['<->', '↔ Two-way'],
 ];
 /** The kind of arrow used last. */
-export const lastDirection = () => ARROWS.find(([d]) => d === store.get('blockplan.dir'))?.[0] ?? '->';
+export const lastDirection = () => ARROWS.find(([d]) => d === get('blockplan.dir'))?.[0] ?? '->';
 export function addLink(b: Content, from: string, to: string): Link {
   b.links.push({ id: nextLinkId(b.links), from, to, dir: lastDirection(), label: '' });
   return b.links.at(-1)!;
@@ -541,8 +541,6 @@ export function sortIdeas(at: number) {
 }
 
 /* Boards and files */
-/** For what changes boards other than the open one. */
-export const boardsChanged = () => set({ boards: now().boards + 1, due: status().due });
 /** After the open board was removed: the most recent one, or a new one. */
 export function openAny() {
   const first = store.list()[0];
@@ -584,16 +582,16 @@ const isTheme = (id: string | null): id is ThemeId => !!id && Object.hasOwn(THEM
 export function setLookTo(look: { theme?: ThemeId; mode?: Mode }) {
   const { theme, mode, looks } = { ...now(), ...look };
   applyTheme(THEMES[theme], mode);
-  store.put('blockplan.theme', theme);
-  store.put('blockplan.mode', mode);
+  put('blockplan.theme', theme);
+  put('blockplan.mode', mode);
   set({ theme, mode, looks: looks + 1 });
 }
 export function startLook() {
-  const theme = store.get('blockplan.theme'),
-    mode = store.get('blockplan.mode');
+  const theme = get('blockplan.theme'),
+    mode = get('blockplan.mode');
   const look = { theme: isTheme(theme) ? theme : ('classic' as const), mode: isMode(mode) ? mode : ('auto' as const) };
   applyTheme(THEMES[look.theme], look.mode);
-  set({ ...look, snap: store.get('blockplan.snap') === 'on' });
+  set({ ...look, snap: get('blockplan.snap') === 'on' });
 }
 /** Text was measured with another font until now. */
 export function remeasure() {
@@ -603,15 +601,16 @@ export function remeasure() {
 
 /** Whether a block that is moved lines up with others. */
 export function setSnap(snap: boolean) {
-  store.put('blockplan.snap', snap ? 'on' : '');
+  put('blockplan.snap', snap ? 'on' : '');
   set({ snap });
 }
 
 /** Call once, when the map is on the page. */
 export function startFollowing() {
   store.onChange(follow);
+  onStored((group) => group === PROJECT && set({ looks: now().looks + 1 })); // it says how kinds and links look
   ui.subscribe((s, was) => {
-    if (s.root !== was.root && s.board === was.board) store.put('blockplan.root.' + s.board, s.root || '');
+    if (s.root !== was.root && s.board === was.board) put('blockplan.root.' + s.board, s.root || '');
   });
   follow();
 }

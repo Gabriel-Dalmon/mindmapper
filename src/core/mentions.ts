@@ -1,8 +1,9 @@
 // Blocks named in what is written: with an @ while typing, or found afterwards.
+import { get, put } from './storage';
 import { find, reflow, within } from './layout';
 import { keyOf, setRefs, titleOf } from './refs';
 import { plain } from './search';
-import { edit, get, put } from './store';
+import { edit } from './store';
 import type { Block, Board } from './types';
 
 export interface Place {

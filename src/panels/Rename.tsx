@@ -7,7 +7,7 @@ import { boardsOf } from '../state/theme';
 import { useBoard, type Panel } from '../state/ui';
 import { Button, Field, Row, Segmented, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const TITLE: Record<Named, string> = { kind: 'Rename kind', field: 'Rename field', label: 'Rename label' };

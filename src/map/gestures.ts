@@ -13,7 +13,7 @@ import { isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
 import { doing, ui, type Lift } from '../state/ui';
 import { $ } from '../dom';
-import { box, camera, forgetFrame, toWorld, view, zoom } from './camera';
+import { camera, toWorld } from './camera';
 import { scene } from './scene';
 
 /** What the map tells the app. */
@@ -192,15 +192,13 @@ function edge() {
   // runs while a block is held: follow the finger, scroll at the edges
   cancelAnimationFrame(raf);
   if (!drag?.move && !drag?.around) return;
-  const r = box(),
+  const r = camera.box(),
     s = (v: number, lo: number, hi: number) => (v < lo + 36 ? 7 : v > hi - 36 ? -7 : 0);
   if (drag.moved) {
     const ex = s(drag.x, r.left, r.right),
       ey = s(drag.y, r.top, r.bottom);
     if (ex || ey) {
-      camera.x += ex;
-      camera.y += ey;
-      view();
+      camera.move(ex, ey);
     }
   }
   if (drag.move) follow(drag, drag.move);
@@ -210,7 +208,7 @@ function edge() {
 /** The same way, but so that it lines up with the blocks in sight it would stand among. */
 function lineUp({ frozen, tops, set }: Move, { dx, dy }: { dx: number; dy: number }, into: string | null) {
   const mine = boxOf(frozen, tops)!,
-    r = box(),
+    r = camera.box(),
     from = toWorld(r.left, r.top),
     to = toWorld(r.right, r.bottom),
     others = [...frozen.values()].filter(
@@ -262,7 +260,7 @@ function down(e: PointerEvent) {
     stage.setPointerCapture(e.pointerId);
   } catch {}
   if (e.pointerType === 'touch') at.addEventListener('touchend', noClick, { once: true, passive: false });
-  forgetFrame();
+  camera.forgetFrame();
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const typing = document.activeElement;
   if (typing instanceof HTMLElement && typing.closest('#sheet')) typing.blur();
@@ -364,7 +362,7 @@ function move(e: PointerEvent) {
     const n = startPinch();
     camera.x += n.x - pinch.x;
     camera.y += n.y - pinch.y;
-    zoom(n.d / pinch.d, n.x, n.y);
+    camera.zoom(n.d / pinch.d, n.x, n.y);
     pinch = n;
     return;
   }
@@ -411,9 +409,7 @@ function move(e: PointerEvent) {
       on.select();
     } else {
       drag.mode = 'pan';
-      camera.x += drag.x - drag.px;
-      camera.y += drag.y - drag.py;
-      view();
+      camera.move(drag.x - drag.px, drag.y - drag.py);
       return;
     }
   }
@@ -422,7 +418,7 @@ function move(e: PointerEvent) {
     camera.y += e.clientY - old.y;
     drag.trail.push([performance.now(), e.clientX, e.clientY]);
     if (drag.trail.length > 6) drag.trail.shift();
-    view();
+    camera.draw();
   }
   if (drag.move) return follow(drag, drag.move);
   if (drag.size) {
@@ -454,7 +450,7 @@ function coast(trail: Drag['trail']) {
     const k = Math.exp(-dt / 180);
     vx *= k;
     vy *= k;
-    view();
+    camera.draw();
     glide = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(go) : 0;
   };
   glide = requestAnimationFrame(go);
@@ -537,7 +533,7 @@ function up(e: PointerEvent) {
     if (performance.now() - d.t > 260 || Math.hypot(d.x - d.px, d.y - d.py) > TAP) return coast(d.trail);
     camera.x = d.vx;
     camera.y = d.vy;
-    view(); // a short wobble was meant as a tap
+    camera.draw(); // a short wobble was meant as a tap
   }
   const p = toWorld(d.px, d.py);
   switch (now().task?.name) {
@@ -567,10 +563,8 @@ const noClick = (e: Event) => {
 };
 function wheel(e: WheelEvent) {
   e.preventDefault();
-  if (e.ctrlKey || e.metaKey) return zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY);
-  camera.x -= e.deltaX;
-  camera.y -= e.deltaY;
-  view();
+  if (e.ctrlKey || e.metaKey) return camera.zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY);
+  camera.move(-e.deltaX, -e.deltaY);
 }
 /** Starts listening. These are the browser's own events, not React's, because some of them must be cancelled. */
 export function attach(el: HTMLElement, handlers: Handlers) {
