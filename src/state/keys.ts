@@ -73,9 +73,10 @@ function key(e: KeyboardEvent) {
     ids = picking ? tops() : sel ? [sel] : [];
   if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
-    if (k !== 'z' && k !== 'a' && !(k === 'd' && ids.length)) return;
+    if (k !== 'z' && k !== 'a' && k !== 'f' && !(k === 'd' && ids.length)) return;
     e.preventDefault();
     if (k === 'a') return pickAll();
+    if (k === 'f') return openPanel({ name: 'find' });
     if (k === 'd') return picking ? duplicatePicked() : duplicate(ids[0]);
     return e.shiftKey ? redo() : undo();
   }

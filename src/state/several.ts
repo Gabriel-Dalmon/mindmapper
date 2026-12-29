@@ -4,7 +4,7 @@ import { low } from '../core/words';
 import { cleanFields } from '../core/clean';
 import { must } from '../core/tree';
 import { randomColor } from '../core/palette';
-import { reflowAll } from '../core/spacing';
+import { fitIn, reflowAll } from '../core/spacing';
 import { giveKind } from '../core/projects';
 import { align, boxOf, caughtBy, groupAll, insideOf, spaceOut, tidySome, topsOf, type Side } from '../core/several';
 import { change, newId, S } from '../core/store';
@@ -66,7 +66,7 @@ function place(fn: (b: Board, map: RectMap, ids: string[]) => void) {
   const ids = tops();
   change((b) => {
     fn(b, scene(), ids);
-    reflowAll(b, ids);
+    fitIn(b, ids);
   });
 }
 export const alignPicked = (side: Side) => place((b, map, ids) => align(b, map, ids, side));

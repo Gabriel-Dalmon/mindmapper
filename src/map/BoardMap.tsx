@@ -4,8 +4,8 @@ import { keyOf } from '../core/refs';
 import { edges } from '../core/edges';
 import { find, nameOf, rootOf } from '../core/tree';
 import { pathBetween } from '../core/path';
-import type { Board, Detail, Link } from '../core/types';
-import { closePanel, undoToast } from '../state/messages';
+import type { Board, Detail, Link, Ref } from '../core/types';
+import { closePanel, openPanel, undoToast } from '../state/messages';
 import { createAt, linkBlocks, setDetail } from '../state/edits';
 import { editBlock, endTask, enter, select, tapLink, visit } from '../state/moving';
 import { placeIdea } from '../state/inbox';
@@ -17,6 +17,7 @@ import { shift } from '../core/links';
 import { startPicking } from '../state/several';
 import { BlockCard } from './BlockCard';
 import { scene, sceneLinks } from './scene';
+import { useSight } from './sight';
 import { attach, type Handlers } from './gestures';
 import { Legend } from './Legend';
 import { Bounds, ShapeEditor } from './ShapeEditor';
@@ -43,9 +44,15 @@ const handlers: Handlers = {
     if (sel === id || panel) editBlock(id);
   },
   tapRef(id, key) {
-    const ref = find(S.board, id)?.refs?.find((r) => keyOf(r) === key);
-    if (sorting() !== null || !ref) return handlers.tap(id);
-    visit(ref);
+    if (sorting() !== null) return handlers.tap(id);
+    const is = (r?: Ref) => !!r && keyOf(r) === key,
+      ref = find(S.board, id)?.refs?.find(is),
+      entry = scene()
+        .get(id)
+        ?.listed?.lines.find((l) => is(l.ref))?.ref;
+    if (ref) visit(ref);
+    else if (entry) visit(entry, false);
+    else handlers.tap(id);
   },
   tapLink(id) {
     if (sorting() === null) tapLink(id);
@@ -91,6 +98,7 @@ function World() {
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(); // also depends on root, looks and tint, read above, as do the links
+  const sight = useSight(map.size);
   const at = lift
     ? new Map(
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
@@ -102,7 +110,8 @@ function World() {
   const still = sceneLinks(),
     goes = (l: Link) => !!lift && (lift.set.has(l.from) || lift.set.has(l.to) || !!along?.has(l.id)),
     rerouted = new Map((lift ? edges(moved, at, root, goes) : []).map((e) => [e.link.id, e])),
-    lines = lift ? still.map((e) => rerouted.get(e.link.id) ?? e) : still;
+    lines = lift ? still.map((e) => rerouted.get(e.link.id) ?? e) : still,
+    drawn = lines.filter(sight.link);
   const near = way
     ? new Set(way.map((l) => l.id))
     : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
@@ -122,7 +131,7 @@ function World() {
       <div id="world" className={shaping ? 'world shaping' : 'world'}>
         <Bounds board={board} root={root} map={map} still={!!(sel || shaping || lift)} />
         <svg id="lines" className="lines" aria-hidden="true">
-          {lines
+          {drawn
             .filter((e) => e.link.id !== shaping?.link)
             .map((e) => (
               <LinkLine
@@ -141,7 +150,8 @@ function World() {
         {[...(lift?.frozen ?? map)].map(
           ([id, r]) =>
             r.visible &&
-            id !== shaping?.id && (
+            id !== shaping?.id &&
+            (id === sel || lift?.set.has(id) || sight.block(r)) && (
               <BlockCard
                 key={id}
                 r={r}
@@ -154,7 +164,7 @@ function World() {
               />
             ),
         )}
-        {lines.map(
+        {drawn.map(
           (e) =>
             e.link.label && (
               <LinkLabel key={e.link.id} id={e.link.id} tone={tone(e)} x={e.x} y={e.y} text={e.link.label} />
@@ -226,6 +236,9 @@ function DetailSwitch() {
     off = useUi(busy) || !board.blocks.some((b) => b.parent === root);
   return (
     <div id="detail" hidden={off}>
+      <Button className="ic" aria-label="Find" onClick={() => openPanel({ name: 'find' })}>
+        <Icon name="find" />
+      </Button>
       <Button className="ic" aria-label="Select several" onClick={() => startPicking()}>
         <Icon name="select" />
       </Button>

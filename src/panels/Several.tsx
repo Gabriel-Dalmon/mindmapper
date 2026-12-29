@@ -111,26 +111,11 @@ export function Several() {
   };
   return (
     <Sheet title={`Edit ${plural(blocks.length, 'block')}`}>
-      <Field label="Kind">
-        <TextInput
-          id="f-kinds"
-          value={text}
-          placeholder={kinds.size > 1 ? 'Different kinds' : 'room, person, street…'}
-          onText={(t) => setText(t.replace(/[()]/g, ''))}
-          onKeyDown={(e) => isEnter(e) && e.currentTarget.blur()}
-          onBlur={() => (text.trim() || kinds.size === 1) && give(text.trim())}
-        />
-      </Field>
-      <Chips typing items={names.slice(0, 12)} onPick={give} />
-      <div className="cap">Colour</div>
-      <Swatches
-        id="several"
-        value={shown.size === 1 ? [...shown][0] : ''}
-        onPick={(c, key) => {
-          eachPicked((it) => Object.assign(it, { color: c, ownColor: true }), key);
-        }}
-      />
-      <FieldForAll blocks={blocks} />
+      <Row>
+        <Button onClick={() => startLink(tops)}>Link to…</Button>
+        <Button onClick={groupPicked}>Group in a new block</Button>
+        <Button onClick={() => openPanel({ name: 'moveOut', ids: tops })}>Move to board…</Button>
+      </Row>
       <div className="cap">Line up</div>
       <div className="row tools" role="group" aria-label="Line up">
         {SIDES.map(([side, name]) => (
@@ -144,6 +129,26 @@ export function Several() {
           Tidy
         </Button>
       </Row>
+      <div className="cap">Colour</div>
+      <Swatches
+        id="several"
+        value={shown.size === 1 ? [...shown][0] : ''}
+        onPick={(c, key) => {
+          eachPicked((it) => Object.assign(it, { color: c, ownColor: true }), key);
+        }}
+      />
+      <Field label="Kind">
+        <TextInput
+          id="f-kinds"
+          value={text}
+          placeholder={kinds.size > 1 ? 'Different kinds' : 'room, person, street…'}
+          onText={(t) => setText(t.replace(/[()]/g, ''))}
+          onKeyDown={(e) => isEnter(e) && e.currentTarget.blur()}
+          onBlur={() => (text.trim() || kinds.size === 1) && give(text.trim())}
+        />
+      </Field>
+      <Chips typing items={names.slice(0, 12)} onPick={give} />
+      <FieldForAll blocks={blocks} />
       <Field label="Placed in">
         <select
           id="f-parents"
@@ -165,11 +170,6 @@ export function Several() {
             ))}
         </select>
       </Field>
-      <Row>
-        <Button onClick={() => startLink(tops)}>Link to…</Button>
-        <Button onClick={groupPicked}>Group in a new block</Button>
-        <Button onClick={() => openPanel({ name: 'moveOut', ids: tops })}>Move to board…</Button>
-      </Row>
     </Sheet>
   );
 }

@@ -5,6 +5,7 @@ import { quickAdd } from '../core/quickadd';
 import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
 import { closePanel, openPanel, plural, toast, undoToast } from '../state/messages';
+import { addList } from '../state/edits';
 import { select } from '../state/moving';
 import { startArrow } from '../state/links';
 import { startDraw } from '../state/shape';
@@ -61,6 +62,7 @@ export function AddBlocks({ parent }: { parent: string | null }) {
         <Button onClick={indent}>Indent line</Button>
         <Button onClick={() => startDraw(null, parent ?? undefined)}>Draw a shape…</Button>
         {!parent && <Button onClick={startArrow}>Draw an arrow…</Button>}
+        <Button onClick={() => addList(middle(), parent)}>Live list</Button>
         <Button onClick={() => openPanel({ name: 'paste', parent })}>Paste text…</Button>
         {!parent && <Button onClick={() => openPanel({ name: 'insert', into: null })}>Insert a board…</Button>}
       </Row>

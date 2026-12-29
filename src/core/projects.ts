@@ -11,6 +11,7 @@ import {
   styleKind,
   styleLink,
 } from './kinds';
+import { readProjectBoards } from './livelist';
 import { firstPattern, kindKey, readProjectThemes } from './looks';
 import { themed } from './theme';
 import { find } from './tree';
@@ -94,6 +95,12 @@ export function giveKind(board: Board, b: Block) {
   followKind(patterns(board), b);
 }
 readProjectThemes((id) => homes().get(id));
+readProjectBoards((id) =>
+  (projectOf(id)?.boards ?? [])
+    .filter((b) => b.id !== id)
+    .map((b) => boardOf(b.id))
+    .filter((b) => b !== null),
+);
 export const withPatterns = <T extends Theme & { id: string }>(board: T): T => {
   const { kinds, linkStyles } = patterns(board);
   return kinds || linkStyles ? { ...board, ...(kinds && { kinds }), ...(linkStyles && { linkStyles }) } : board;

@@ -275,6 +275,7 @@ export function partOf(board: Board, map: RectMap, root: string | null, tops: st
       });
   return {
     ...board,
+    source: board,
     partOf: board.name,
     inbox: [],
     blocks,

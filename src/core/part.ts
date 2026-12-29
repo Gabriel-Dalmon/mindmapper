@@ -17,6 +17,7 @@ export function part(board: Content, id: string | null): Part {
     };
   return {
     ...board,
+    source: board,
     name: one(top.title) || 'Untitled',
     partOf: one(board.name),
     inbox: [],

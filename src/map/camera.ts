@@ -9,6 +9,7 @@ import type { Box, Spot } from '../core/types';
 import { ui } from '../state/ui';
 import { Looking } from './looking';
 import { scene } from './scene';
+import { look } from './sight';
 
 let drawnZ = 0;
 export const camera = new Looking(
@@ -17,8 +18,9 @@ export const camera = new Looking(
     const { root } = ui.getState();
     return 'blockplan.view.' + S.board.id + (root ? '.' + root : ''); // each subgraph remembers its own view
   },
-  ({ x, y, z }) => {
-    const grid = $('grid');
+  (at) => {
+    const { x, y, z } = at,
+      grid = $('grid');
     let g = 24 * z;
     while (g < 14) g *= 2;
     if (drawnZ !== z) {
@@ -28,8 +30,10 @@ export const camera = new Looking(
     }
     grid.style.transform = `translate(${x % g}px,${y % g}px)`;
     $('world').style.transform = `translate(${x}px,${y}px) scale(${z})`;
+    look(at);
   },
 );
+addEventListener('resize', () => look(camera));
 /** The part of the stage no panel covers. */
 function area() {
   // Where things are is read from the page, so what was just opened or closed must be on it.

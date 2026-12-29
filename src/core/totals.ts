@@ -21,7 +21,8 @@ export function numberIn(text: string): { n: number; pre: string; post: string }
   const n = Number(s);
   return Number.isFinite(n) ? { n, pre: m[1], post: m[3] } : null;
 }
-function inside(board: Blocks, id: string) {
+/** Every block in another, however deep. */
+export function inside(board: Blocks, id: string) {
   const kids = new Map<string | null, Block[]>(),
     out: Block[] = [];
   for (const b of board.blocks) {

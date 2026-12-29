@@ -40,3 +40,8 @@ export function rootOf(board: Pick<Content, 'blocks'>, id: string) {
   for (let b = find(board, find(board, id)?.parent); b; b = find(board, b.parent)) if (b.graph) return b.id;
   return null;
 }
+/** What walking into a block leads to: the entrances of a subgraph that has some, or else all that is directly inside. */
+export function waysInto(board: Pick<Content, 'blocks'>, b: Block) {
+  const doors = b.graph ? board.blocks.filter((k) => k.entrance && rootOf(board, k.id) === b.id) : [];
+  return doors.length ? doors : kidsOf(board, b.id);
+}

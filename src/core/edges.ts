@@ -218,6 +218,15 @@ export function edges(
   }
   return out;
 }
+/** A box the line surely stays in, quicker to know than the line itself: a curve never leaves its dots and their pulls. */
+export const hullOf = ({ dots }: Edge): Box =>
+  around(
+    dots.flatMap(({ x, y, in: a = [0, 0], out: b = [0, 0] }): Point[] => [
+      [x, y],
+      [x + a[0], y + a[1]],
+      [x + b[0], y + b[1]],
+    ]),
+  );
 /** All that is drawn: the blocks, with links that bend or lie loose around them. */
 export function extent(board: Drawable, map: RectMap, root: string | null = null): Box | null {
   const all = [bounds(map)].filter((b) => b !== null);

@@ -1,16 +1,18 @@
 import { arrange, reflow } from '../core/spacing';
 import { find, kidsOf, nameOf, pathOf, rootOf, within, must } from '../core/tree';
 import { change } from '../core/store';
+import { $ } from '../dom';
 import type { Link } from '../core/types';
 import { closePanel, openPanel, untitled } from '../state/messages';
 import { duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
 import { enter, jump, startLink, tapLink } from '../state/moving';
 import { startWalk } from '../state/walking';
 import { useBoard } from '../state/ui';
-import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
+import { Button, Check, Field, ListRow, Row, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { FieldsEditor } from './FieldsEditor';
 import { KindField, KindPattern } from './Kind';
+import { ListField, setList } from './ListField';
 import { LookField } from './LookField';
 import { NoteField } from './NoteField';
 import { Refs } from './Refs';
@@ -28,7 +30,8 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
       must(x, id).title = title;
       reflow(x, id);
     }, 'title' + id);
-  const kids = kidsOf(board, id);
+  const kids = kidsOf(board, id),
+    root = rootOf(board, id);
   return (
     <Sheet
       title="Edit block"
@@ -48,6 +51,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
           onKeyDown={(e) => e.key === 'Enter' && closePanel()}
         />
       </Field>
+      {b.list && <ListField b={b} list={b.list} />}
       <KindField b={b} />
       <FieldsEditor id={id} />
       <KindPattern b={b} />
@@ -74,6 +78,22 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         </>
       )}
       <Totals b={b} />
+      {!b.list && (
+        <>
+          <h3>Live list</h3>
+          <p>Shows other blocks by kind or field, and keeps itself up to date.</p>
+          <Row>
+            <Button
+              onClick={() => {
+                setList(id, kids.length ? { from: 'inside' } : {});
+                $('sheet').scrollTop = 0;
+              }}
+            >
+              List blocks here
+            </Button>
+          </Row>
+        </>
+      )}
       <h3>Subgraph</h3>
       {!b.graph && <p>Gives this block a map of its own.</p>}
       <Row>
@@ -87,6 +107,22 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         <Button onClick={() => openPanel({ name: 'insert', into: id })}>Insert a board…</Button>
         {b.graph && <Button onClick={() => flatten(id)}>Show contents on card</Button>}
       </Row>
+      {root && (
+        <Check
+          checked={!!b.entrance}
+          onPick={(on) =>
+            change((x) => {
+              const it = must(x, id);
+              if (on) it.entrance = true;
+              else delete it.entrance;
+              reflow(x, id);
+            })
+          }
+        >
+          Entrance
+          <small>Walking into {nameOf(board, root)} shows only its entrances.</small>
+        </Check>
+      )}
       <Field label="Placed in">
         <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto([id], e.target.value || null)}>
           <option value="">{board.name}</option>

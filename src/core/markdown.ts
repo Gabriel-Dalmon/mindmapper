@@ -10,11 +10,12 @@ import { writeShape } from './shape';
 import { ARROWS, DIRS, isLoose, joining, readLook, readSpot, writeLook, writeSpot } from './links';
 import type { Want } from './part';
 import { one } from './words';
+import { entry, listed, readList, writeList } from './livelist';
 import { fromJSON } from './json';
 import { clean } from './clean';
 
 const TAIL =
-  /^(.*?)(?: \(([^()]*)\))?(?: \{(#?\w+)\})?(?: @(-?\d+),(-?\d+))?(?: =(\d+)x(\d+))?( \[closed\])?( \[full\])?( \[subgraph\])?$/;
+  /^(.*?)(?: \(([^()]*)\))?(?: \{(#?\w+)\})?(?: @(-?\d+),(-?\d+))?(?: =(\d+)x(\d+))?( \[closed\])?( \[full\])?( \[subgraph\])?( \[entrance\])?$/;
 
 export const GUIDE = `Write or edit a plan in this Markdown format so I can import it into Mindmapper:
 
@@ -45,7 +46,8 @@ Rules:
 - Data goes in "name: value" lines under the block, one per line, before its notes. Use the same field names for blocks of the same kind.
 - A field value of =sum adds up that field from the blocks inside. The number after it in brackets is worked out by the app.
 - Structure is free, tree, flow or states. Leave the line out if unsure.
-- Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels.
+- A line such as =list kind "task" where "status" is not "done" show "owner" sort name makes a block list others by itself. Every part after =list is optional. The "= " lines under it are what it finds: the app writes them, so leave them out or as they are.
+- Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels. [entrance] after that marks a block to start from in the subgraph it is in.
 - Kind, fields, notes and link labels are optional. A colour can follow the kind: ${COLORS.map((c) => `{${c}}`).join(
   ' ',
 )} or a hex such as {#2f6f4e}.
@@ -84,6 +86,9 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
   if (has((b) => b.refs))
     help.push(`=> points to a board or a board/block (${HERE} is this board): keep these lines as they are`);
   if (has((b) => b.graph)) help.push('[subgraph] marks a block whose contents have their own canvas');
+  if (has((b) => b.entrance)) help.push('[entrance] marks where to start in the subgraph around it');
+  if (has((b) => b.list))
+    help.push('=list is a rule for a list that updates itself, and "= " lines are what it finds now');
   if (dirs.size)
     help.push(
       'links: ' +
@@ -115,13 +120,19 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
             (layout
               ? `${b.ownColor || (b.color !== 'plain' && !follows(rules, b)) ? ` {${b.color}}` : ''} @${b.x},${b.y}${b.w || b.h ? ` =${b.w || 0}x${b.h || 0}` : ''}${b.open === false ? ' [closed]' : ''}${b.full ? ' [full]' : ''}`
               : '') +
-            (b.graph ? ' [subgraph]' : ''),
+            (b.graph ? ' [subgraph]' : '') +
+            (b.entrance ? ' [entrance]' : ''),
         );
         // A backslash keeps a field name that looks like other markup a field.
         for (const f of b.fields || [])
           out.push(
-            `${ind}  ${/^([-*] |=?>|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
+            `${ind}  ${/^([-*] |=?>|= |=list\b|<!--|```|\\)/.test(f.name) ? '\\' : ''}${f.name}: ${sumOut(board, b, f)}`.trimEnd(),
           );
+        if (b.list) {
+          out.push(`${ind}  =list ${writeList(b.list)}`.trimEnd());
+          for (const x of listed(board, b))
+            out.push(`${ind}  = ${x.board === (board.source ?? board) ? `[${x.b.id}] ` : ''}${entry(board, x)}`);
+        }
         if (layout && b.look) out.push(`${ind}  ~ look ${b.look}`);
         if (layout && b.border) out.push(`${ind}  ~ border ${writeBorder(b.border)}`);
         if (layout && b.shape)
@@ -253,6 +264,12 @@ export function parse(text: string, taken: string[] = []): Parsed {
       if (last) (last.refs ||= []).push({ board: ref[1], block: ref[2], title: ref[3] });
       continue;
     }
+    if (bullets && !inLinks && /^\s+= /.test(line)) continue; // what a list found
+    const list = bullets && !inLinks && line.match(/^\s+=list\b(.*)$/);
+    if (list) {
+      if (last) last.list = readList(list[1]);
+      continue;
+    }
     const shownAs = bullets && !inLinks && line.match(/^\s+~ look (\w+)\s*$/);
     if (shownAs) {
       if (last) last.look = shownAs[1];
@@ -300,6 +317,7 @@ export function parse(text: string, taken: string[] = []): Parsed {
       open: !t[8],
       full: !!t[9],
       graph: !!t[10],
+      entrance: !!t[11],
       parent: stack.at(-1)?.id ?? null,
     });
     if (tag) {

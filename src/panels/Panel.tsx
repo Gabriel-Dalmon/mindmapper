@@ -7,6 +7,7 @@ import { AddRow } from './AddRow';
 import { AddBlocks } from './AddBlocks';
 import { CopyBackup, PickBoards, Restore } from './Backup';
 import { Boards } from './Boards';
+import { Find } from './Find';
 import { Compare } from './Compare';
 import { EditBlock } from './EditBlock';
 import { EditLink } from './EditLink';
@@ -96,6 +97,8 @@ function content(p: Panel): ReactNode {
       return <UseTheme id={p.id} got={p.got} />;
     case 'several':
       return <Several />;
+    case 'find':
+      return <Find replace={p.replace} />;
     case 'rename':
       return <Rename {...p} />;
     case 'problem':
