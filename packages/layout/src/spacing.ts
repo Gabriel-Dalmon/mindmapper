@@ -8,6 +8,7 @@ import {
   type Size,
   type Spot,
   fitShape,
+  fitsAsIs,
   outline,
   room,
   stretch,
@@ -19,7 +20,7 @@ import {
 } from '@mindmapper/format';
 import type { RectMap } from './types.ts';
 import { place } from './arrange.ts';
-import { GAP, layout, isRegion, ownSize, bounds } from './layout.ts';
+import { GAP, layout, isRegion, ownSize, bounds, wordsOf } from './layout.ts';
 import { FONT, widthOf } from './text.ts';
 
 const hits = (a: Box, b: Box, g = GAP) =>
@@ -87,11 +88,74 @@ export function reflow(board: Drawable, id: string) {
 /** The same for several that were moved together: none of them pushes another. */
 export function reflowAll(board: Drawable, ids: string[]) {
   for (const [p, bs] of byParent(ids.map((id) => must(board, id)))) {
-    const sibs = kidsOf(board, p);
-    clear(bs, sibs, layout(board));
+    const sibs = kidsOf(board, p),
+      map = layout(board);
+    if (!keepIn(find(board, p), bs, sibs, map)) clear(bs, sibs, map);
     pullIn(find(board, p), sibs);
     if (p) reflow(board, p);
   }
+}
+/**
+ * Finds room for `bs` inside the shape `p` as it is, so that it neither grows nor moves for them: where they are, if what
+ * they cover can slide away inside it, or else at the nearest free place. False when there is none.
+ */
+function keepIn(p: Block | undefined, bs: Block[], sibs: Block[], map: RectMap) {
+  const r = p && map.get(p.id);
+  if (!isRegion(p) || !r?.open) return false;
+  const { w, h } = ownSize(p),
+    poly = outline(stretch(p.shape, w / UNIT, h / UNIT)),
+    text = wordsOf(r.face!),
+    box = (b: Block): Box => {
+      const { sx, sy, w, h } = map.get(b.id)!;
+      return { x: b.x + sx, y: b.y + sy, w, h };
+    },
+    rest = sibs.filter((b) => !bs.includes(b)),
+    others = rest.map(box);
+  if (!fitsAsIs(poly, text, others)) return false; // it is drawn larger for them already
+  const was = rest.map(({ x, y }) => ({ x, y }));
+  clear(bs, sibs, map);
+  if (fitsAsIs(poly, text, sibs.map(box))) return true;
+  rest.forEach((b, i) => Object.assign(b, was[i]));
+  const solid = rest.filter((b) => !b.shape).map(box),
+    by = nearest(
+      6,
+      (x, y) => {
+        const mine = bs.map((b) => ({ b, at: { ...box(b), x: box(b).x + x, y: box(b).y + y } }));
+        return (
+          !mine.some(({ b, at }) => !b.shape && solid.some((o) => hits(o, at, GAP - 1))) &&
+          fitsAsIs(poly, text, [...others, ...mine.map((m) => m.at)])
+        );
+      },
+      Math.hypot(w, h),
+    );
+  if (!by) return false;
+  for (const b of bs) {
+    b.x += by.x;
+    b.y += by.y;
+  }
+  return true;
+}
+/**
+ * Gives a shape that is drawn larger for its contents that size as its own. From then on they can be moved about in it
+ * without it following them. Nothing moves on the map. Returns the layout, a new one if anything was changed.
+ */
+export function keepSize(board: Drawable, map: RectMap, root: string | null, id: string | null): RectMap {
+  const b = find(board, id);
+  for (let i = 0; i < 5 && isRegion(b) && b.open; i++) {
+    const r = map.get(b.id),
+      own = ownSize(b);
+    if (!r || (r.w === own.w && r.h === own.h && !r.sx && !r.sy)) break;
+    // a pixel more on every side, for what was rounded
+    const dx = r.sx - 1,
+      dy = r.sy - 1;
+    Object.assign(b, { x: b.x + dx, y: b.y + dy, w: r.w + 2, h: r.h + 2 });
+    for (const k of kidsOf(board, b.id)) {
+      k.x -= dx;
+      k.y -= dy;
+    }
+    map = layout(board, root);
+  }
+  return map;
 }
 /** For several that were lined up: whatever else is there stays put, and they go together to the nearest place with room. */
 export function fitIn(board: Drawable, ids: string[]) {
@@ -114,8 +178,8 @@ export function fitIn(board: Drawable, ids: string[]) {
   }
 }
 /** The closest spot to 0,0 that is `ok`, looking around it in rings `step` apart and downwards first. */
-function nearest(step: number, ok: (x: number, y: number) => boolean): Spot | null {
-  for (let d = 0; d < 4000; d += step)
+function nearest(step: number, ok: (x: number, y: number) => boolean, far = 4000): Spot | null {
+  for (let d = 0; d < far; d += step)
     for (let i = 0; i < (d ? 16 : 1); i++) {
       const a = Math.PI / 2 + (i * Math.PI) / 8,
         x = Math.round(d * Math.cos(a)),

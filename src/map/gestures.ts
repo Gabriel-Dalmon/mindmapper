@@ -48,6 +48,8 @@ interface Drag {
   t: number;
   trail: [t: number, x: number, y: number][];
   moved: boolean;
+  /** Since when it has been at the edge of the screen. */
+  edge?: number;
   /** Moving picks the block up instead of panning. */
   lift: boolean;
   /** What was selected before a long press. */
@@ -70,6 +72,7 @@ let stage: HTMLElement,
 const pts = new Map<number, Spot>(),
   SLOP = 6,
   TAP = 16,
+  EDGE = 36,
   calm = matchMedia('(prefers-reduced-motion: reduce)');
 let hold: ReturnType<typeof setTimeout> | undefined,
   pinch: (Spot & { d: number }) | null = null,
@@ -161,14 +164,20 @@ function grab(drag: Drag, id: string) {
   edge();
 }
 function target(drag: Drag, m: Move) {
-  const p = toWorld(drag.x, drag.y);
+  const p = toWorld(drag.x, drag.y),
+    held = m.frozen.get(m.id)!,
+    mid = { x: held.x + held.w / 2 + p.x - m.start.x, y: held.y + held.h / 2 + p.y - m.start.y };
   let best: Rect | null = null;
+  // Cards go by the finger. A drawn shape goes by the middle of the block: its handle and the finger are beside it, and
+  // would be out of the shape long before the block is.
   for (const [id, r] of m.frozen)
     if (
       r.visible &&
       !m.set.has(id) &&
       (r.poly
-        ? contains(r.poly, p.x - r.x, p.y - r.y)
+        ? isRegion(r.b)
+          ? contains(r.poly, mid.x - r.x, mid.y - r.y)
+          : contains(r.poly, p.x - r.x, p.y - r.y)
         : p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) &&
       (!best || r.depth > best.depth)
     )
@@ -178,7 +187,7 @@ function target(drag: Drag, m: Move) {
     return now().root;
   }
   // a region takes in what is put on it at once, but another region may lie over it
-  if (best.box || (isRegion(best.b) && best.open && !m.frozen.get(m.id)?.b.shape)) {
+  if (best.box || (isRegion(best.b) && best.open && !held.b.shape)) {
     dwell = null;
     return best.b.id;
   }
@@ -187,17 +196,20 @@ function target(drag: Drag, m: Move) {
   return best.b.parent;
 }
 function edge() {
-  // runs while a block is held: follow the finger, scroll at the edges
+  // runs while a block is held: follow the finger, scroll at the edges. Not at once, because the border of a shape that
+  // fills the screen is there as well, and faster the further out the finger is.
   cancelAnimationFrame(raf);
   if (!drag?.move && !drag?.around) return;
   const r = camera.box(),
-    s = (v: number, lo: number, hi: number) => (v < lo + 36 ? 7 : v > hi - 36 ? -7 : 0);
+    s = (v: number, lo: number, hi: number) => {
+      const out = Math.max(lo + EDGE - v, v - hi + EDGE, 0) / EDGE;
+      return Math.sign((lo + hi) / 2 - v) * Math.min(1, out) * 10;
+    };
   if (drag.moved) {
     const ex = s(drag.x, r.left, r.right),
       ey = s(drag.y, r.top, r.bottom);
-    if (ex || ey) {
-      camera.move(ex, ey);
-    }
+    drag.edge = ex || ey ? (drag.edge ?? performance.now()) : undefined;
+    if (drag.edge && performance.now() - drag.edge > 350) camera.move(ex, ey);
   }
   if (drag.move) follow(drag, drag.move);
   else if (drag.around) drawBox(drag, drag.around);

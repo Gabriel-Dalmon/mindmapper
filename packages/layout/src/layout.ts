@@ -45,6 +45,9 @@ export const isRegion = (b: Block | undefined): b is Block & { shape: NonNullabl
 /** The size a shape has when nothing in it asks for more. */
 export const ownSize = (b: Block): Size => ({ w: b.w || 220, h: b.h || 160 });
 
+/** The room that the text of a shape needs, of the frame it is written in. */
+export const wordsOf = (face: Size): Size => ({ w: face.w - 12, h: face.h - 10 });
+
 /** Head and shoulders, where a portrait has no picture yet. */
 export function faceless(x: number, y: number, w: number, h: number) {
   const r = Math.min(w, h) * 0.2,
@@ -266,7 +269,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
       );
       const face = { w: Math.ceil(text) + 2 * PAD, h: head + (mini ? mini.h + PAD : 0) },
         kids = box ? inner.map((k) => ({ x: k.b.x + k.sx, y: k.b.y + k.sy, w: k.w, h: k.h })) : [],
-        fit = fitShape(b.shape, own.w, own.h, { w: face.w - 12, h: face.h - 10 }, kids),
+        fit = fitShape(b.shape, own.w, own.h, wordsOf(face), kids),
         big = { w: Math.round(own.w * fit.k), h: Math.round(own.h * fit.k) };
       frame = {
         ...big,
