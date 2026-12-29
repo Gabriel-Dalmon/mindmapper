@@ -88,10 +88,10 @@ nav button {
 nav .fill {
   font-weight: 700;
 }
-#boards.due {
+header .due {
   position: relative;
 }
-#boards.due::before {
+header .due::before {
   content: '';
   position: absolute;
   left: 23px;

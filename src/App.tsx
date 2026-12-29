@@ -24,7 +24,9 @@ import { Walk } from './walk/Walk';
 
 function Header({ inert }: { inert: boolean }) {
   const { name } = useBoard(),
-    due = useUi((s) => s.due);
+    due = useUi((s) => s.due),
+    filed = useUi((s) => s.filed),
+    waits = !!filed && filed.state !== 'same';
   return (
     <header inert={inert}>
       <Button
@@ -36,6 +38,16 @@ function Header({ inert }: { inert: boolean }) {
         <Icon name="menu" />
         <h1 id="name">{name}</h1>
       </Button>
+      {filed && (
+        <Button
+          id="file"
+          className={waits ? 'ic due' : 'ic'}
+          aria-label={waits ? `${filed.name}, not up to date` : filed.name}
+          onClick={() => openPanel({ name: 'file' })}
+        >
+          <Icon name="file" />
+        </Button>
+      )}
       <Button id="undo" className="ic" aria-label="Undo" disabled={!S.undo.length} onClick={undo}>
         <Icon name="undo" />
       </Button>

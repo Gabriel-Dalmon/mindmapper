@@ -20,10 +20,12 @@ export async function copyText(text: string, box?: HTMLTextAreaElement | null) {
     toast(box ? 'Copy was blocked. The text is selected, so copy it by hand.' : 'Copy was blocked by the browser.');
   }
 }
+/** A name for a file, without its ending. */
+export const named = (name: string) => name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'board';
 /** True only if the file was handed over. */
 export async function download(ext: string, data: string | Blob | null | Promise<Blob | null>, name = S.board.name) {
   try {
-    const file = (name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'board') + '.' + ext,
+    const file = named(name) + '.' + ext,
       made = await data;
     if (made === null) throw new Error('nothing to save');
     const a = document.createElement('a');

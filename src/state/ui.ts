@@ -1,6 +1,7 @@
 // What is on screen but not part of a board. Components read it with useUi, everything else with ui.getState().
 import { useMemo, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
+import type { Filed } from './boardfile';
 import type { Found, Made } from '../core/backup';
 import {
   type Named,
@@ -42,7 +43,9 @@ export type Panel =
   | { name: 'templates'; id?: string }
   | { name: 'export' }
   | { name: 'import' }
-  | { name: 'review'; inc: Parsed; from?: ProjectText }
+  /** `from`: the project it is part of. `file`: it is what the board's own file says. */
+  | { name: 'review'; inc: Parsed; from?: ProjectText; file?: boolean }
+  | { name: 'file' }
   | { name: 'project'; id: string; focus?: boolean }
   | { name: 'exportProject'; id: string }
   | { name: 'exportBlocks'; id: string }
@@ -143,6 +146,8 @@ export interface Ui {
   toast: Toast | null;
   /** A backup is overdue. */
   due: boolean;
+  /** The file the open board is kept in as well. */
+  filed: Filed | null;
   theme: ThemeId;
   mode: Mode;
   /** Blocks line up with others while they are moved. Off unless asked for. */
@@ -172,6 +177,7 @@ export const useUi = create<Ui>()(() => ({
   tint: null,
   toast: null,
   due: false,
+  filed: null,
   theme: 'classic',
   mode: 'auto',
   snap: false,

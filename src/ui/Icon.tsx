@@ -34,6 +34,7 @@ const PATHS = {
   bottom: 'M4 20h16M6 4h4v12H6zM14 9h4v7h-4z',
   across: 'M4 4v16M20 4v16M9.5 7h5v10h-5z',
   down: 'M4 4h16M4 20h16M7 9.5h10v5H7z',
+  file: 'M6 3h8l5 5v13H6zM14 3v5h5',
   close: 'M6 6l12 12M18 6 6 18',
 };
 export type IconName = keyof typeof PATHS;
