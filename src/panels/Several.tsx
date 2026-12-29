@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { fieldColumns, find, must, pathOf, kindKey, rulesOf, type Block } from '@mindmapper/format';
+import { nameOf, rootOf, fieldColumns, find, must, pathOf, kindKey, rulesOf, type Block } from '@mindmapper/format';
 import { patterns } from '../core/projects';
 import { insideOf, topsOf, type Side } from '@mindmapper/layout';
 import { kindHints } from '../core/structures';
 import { isEnter } from '../dom';
 import { openPanel, plural, toast, untitled } from '../state/messages';
+import { setEntrance } from '../state/edits';
 import { startLink } from '../state/moving';
 import {
   alignPicked,
@@ -17,7 +18,7 @@ import {
   tidyPicked,
 } from '../state/several';
 import { useBoard, useDoing } from '../state/ui';
-import { Button, Chips, Field, Row, TextInput } from '../ui/controls';
+import { Button, Check, Chips, Field, Row, TextInput } from '../ui/controls';
 import { Icon, type IconName } from '../ui/Icon';
 import { undo } from '../core/store';
 import { Sheet } from './Sheet';
@@ -98,6 +99,7 @@ export function Several() {
     shown = new Set(blocks.map((b) => (!b.ownColor && rules.color(b.kind)) || b.color)),
     tops = topsOf(board, picked),
     own = insideOf(board, tops),
+    inside = rootOf(board, tops[0]), // what is chosen together lies on one canvas
     parents = new Set(tops.map((id) => must(board, id).parent ?? '')),
     known = [...new Set([...board.blocks.map((b) => b.kind), ...(patterns(board).kinds ?? []).map((p) => p.name)])],
     names = [...known, ...kindHints(board).filter((k) => !known.includes(k))].filter((k) => k && k !== text);
@@ -145,6 +147,12 @@ export function Several() {
       </Field>
       <Chips typing items={names.slice(0, 12)} onPick={give} />
       <FieldForAll blocks={blocks} />
+      {inside && (
+        <Check checked={blocks.every((b) => b.entrance)} onPick={(on) => setEntrance([...picked], on)}>
+          Entrances
+          <small>Walking into {nameOf(board, inside)} shows only its entrances.</small>
+        </Check>
+      )}
       <Field label="Placed in">
         <select
           id="f-parents"

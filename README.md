@@ -93,9 +93,11 @@ A block with a rule (`Block.list`, `packages/format/src/livelist.ts`) shows the 
 
 ```
 - [b5] Open quests
-  =list kind "quest" where "status" is not "done" show "owner" sort name
+  =list kind "quest" where "status" is not "done" and "place" is "Oslo" show "owner" sort name
   = [b7] Find the ring: Sam
 ```
+
+All conditions must hold; two that ask the same field for a value are met by either. With `group "status"` the entries stand in columns by what that field says. A block added from the list's own panel (`src/core/addtolist.ts`) starts with the kind and the values the list asks for.
 
 In a subgraph, blocks can be marked as entrances (`Block.entrance`, `[entrance]` in Markdown). Walking into the subgraph then shows only those; without any, all that is directly inside.
 

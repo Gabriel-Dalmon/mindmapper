@@ -62,12 +62,21 @@ const save = (board: Board) => {
   saved = put(key, raw);
 };
 
-/** How much each live list holds, for lists on `board` that may have changed since. */
-const lengths = (board: Board) =>
-  new Map(board.blocks.filter((b) => b.list).map((b) => [b.id, listed(board, b).length]));
+/** How each live list on a board is filled, which says how large its card is. */
+const fillings = (board: Board) =>
+  new Map(
+    board.blocks
+      .filter((b) => b.list)
+      .map((b) => [
+        b.id,
+        listed(board, b)
+          .map((x) => x.group)
+          .join('\n'),
+      ]),
+  );
 /** Gives lists that hold more or less than they did the room they need. */
-function makeRoom(board: Board, were: Map<string, number>) {
-  for (const [id, n] of lengths(board)) if (were.get(id) !== n) reflow(board, id);
+function makeRoom(board: Board, were: Map<string, string>) {
+  for (const [id, now] of fillings(board)) if (were.get(id) !== now) reflow(board, id);
 }
 /** What a list finds on other boards may have changed since its own was last open. */
 function upToDate(board: Board) {
@@ -129,7 +138,7 @@ export function change(fn: (board: Board) => void, key = '') {
   const was = S.board,
     copy = structuredClone(was);
   fn(copy);
-  makeRoom(copy, lengths(was));
+  makeRoom(copy, fillings(was));
   const now = { ...copy, blocks: share(was.blocks, copy.blocks), links: share(was.links, copy.links) };
   if (now.kinds && same(now.kinds, was.kinds)) now.kinds = was.kinds;
   if (same(now, was)) return;

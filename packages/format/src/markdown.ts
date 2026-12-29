@@ -10,7 +10,7 @@ import { writeShape } from './shape.ts';
 import { ARROWS, DIRS, isLoose, joining, readLook, readSpot, writeLook, writeSpot } from './links.ts';
 import type { Want } from './part.ts';
 import { one } from './words.ts';
-import { entry, listed, readList, writeList } from './livelist.ts';
+import { grouped, groupName, type Listed, entry, listed, readList, writeList } from './livelist.ts';
 import { fromJSON } from './json.ts';
 import { clean } from './clean.ts';
 
@@ -46,7 +46,7 @@ Rules:
 - Data goes in "name: value" lines under the block, one per line, before its notes. Use the same field names for blocks of the same kind.
 - A field value of =sum adds up that field from the blocks inside. The number after it in brackets is worked out by the app.
 - Structure is free, tree, flow or states. Leave the line out if unsure.
-- A line such as =list kind "task" where "status" is not "done" show "owner" sort name makes a block list others by itself. Every part after =list is optional. The "= " lines under it are what it finds: the app writes them, so leave them out or as they are.
+- A line such as =list kind "task" where "status" is not "done" and "place" is "Oslo" show "owner" group "status" sort name makes a block list others by itself. Every part after =list is optional. The "= " lines under it are what it finds: the app writes them, so leave them out or as they are.
 - Add [subgraph] at the end of a line when its contents deserve their own canvas; links may cross levels. [entrance] after that marks a block to start from in the subgraph it is in.
 - Kind, fields, notes and link labels are optional. A colour can follow the kind: ${COLORS.map((c) => `{${c}}`).join(
   ' ',
@@ -130,8 +130,11 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
           );
         if (b.list) {
           out.push(`${ind}  =list ${writeList(b.list)}`.trimEnd());
-          for (const x of listed(board, b))
-            out.push(`${ind}  = ${x.board === (board.source ?? board) ? `[${x.b.id}] ` : ''}${entry(board, x)}`);
+          const line = (x: Listed) => (x.board === (board.source ?? board) ? `[${x.b.id}] ` : '') + entry(board, x);
+          for (const { name, entries } of grouped(listed(board, b))) {
+            if (b.list.group) out.push(`${ind}  = ${groupName(b.list, name)}`);
+            for (const x of entries) out.push(`${ind}  = ${b.list.group ? '  ' : ''}${line(x)}`);
+          }
         }
         if (layout && b.look) out.push(`${ind}  ~ look ${b.look}`);
         if (layout && b.border) out.push(`${ind}  ~ border ${writeBorder(b.border)}`);

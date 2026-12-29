@@ -3,6 +3,7 @@ import { get } from '../core/storage';
 import { change, S } from '../core/store';
 import {
   newId,
+  must,
   kidsOf,
   nameOf,
   rootOf,
@@ -21,6 +22,7 @@ import {
   arrange,
   freeSpot,
   reflow,
+  reflowAll,
   settle,
   layout,
   WIDTH,
@@ -79,6 +81,17 @@ export function addList(p: Spot, parent: string | null) {
   go(id);
   editBlock(id, true);
 }
+
+/** Marks blocks as the ways into the subgraph they are in, or takes that back. */
+export const setEntrance = (ids: string[], on: boolean) =>
+  change((b) => {
+    for (const id of ids) {
+      const it = must(b, id);
+      if (on) it.entrance = true;
+      else delete it.entrance;
+    }
+    reflowAll(b, ids);
+  });
 
 /* One block or more. `ids` holds none that is inside another of them. */
 export function removeBlocks(ids: string[]) {

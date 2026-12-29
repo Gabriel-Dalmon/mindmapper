@@ -72,15 +72,21 @@ export interface Block {
 }
 /** Where a list looks: in its own block, in the block around it, or on every board of the project. Left out for its board. */
 export type ListPlace = 'inside' | 'around' | 'project';
+/** What a field must say. Without a `value`, anything at all. */
+export interface Condition {
+  field: string;
+  value?: string;
+  not?: true;
+}
 export interface LiveList {
   from?: ListPlace;
   kind?: string;
-  /** The field it goes by. Without a `value`, any value will do. */
-  field?: string;
-  value?: string;
-  not?: true;
+  /** All of these hold. Two that ask the same field for a value are one that takes either. */
+  where?: Condition[];
   /** The field that is shown beside each name. */
   show?: string;
+  /** Entries stand together by what this field says. */
+  group?: string;
   /** As on the board when left out. */
   sort?: 'name' | 'shown';
 }

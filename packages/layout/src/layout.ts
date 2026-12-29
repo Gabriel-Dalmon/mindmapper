@@ -10,6 +10,11 @@ import {
   stretch,
   UNIT,
   shownFields,
+  grouped,
+  groupName,
+  type Listed,
+  type LiveList,
+  type Ref,
   listed,
   untold,
   isLife,
@@ -19,7 +24,7 @@ import {
   byParent,
 } from '@mindmapper/format';
 import type { Rect, RectMap } from './types.ts';
-import { widest, FONT, cut, wrap } from './text.ts';
+import { widthOf, widest, FONT, cut, wrap } from './text.ts';
 
 export const PAD = 14,
   GAP = 14,
@@ -29,7 +34,10 @@ export const PAD = 14,
   ENTRY = 26;
 /** How much of a live list shows before its card is opened. */
 const FEW = 6,
-  MOST = 200;
+  MOST = 200,
+  /** Groups of a list stand side by side where each gets this much. */
+  COLUMN = 124,
+  BETWEEN = 12;
 
 /** Whether contents are placed anywhere in a drawn shape, rather than from the top of a card. */
 export const isRegion = (b: Block | undefined): b is Block & { shape: NonNullable<Block['shape']> } =>
@@ -48,6 +56,29 @@ export function faceless(x: number, y: number, w: number, h: number) {
     `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z` +
     `M${cx - s} ${b}C${cx - s} ${cy + r * 1.1} ${cx + s} ${cy + r * 1.1} ${cx + s} ${b}Z`
   );
+}
+/** Where each line of a live list stands: one column, or its groups side by side as far as there is room. */
+function entries(list: LiveList, groups: ReturnType<typeof grouped<Listed>>, most: number, w: number) {
+  const lines: NonNullable<Rect['listed']>['lines'] = [],
+    cols = list.group ? Math.max(1, Math.min(groups.length, Math.floor((w + BETWEEN) / (COLUMN + BETWEEN)))) : 1,
+    wide = (w - (cols - 1) * BETWEEN) / cols;
+  let top = 0,
+    low = 0;
+  groups.forEach(({ name, entries }, i) => {
+    if (i && i % cols === 0) top = low + 6;
+    const x = Math.round((i % cols) * (wide + BETWEEN));
+    let y = top;
+    const say = (text: string, more: { ref?: Ref; head?: true } = {}) => {
+      lines.push({ text: cut(text, more.head ? FONT.f : FONT.n, wide), x, y, ...more });
+      y += ENTRY;
+    };
+    if (list.group) say(`${groupName(list, name)} ${entries.length}`, { head: true });
+    for (const { ref, value } of entries.slice(0, most)) say(ref.title + (value ? ` · ${value}` : ''), { ref });
+    if (entries.length > most) say(`and ${entries.length - most} more`);
+    low = Math.max(low, y);
+  });
+  if (!groups.length) lines.push({ text: 'Nothing found', x: 0, y: 0 });
+  return { lines, h: low || ENTRY };
 }
 /** The mark of a card with refs: an arrow leaving it, 9 px square. */
 export const REF_MARK = 'M1 8 8 1M3 1h5v5';
@@ -80,6 +111,8 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
       look = wants === 'label' && ks.length ? 'card' : wants,
       framed = look === 'portrait',
       lh = look === 'label' ? 28 : 22;
+    const groups = b.list ? grouped(listed(board, b)) : [],
+      found = groups.reduce((n, g) => n + g.entries.length, 0);
     let w = b.shape
         ? Math.min(300, Math.max(WIDTH, own.w * 0.7))
         : Math.max(
@@ -89,7 +122,9 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
                 ? PORTRAIT
                 : look === 'label'
                   ? Math.min(280, Math.ceil(widest([b.title || 'Untitled'], FONT.l)) + 2 * PAD)
-                  : WIDTH),
+                  : b.list?.group
+                    ? Math.max(WIDTH, Math.min(3, groups.length) * (COLUMN + BETWEEN) - BETWEEN + 2 * PAD)
+                    : WIDTH),
           ),
       low = 0;
     // a shape inside may be drawn further out than it stands; the contents then start further in
@@ -110,8 +145,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
       fields = framed && level !== 'full' ? whole.filter((f) => !isLife(f)) : whole,
       set = fields.filter((f) => f.value),
       empty = fields.filter((f) => !f.value).map((f) => f.name);
-    const said = tagged(b.kind) ? b.kind : '',
-      found = listed(board, b);
+    const said = tagged(b.kind) ? b.kind : '';
     const long = set.length
         ? set.length > 1
           ? set.map((f) => f.value).join(' · ')
@@ -126,14 +160,14 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
             set.length > 1 ||
             (b.full && empty.length > 0) || // nothing to open them for, but a way to close them
             (set.length ? !!b.note : (b.note || '').trim() !== long.trim()) ||
-            found.length > FEW);
+            groups.some((g) => g.entries.length > FEW));
     const corner = b.graph ? 'enter' : ks.length ? (open ? 'open' : 'shut') : more ? (b.full ? 'open' : 'shut') : '';
     const pictured = framed || (!b.shape && !!b.picture && look === 'card'),
       title = wrap(b.title || 'Untitled', look === 'label' ? FONT.l : FONT.t, max - (corner && !pictured ? 24 : 0));
     const count = b.graph ? (ks.length ? ks.length + ' inside' : 'empty subgraph') : open ? '' : ks.length + ' inside';
     const info = (
       level === 'names'
-        ? [count, b.list ? `${found.length} listed` : '']
+        ? [count, b.list ? `${found} listed` : '']
         : [
             said,
             framed && level !== 'full' ? life : '',
@@ -161,16 +195,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
         : level === 'summary' && !set.length && line
           ? [line]
           : [];
-    const cap = level === 'full' ? MOST : FEW,
-      over = found.length - cap,
-      lines: NonNullable<Rect['listed']>['lines'] =
-        !b.list || level === 'names'
-          ? []
-          : found
-              .slice(0, cap)
-              .map(({ ref, value }) => ({ text: cut(ref.title + (value ? ` · ${value}` : ''), FONT.n, max), ref }));
-    if (over > 0 && lines.length) lines.push({ text: `and ${over} more` });
-    if (b.list && level !== 'names' && !lines.length) lines.push({ text: 'Nothing found' });
+    const list = level === 'names' || !b.list ? null : entries(b.list, groups, level === 'full' ? MOST : FEW, max);
     const frameAt = framed ? 10 : 0,
       picW = w - 2 * frameAt,
       natural = Math.round(picW * (framed ? 1.12 : 0.56));
@@ -186,7 +211,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
             ? rowsY + rows.length * 19
             : kindY + kind.length * 18,
         listY = says + 4,
-        end = lines.length ? listY + lines.length * ENTRY : says;
+        end = list ? listY + list.h : says;
       return {
         picH,
         titleY,
@@ -236,10 +261,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
         widest(kind, FONT.k),
         widest(rows, FONT.f),
         widest(note, FONT.n),
-        widest(
-          lines.map((l) => l.text),
-          FONT.n,
-        ),
+        ...(list?.lines.map((l) => l.x + widthOf(l.text, l.head ? FONT.f : FONT.n)) ?? []),
         ...(mini?.rects.map((m) => m.x + m.w) ?? []),
       );
       const face = { w: Math.ceil(text) + 2 * PAD, h: head + (mini ? mini.h + PAD : 0) },
@@ -282,7 +304,7 @@ export function layout(board: Drawable, root: string | null = null, was?: RectMa
       open,
       look,
       ...(pictured ? { pic: { x: frameAt, y: frameAt, w: picW, h: picH } } : {}),
-      ...(lines.length ? { listed: { y: listY, lines } } : {}),
+      ...(list ? { listed: { y: listY, lines: list.lines } } : {}),
       title,
       titleY,
       lh,

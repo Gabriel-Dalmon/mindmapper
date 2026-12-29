@@ -74,10 +74,11 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
       if (b.entrance) o.entrance = true;
       if (b.list) {
         o.list = b.list;
-        o.listed = listed(board, b).map(({ board: on, ref, value }) => ({
+        o.listed = listed(board, b).map(({ board: on, ref, value, group }) => ({
           ...(on === (board.source ?? board) ? { id: ref.block } : { board: on.name }),
           title: ref.title,
           ...(value ? { [b.list!.show!]: value } : {}),
+          ...(group ? { [b.list!.group!]: group } : {}),
         }));
       }
       return o;

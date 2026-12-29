@@ -3,7 +3,7 @@ import { find, kidsOf, nameOf, pathOf, rootOf, within, must, type Link } from '@
 import { change } from '../core/store';
 import { $ } from '../dom';
 import { closePanel, openPanel, untitled } from '../state/messages';
-import { duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
+import { setEntrance, duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
 import { enter, jump, startLink, tapLink } from '../state/moving';
 import { startWalk } from '../state/walking';
 import { useBoard } from '../state/ui';
@@ -107,17 +107,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         {b.graph && <Button onClick={() => flatten(id)}>Show contents on card</Button>}
       </Row>
       {root && (
-        <Check
-          checked={!!b.entrance}
-          onPick={(on) =>
-            change((x) => {
-              const it = must(x, id);
-              if (on) it.entrance = true;
-              else delete it.entrance;
-              reflow(x, id);
-            })
-          }
-        >
+        <Check checked={!!b.entrance} onPick={(on) => setEntrance([id], on)}>
           Entrance
           <small>Walking into {nameOf(board, root)} shows only its entrances.</small>
         </Check>

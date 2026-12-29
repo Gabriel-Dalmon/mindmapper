@@ -26,8 +26,8 @@ export interface Rect extends Box {
   rowsY: number;
   noteY: number;
   marksY: number;
-  /** What a live list shows, and where it starts. The last line may only say how many more there are. */
-  listed?: { y: number; lines: { text: string; ref?: Ref }[] };
+  /** What a live list shows, and where it starts. Lines without a ref head a group or say how many more there are. */
+  listed?: { y: number; lines: (Spot & { text: string; ref?: Ref; head?: true })[] };
   inner: Rect[];
   /** How far it is drawn from where the board has it, and where its contents are measured from. */
   sx: number;

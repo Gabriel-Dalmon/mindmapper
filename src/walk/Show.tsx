@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { find, kidsOf, hexOf, inkOn, shownFields, listed, keyOf } from '@mindmapper/format';
+import { find, kidsOf, hexOf, inkOn, shownFields, listed, grouped, groupName, keyOf } from '@mindmapper/format';
 import { endShow, stepShow } from '../state/walking';
 import { untitled } from '../state/messages';
 import { useThemed, useUi } from '../state/ui';
@@ -28,7 +28,7 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   if (!b) return null;
   const fields = shownFields(board, b).filter((f) => f.value),
-    list = listed(board, b).slice(0, 60),
+    list = grouped(listed(board, b)),
     kids = kidsOf(board, id);
   return (
     <div className="slide" style={{ '--c': hexOf(b.color), '--t': inkOn(b.color) } as CSSProperties}>
@@ -53,13 +53,16 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
             <Tagged text={b.note} refs={b.refs} />
           </p>
         )}
-        {list.length > 0 && (
-          <ul className="holds">
-            {list.map(({ ref, value }) => (
-              <li key={keyOf(ref)}>{ref.title + (value && `: ${value}`)}</li>
-            ))}
-          </ul>
-        )}
+        {list.map(({ name, entries }) => (
+          <div key={name}>
+            {b.list!.group && <h3>{groupName(b.list!, name)}</h3>}
+            <ul className="holds">
+              {entries.slice(0, 60).map(({ ref, value }) => (
+                <li key={keyOf(ref)}>{ref.title + (value && `: ${value}`)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
         {kids.length > 0 && (
           <ul className="holds">
             {kids.map((k) => (

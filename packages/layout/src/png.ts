@@ -100,14 +100,10 @@ export async function toPNG(
     text(r, r.kind, r.kindY, 18, FONT.k);
     text(r, r.rows, r.rowsY, 19, FONT.f);
     text(r, r.note, r.noteY, 19, FONT.n);
-    if (r.listed)
-      text(
-        r,
-        r.listed.lines.map((l) => l.text),
-        r.listed.y,
-        ENTRY,
-        FONT.n,
-      );
+    for (const { text, x, y, head } of r.listed?.lines ?? []) {
+      g.font = head ? FONT.f : FONT.n;
+      g.fillText(text, fx + 14 + x, fy + r.listed!.y + y + ENTRY / 2);
+    }
     {
       let x = fx + 14;
       const y = fy + r.marksY + 3;

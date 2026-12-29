@@ -60,7 +60,8 @@ export function renameOn(b: Board, what: Named, from: string, to: string) {
   for (const { list } of b.blocks) {
     if (!list) continue;
     if (what === 'kind' && list.kind && same(what, list.kind, from)) list.kind = to;
-    if (what === 'field' && list.field && same(what, list.field, from)) list.field = to;
+    if (what === 'field' && list.group && same(what, list.group, from)) list.group = to;
+    if (what === 'field') for (const c of list.where ?? []) if (same(what, c.field, from)) c.field = to;
     if (what === 'field' && list.show && same(what, list.show, from)) list.show = to;
   }
   if (what === 'kind') for (const k of b.blocks) if (same(what, k.kind, from)) k.kind = to;

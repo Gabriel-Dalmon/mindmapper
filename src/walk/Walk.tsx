@@ -4,6 +4,8 @@ import {
   nameOf,
   pathOf,
   waysInto,
+  grouped,
+  groupName,
   listed,
   hexOf,
   inkOn,
@@ -181,10 +183,9 @@ function Here({ board, b }: { board: Board; b: Block }) {
         </div>
         <Doors title="Go to">{mine.filter((l) => !into(l)).map(via)}</Doors>
         <Doors title="Comes from">{mine.filter(into).map(via)}</Doors>
-        <Doors title="On the list">
-          {listed(board, b)
-            .slice(0, 60)
-            .map(({ board: on, b: to, ref, value }) =>
+        {grouped(listed(board, b)).map(({ name, entries }) => (
+          <Doors key={name} title={b.list!.group ? groupName(b.list!, name) : 'On the list'}>
+            {entries.slice(0, 60).map(({ board: on, b: to, ref, value }) =>
               on === board ? (
                 <Door key={keyOf(ref)} to={to} how={value} />
               ) : (
@@ -194,7 +195,8 @@ function Here({ board, b }: { board: Board; b: Block }) {
                 </Button>
               ),
             )}
-        </Doors>
+          </Doors>
+        ))}
         <Doors title="Inside">
           {waysInto(board, b).map((k) => (
             <Door key={k.id} to={k} how={k.kind} />

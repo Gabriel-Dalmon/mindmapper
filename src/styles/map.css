@@ -182,8 +182,11 @@
   line-height: 26px;
 }
 .b .list span {
-  display: block;
+  position: absolute;
   padding-block: 0;
+}
+.b .list .head {
+  font-weight: 700;
 }
 .b.press {
   filter: brightness(0.88);
