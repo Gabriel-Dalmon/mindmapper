@@ -22,8 +22,8 @@ export interface Clash {
 export interface Both {
   board: Board;
   clashes: Clash[];
-  /** Blocks that are only on this side, so they may lie on others. */
-  added: string[];
+  /** Blocks that are not just as on the other side, so they may lie on others. */
+  moved: string[];
   /** Blocks of this side that got another id, because the other side gave theirs to a different new block. */
   renamed: Map<string, string>;
 }
@@ -139,15 +139,12 @@ export function mergeBoards(
     return b;
   }
 
-  const blocks: Block[] = [],
-    added: string[] = [];
+  const blocks: Block[] = [];
   for (const id of new Set([...ts.keys(), ...hs.keys()])) {
     const [h, w, t] = [hs.get(id), ws.get(id), ts.get(id)];
     if (h && t) blocks.push(together(h, w, t));
-    else if (!w) {
-      blocks.push((h ?? t)!);
-      if (h) added.push(id);
-    } else if (h) {
+    else if (!w) blocks.push((h ?? t)!);
+    else if (h) {
       if (changed(h, w) && !clash(id + ' gone', nameOf(h), 'Block', 'Changed', 'Deleted')) blocks.push(h);
     } else if (changed(t!, w) && clash(id + ' gone', nameOf(t!), 'Block', 'Deleted', 'Changed')) blocks.push(t!);
   }
@@ -186,7 +183,7 @@ export function mergeBoards(
   const kept = (id: string | undefined) => !id || left.has(id);
   for (const [, l] of pickEach(([k]) => k, [here, was, there].map((b) => b && keyed(b.links)) as Three<[string, Link]>))
     if (kept(l.from) && kept(l.to) && kept(l.on)) board.links.push({ ...l, id: nextLinkId(board.links) });
-  return { board, clashes, added: added.filter(kept), renamed };
+  return { board, clashes, moved: board.blocks.filter((b) => !same(b, find(there, b.id))).map((b) => b.id), renamed };
 }
 type Three<T> = [T[] | undefined, T[] | undefined, T[] | undefined];
 

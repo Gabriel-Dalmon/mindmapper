@@ -232,6 +232,73 @@ test('a picture that is not there yet is waited for', async ({ app, page }) => {
   await expect(page.locator('.b img.pic')).toHaveCount(1, SLOW);
   expect(await titles(app, 'Cast')).toEqual(['Kay the Old']);
 });
+const rename = async (page: Page, name: string) => {
+  await page.locator('#boards').tap();
+  await page.locator('#f-board').fill(name);
+};
+test('a file the app named follows the name of its board', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/cast');
+  await rename(page, 'People');
+  await page.waitForTimeout(1500);
+  expect(await names(page)).toContain('Cast.md'); // still being typed
+  await app.press('Done');
+  await expect.poll(() => names(page), SLOW).toEqual(['People.md', 'Vale.md', 'mindmapper.json']);
+  const now = await files(page);
+  expect(now['People.md']).toMatch(/^# People\n[^]*Kay/);
+  expect(JSON.parse(now['mindmapper.json']).boards[1]).toMatchObject({ id: 'cast', file: 'People.md', named: true });
+});
+test('a file someone named themselves keeps its name', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/cast');
+  await put(page, 'The cast.md', (await files(page))['Cast.md']);
+  await drop(page, 'Cast.md');
+  await expect(page.locator('#file')).toHaveAccessibleName('The cast.md', SLOW);
+  await rename(page, 'Folk');
+  await app.press('Done');
+  await expect.poll(async () => (await files(page))['The cast.md'], SLOW).toContain('# Folk');
+  await page.waitForTimeout(1000);
+  expect(await names(page)).toEqual(['The cast.md', 'Vale.md', 'mindmapper.json']);
+});
+test('a board renamed in its file leaves the file its name', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/cast');
+  await put(page, 'Cast.md', (await files(page))['Cast.md'].replace('# Cast', '# Folk'));
+  await expect.poll(async () => (await app.board()).name, SLOW).toBe('Folk');
+  await page.waitForTimeout(3500);
+  expect(await names(page)).toEqual(['Cast.md', 'Vale.md', 'mindmapper.json']);
+});
+test('a name that is taken is never written over', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await put(page, 'People.md', 'my own notes');
+  await keep(app, page);
+  await page.goto('/#/cast');
+  await rename(page, 'People');
+  await app.press('Done');
+  await expect.poll(() => names(page), SLOW).toEqual(['People-2.md', 'People.md', 'Vale.md', 'mindmapper.json']);
+  expect((await files(page))['People.md']).toBe('my own notes');
+});
+test('a file renamed on another device is followed, whatever arrives first', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  const was = await files(page),
+    text = was['Cast.md'].replace('# Cast', '# People').replace(/(- \[k\].*)/, '$1\n  > Wears a hat');
+  await page.goto('/#/cast');
+  await put(page, 'People.md', text); // the new one, while the old is still there
+  await expect(page.locator('#file')).toBeVisible();
+  await page.waitForTimeout(3800);
+  expect(await app.saved()).toHaveLength(2);
+  await put(page, 'mindmapper.json', was['mindmapper.json'].replace('Cast.md', 'People.md'));
+  await drop(page, 'Cast.md');
+  await expect(page.locator('#file')).toHaveAccessibleName('People.md', SLOW);
+  await expect.poll(async () => (await app.board()).blocks[0].note).toBe('Wears a hat');
+  expect((await app.board()).name).toBe('People');
+  expect((await app.saved()).map((b) => b.id).sort()).toEqual(['cast', 'vale']);
+  expect(await names(page)).toEqual(['People.md', 'Vale.md', 'mindmapper.json']);
+});
 test('another version of a file is merged into its board, or kept apart', async ({ app, page }) => {
   await app.start([VALE, CAST], SAGA);
   await keep(app, page);

@@ -143,10 +143,10 @@ describe('two versions of a board', () => {
           b.links.push({ id: 'l9', from: 'a', to: 'b5', dir: '->', label: title });
           must(b, 'd').refs = [{ board: 'x', block: 'b5', title }];
         }),
-      { board: it, renamed, added } = merge(add('Tower'), add('Well'));
+      { board: it, renamed, moved } = merge(add('Tower'), add('Well'));
     const id = renamed.get('b5')!;
     expect([must(it, 'b5').title, must(it, id).title]).toEqual(['Well', 'Tower']);
-    expect(added).toEqual([id]);
+    expect(moved).toEqual(['d', id]); // d points to both now
     expect(it.links.filter((l) => l.from === 'a').map((l) => [l.to, l.label])).toEqual(expect.arrayContaining([['b5', 'Well'], [id, 'Tower']])); // prettier-ignore
     expect(
       must(it, 'd')

@@ -8,10 +8,12 @@ import { low, one } from './words.ts';
 export const FOLDER_FILE = 'mindmapper.json';
 const FORMAT = 'mindmapper-folder',
   ABOUT =
-    'What belongs to the project as a whole. Each board is a file beside this one: file is its name, id is what "=> id/block" in other boards points to, x and y are its place on the map of the project.';
+    'What belongs to the project as a whole. Each board is a file beside this one: file is its name, id is what "=> id/block" in other boards points to, x and y are its place on the map of the project. A file with named is renamed along with its board.';
 interface Entry {
   id: string;
   file: string;
+  /** The app gave the file its name, so it may change it. */
+  named?: true;
   x?: number;
   y?: number;
 }
@@ -22,15 +24,17 @@ export interface Folder {
   linkStyles: LinkStyle[];
   boards: Entry[];
 }
-/** `files`: the file of each board, by its id. A board without one is left out. */
-export const folderOf = (p: Project, files: Map<string, string>): Folder => ({
+/** `files`: the file of each board, by its id. A board without one is left out. `named`: whose file the app named. */
+export const folderOf = (p: Project, files: Map<string, string>, named?: ReadonlySet<string>): Folder => ({
   id: p.id,
   name: p.name,
   kinds: p.kinds ?? [],
   linkStyles: p.linkStyles ?? [],
   boards: p.boards.flatMap(({ id, x, y }) => {
     const file = files.get(id);
-    return file ? [{ id, file, ...(x !== undefined && { x, y }) }] : [];
+    return file
+      ? [{ id, file, ...(named?.has(id) && { named: true as const }), ...(x !== undefined && { x, y }) }]
+      : [];
   }),
 });
 export const folderText = (f: Folder) =>
@@ -55,7 +59,14 @@ export function readFolder(text: string): Folder | null {
       if (!isId(b?.id) || typeof b.file !== 'string' || seen.has(b.id) || seen.has('/' + b.file)) return [];
       seen.add(b.id).add('/' + b.file);
       const placed = Number.isFinite(b.x) && Number.isFinite(b.y);
-      return [{ id: b.id, file: b.file, ...(placed && { x: Math.round(b.x), y: Math.round(b.y) }) }];
+      return [
+        {
+          id: b.id,
+          file: b.file,
+          ...(b.named === true && { named: true as const }),
+          ...(placed && { x: Math.round(b.x), y: Math.round(b.y) }),
+        },
+      ];
     }),
   };
 }

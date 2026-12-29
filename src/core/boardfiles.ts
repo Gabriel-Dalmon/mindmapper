@@ -10,6 +10,10 @@ export interface BoardFile {
   handle: FileSystemFileHandle;
   /** The project in whose folder it is, when it was not picked by itself. */
   folder?: string;
+  /** The app named the file, after a board of this name. When the board is renamed here, so is the file. */
+  named?: string;
+  /** What the file was called before. */
+  once?: string[];
   /** What was in the file, and what the board gave, when the two were last the same. */
   text: string;
   made?: string;
