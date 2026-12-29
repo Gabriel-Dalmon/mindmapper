@@ -1,4 +1,5 @@
 // One value of a block at a time, as the table and a project's list of blocks show and edit it.
+import { low } from './words';
 import { whenOf } from './dates';
 import { shownValue } from './totals';
 import type { Block, Content } from './types';
@@ -9,7 +10,6 @@ export interface Sort {
   col: Column;
   dir: 1 | -1;
 }
-export const low = (s: unknown) => String(s ?? '').toLowerCase();
 export const fieldOf = (b: Block, name: string) => b.fields.find((f) => low(f.name) === low(name));
 export function valueOf(board: Pick<Content, 'links'>, b: Block, col: Column): string {
   if (col === 'title') return b.title;

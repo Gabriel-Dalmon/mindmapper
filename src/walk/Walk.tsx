@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { find, hexOf, inkOn, kidsOf, nameOf, pathOf } from '../core/layout';
+import { find, kidsOf, nameOf, pathOf } from '../core/tree';
+import { hexOf, inkOn } from '../core/palette';
 import { keyOf, targetOf } from '../core/refs';
 import { themed } from '../core/theme';
 import { shownFields } from '../core/totals';
 import type { Block, Board, Link, Ref } from '../core/types';
-import { endWalk, keepJot, untitled, walkBack, walkOver, walkReturn, walkTo } from '../state/actions';
+import { endWalk, keepJot, walkBack, walkOver, walkReturn, walkTo } from '../state/walking';
+import { untitled } from '../state/messages';
 import { useReach } from '../state/refs';
 import { ui, useThemed, useUi } from '../state/ui';
 import { Button, TextArea } from '../ui/controls';

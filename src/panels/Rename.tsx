@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { nameAs, uses, type Named } from '../core/rename';
-import { closePanel, openPanel, plural } from '../state/actions';
+import { closePanel, openPanel, plural } from '../state/messages';
 import { useProject } from '../state/projects';
 import { rename } from '../state/rename';
 import { boardsOf } from '../state/theme';
 import { useBoard, type Panel } from '../state/ui';
 import { Button, Field, Row, Segmented, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 const TITLE: Record<Named, string> = { kind: 'Rename kind', field: 'Rename field', label: 'Rename label' };

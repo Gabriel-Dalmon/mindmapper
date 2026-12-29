@@ -1,22 +1,27 @@
 // Drawing arrows, and changing a link by its dots on the map.
-import { edges, isRegion, nameOf, rootOf } from '../core/layout';
+import { edges } from '../core/edges';
+import { isRegion } from '../core/layout';
+import { nameOf, rootOf } from '../core/tree';
 import { bendLike, bendsFrom, canvasOf, isLoose, nextLinkId, reframe, shift } from '../core/links';
 import { contains, middleOf } from '../core/shape';
 import { change, S } from '../core/store';
 import type { Bend, Board, Dot, Edge, Link, Rect, RectMap, Spot } from '../core/types';
-import { camera, reveal, scene } from '../map/camera';
-import { go, lastDirection, linkOf, tapLink, toast, undoToast } from './actions';
-import { ui } from './ui';
+import { camera, reveal } from '../map/camera';
+import { scene, sceneLinks } from '../map/scene';
+import { go, start, tapLink } from './moving';
+import { lastDirection, linkOf } from './edits';
+import { toast, undoToast } from './messages';
+import { doing, ui } from './ui';
 
 const now = ui.getState,
   set = ui.setState;
 const round = (p: Spot): Spot => ({ x: Math.round(p.x), y: Math.round(p.y) }),
   far = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y) * camera.z;
 export const edgeOf = (id: string | null): Edge | undefined =>
-  id ? edges(S.board, scene(), now().root).find((e) => e.link.id === id) : undefined;
+  id ? sceneLinks().find((e) => e.link.id === id) : undefined;
 
 /** The card a finger is on. What holds other blocks is ground to draw on, so an end there stays loose. */
-export function cardAt(p: Spot, map: RectMap = scene()): string | null {
+function cardAt(p: Spot, map: RectMap = scene()): string | null {
   let best: Rect | null = null;
   for (const r of map.values())
     if (r.visible && over(r, p) && (!best || r.depth > best.depth || (best.b.shape && !r.b.shape))) best = r;
@@ -26,19 +31,18 @@ const over = (r: Rect, p: Spot) =>
   r.poly ? contains(r.poly, p.x - r.x, p.y - r.y) : p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
 /* Drawing one: a tap where it starts, a tap where it ends */
-export const startArrow = () => set({ drawing: {}, panel: null, linking: null, sel: null, link: null, toast: null });
-export const cancelArrow = () => set({ drawing: null });
+export const startArrow = () => start({ name: 'arrow' });
 export function drawTo(p: Spot) {
-  const { drawing, root } = now(),
+  const { root } = now(),
+    first = doing('arrow')?.first,
     id = cardAt(p) ?? '',
     here = round(p);
-  if (!drawing?.first) return set({ drawing: { first: { id, p: here } } });
-  const { first } = drawing;
+  if (!first) return set({ task: { name: 'arrow', first: { id, p: here } } });
   if (id ? id === first.id : far(first.p, here) < 24) return;
   // two blocks may be in different subgraphs; a loose end cannot be seen from elsewhere
   if (!!id !== !!first.id && rootOf(S.board, id || first.id) !== root) return toast('That block is on another canvas');
   let made = '';
-  set({ drawing: null });
+  set({ task: null });
   change((b) => {
     const l: Link = { id: (made = nextLinkId(b.links)), from: first.id, to: id, dir: lastDirection(), label: '' };
     if (!first.id) l.start = first.p;
@@ -62,7 +66,7 @@ export function duplicateArrow(id: string) {
 /** Brings a link into view, on the canvas it is on. */
 export function showLink(id: string) {
   const l = linkOf(S.board, id);
-  if (isLoose(l)) set({ root: canvasOf(S.board, l), sel: null });
+  if (isLoose(l)) set({ root: canvasOf(S.board, l), sel: null, task: null });
   else go(l.from);
   tapLink(id);
 }
@@ -91,8 +95,8 @@ export interface Held extends Grip {
 }
 /** What is under a finger. `line`: it is on the selected link itself, which moves as a whole when both ends are loose. */
 export function gripAt(p: Spot, line: boolean): Held | undefined {
-  const { link, drawing, linking } = now(),
-    edge = drawing || linking ? undefined : edgeOf(link);
+  const { link, task } = now(),
+    edge = task ? undefined : edgeOf(link);
   if (!edge) return;
   let best: Grip | undefined,
     least = 24;

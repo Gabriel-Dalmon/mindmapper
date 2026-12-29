@@ -1,20 +1,11 @@
-import { arrange, find, kidsOf, nameOf, pathOf, reflow, rootOf, within, must } from '../core/layout';
+import { arrange, reflow } from '../core/spacing';
+import { find, kidsOf, nameOf, pathOf, rootOf, within, must } from '../core/tree';
 import { change } from '../core/store';
 import type { Link } from '../core/types';
-import {
-  closePanel,
-  duplicate,
-  enter,
-  flatten,
-  jump,
-  makeSubgraph,
-  moveInto,
-  openPanel,
-  removeBlock,
-  startLink,
-  tapLink,
-  untitled,
-} from '../state/actions';
+import { closePanel, openPanel, untitled } from '../state/messages';
+import { duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
+import { enter, jump, startLink, tapLink } from '../state/moving';
+import { startWalk } from '../state/walking';
 import { useBoard } from '../state/ui';
 import { Button, Field, ListRow, Row, TextInput } from '../ui/controls';
 import { Icon } from '../ui/Icon';
@@ -67,7 +58,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
       <h3>Links</h3>
       <LinkList id={id} />
       <Row>
-        <Button onClick={() => startLink(id)}>Link to…</Button>
+        <Button onClick={() => startLink([id])}>Link to…</Button>
         <Button onClick={() => openPanel({ name: 'path', id })}>Find a path…</Button>
       </Row>
       <Refs id={id} show={refs} />
@@ -97,7 +88,7 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
         {b.graph && <Button onClick={() => flatten(id)}>Show contents on card</Button>}
       </Row>
       <Field label="Placed in">
-        <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto(id, e.target.value || null)}>
+        <select id="f-parent" value={b.parent ?? ''} onChange={(e) => moveInto([id], e.target.value || null)}>
           <option value="">{board.name}</option>
           {board.blocks
             .filter((x) => !within(board, x.id, id))
@@ -121,9 +112,10 @@ export function EditBlock({ id, focus, refs }: { id: string; focus?: boolean; re
             Tidy contents
           </Button>
         )}
-        <Button onClick={() => openPanel({ name: 'moveOut', id })}>Move to board…</Button>
+        <Button onClick={() => openPanel({ name: 'moveOut', ids: [id] })}>Move to board…</Button>
         <Button onClick={() => openPanel({ name: 'compare', id, also: [] })}>Compare…</Button>
-        <Button look="bad" onClick={() => removeBlock(id)}>
+        <Button onClick={() => startWalk(id)}>Walk from here</Button>
+        <Button look="bad" onClick={() => removeBlocks([id])}>
           Delete
         </Button>
       </Row>

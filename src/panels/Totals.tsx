@@ -1,4 +1,5 @@
-import { must, reflow } from '../core/layout';
+import { must } from '../core/tree';
+import { reflow } from '../core/spacing';
 import { change } from '../core/store';
 import { isSum, SUM, totalsIn } from '../core/totals';
 import type { Block } from '../core/types';

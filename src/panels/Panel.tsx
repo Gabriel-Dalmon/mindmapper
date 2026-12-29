@@ -1,6 +1,6 @@
 import { useLayoutEffect, type ReactNode } from 'react';
 import { $ } from '../dom';
-import { closePanel } from '../state/actions';
+import { closePanel } from '../state/messages';
 import { useUi, type Panel } from '../state/ui';
 import { Guarded } from '../ui/Guarded';
 import { AddRow } from './AddRow';
@@ -55,7 +55,7 @@ function content(p: Panel): ReactNode {
     case 'present':
       return <Present />;
     case 'moveOut':
-      return <MoveOut id={p.id} />;
+      return <MoveOut ids={p.ids} />;
     case 'insert':
       return <InsertBoard into={p.into} />;
     case 'capture':

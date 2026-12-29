@@ -1,9 +1,9 @@
 // Changing the theme of the open board, or of a project.
-import { settle } from '../core/layout';
+import { settle } from '../core/spacing';
 import { boardsIn, project } from '../core/projects';
 import { change, edit, list, S } from '../core/store';
 import type { Board, Project, Theme } from '../core/types';
-import { toast, undoToast } from './actions';
+import { toast, undoToast } from './messages';
 import { saveProject } from './projects';
 
 /** The boards a theme holds for. `id` is a project, or null for the open board alone. */
@@ -14,9 +14,9 @@ export const boardsOf = (id: string | null, all = list()): Board[] => {
 /** Cards may take more room now, on whichever board of the project. */
 function makeRoom(p: Project) {
   for (const b of boardsIn(p, list())) {
-    const was = JSON.stringify(b.blocks);
-    settle(b);
-    if (JSON.stringify(b.blocks) !== was) edit(b.id, settle);
+    const next = structuredClone(b);
+    settle(next);
+    if (JSON.stringify(next.blocks) !== JSON.stringify(b.blocks)) edit(b.id, settle);
   }
 }
 interface Step {

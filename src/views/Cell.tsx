@@ -1,5 +1,6 @@
+import { low } from '../core/words';
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { low, textOf, valueOf, type Column } from '../core/cells';
+import { textOf, valueOf, type Column } from '../core/cells';
 import type { Block } from '../core/types';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';

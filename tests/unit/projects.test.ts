@@ -1,6 +1,7 @@
+import { BOARD, PROJECT, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { parse } from '../../src/core/formats';
+import { parse } from '../../src/core/markdown';
 import {
   atlas,
   boardsIn,
@@ -18,10 +19,10 @@ import { projectJSON, projectMarkdown, readProject } from '../../src/core/projec
 import * as store from '../../src/core/store';
 
 const make = (id: string, more: object) =>
-  store.put(store.BOARD + id, JSON.stringify({ id, name: id, updated: 1, blocks: [], links: [], ...more }));
+  put(BOARD + id, JSON.stringify({ id, name: id, updated: 1, blocks: [], links: [], ...more }));
 const members = (id: string) => project(id)!.boards.map((b) => b.id);
 const wipe = () => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
+  for (const { id } of dump('')) remove(id);
 };
 beforeEach(() => {
   wipe();
@@ -48,10 +49,10 @@ describe('projects', () => {
     expect([members(a), members(b)]).toEqual([['world', 'cast'], []]);
   });
   test('they are not boards, and boards do not know of them', () => {
-    const before = store.dump().map((d) => d.raw);
+    const before = dump(BOARD).map((d) => d.raw);
     createProject('A', ['cast', 'other']);
     expect(store.list()).toHaveLength(3);
-    expect(store.dump().map((d) => d.raw)).toEqual(before);
+    expect(dump(BOARD).map((d) => d.raw)).toEqual(before);
   });
   test('what a kind starts with holds for every board, and goes along when a board leaves', () => {
     const a = createProject('A', ['world', 'cast'])!;
@@ -65,11 +66,8 @@ describe('projects', () => {
     expect(projectOf('world')).toBeUndefined();
   });
   test('damaged data is survived', () => {
-    store.put(store.PROJECT + 'x', '{"na');
-    store.put(
-      store.PROJECT + 'y',
-      '{"boards":[null,{"id":"world","x":"a","y":2},{"id":"world"},{"id":"a b"},{"id":"gone"}]}',
-    );
+    put(PROJECT + 'x', '{"na');
+    put(PROJECT + 'y', '{"boards":[null,{"id":"world","x":"a","y":2},{"id":"world"},{"id":"a b"},{"id":"gone"}]}');
     expect(projects()).toEqual([
       { id: 'y', name: 'Untitled project', updated: 0, boards: [{ id: 'world' }, { id: 'gone' }] },
     ]);

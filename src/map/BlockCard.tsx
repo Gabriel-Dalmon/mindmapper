@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from 'react';
 import { borderDash } from '../core/border';
-import { faceless, hexOf, inkOn, REF_MARK } from '../core/layout';
+import { faceless, REF_MARK } from '../core/layout';
+import { hexOf, inkOn } from '../core/palette';
 import { keyOf } from '../core/refs';
 import { pictureOf } from '../core/pictures';
 import { shapePath } from '../core/shape';

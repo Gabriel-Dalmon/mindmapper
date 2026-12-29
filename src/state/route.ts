@@ -3,25 +3,16 @@
 //   #/project/<project>[/blocks | /timeline]
 //   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]
 // It is a hash because the site is static files: a real path would not be found after a reload.
-import { find, nameOf, rootOf } from '../core/layout';
+import { BOARD, get, put } from '../core/storage';
+import { find, nameOf, rootOf } from '../core/tree';
 import { project } from '../core/projects';
-import { dump, onChange, open, put, S } from '../core/store';
+import { onChange, open, S } from '../core/store';
 import { centre, inSight } from '../map/camera';
 import { openList } from '../views/list';
 import { closeViews, openViews, show, useView, type Tab } from '../views/state';
-import {
-  editBlock,
-  endShow,
-  endWalk,
-  enter,
-  go,
-  select,
-  startShow,
-  startWalk,
-  tapLink,
-  toast,
-  walkBack,
-} from './actions';
+import { editBlock, enter, go, select, tapLink } from './moving';
+import { endShow, endWalk, startShow, startWalk, walkBack } from './walking';
+import { toast } from './messages';
 import { openAtlas } from './projects';
 import { cancelShape } from './shape';
 import { ui, type ProjectPage } from './ui';
@@ -95,7 +86,7 @@ interface Place extends Entry {
   over: string;
 }
 function here(): Place {
-  const { root, sel, link, panel, walk, show, views, atlas, list, shaping, drawing, picked } = ui.getState(),
+  const { root, sel, link, panel, walk, show, views, atlas, list, task } = ui.getState(),
     r: Route = { board: S.board.id, in: root ?? undefined };
   if (atlas) {
     const canvas = write({ board: '', project: atlas }),
@@ -120,7 +111,7 @@ function here(): Place {
     if (panel?.name === 'block' || panel?.name === 'link') {
       r.edit = true;
       over = panel.name + ' ' + panel.id;
-    } else if (panel || shaping || drawing || picked) over = '!';
+    } else if (panel || task) over = '!';
   }
   const url = write(r);
   return { url, key: url + (over === '!' ? '!' : ''), canvas: write({ board: r.board, in: r.in }), over };
@@ -182,12 +173,12 @@ function soon() {
   });
 }
 
-export const isHere = (id: string) => dump().some((d) => d.id === id);
+export const isHere = (id: string) => get(BOARD + id) !== null;
 /** Shows what an address stands for. `fresh`: it was typed or followed, so bring the block into view as well. */
 export function apply(r: Route, fresh: boolean) {
   const known = isHere(r.board),
     was = ui.getState();
-  if (was.shaping) cancelShape();
+  if (was.task?.name === 'shape') cancelShape();
   if (r.project) {
     if (was.walk) endWalk();
     if (was.show) endShow();
@@ -197,7 +188,7 @@ export function apply(r: Route, fresh: boolean) {
   if (was.walk && (!r.walk || r.board !== S.board.id)) endWalk();
   if (was.show && (!r.show || r.board !== S.board.id)) endShow();
   if (was.views && (!r.views || r.board !== S.board.id)) closeViews();
-  ui.setState({ panel: null, linking: null, drawing: null, picked: null, atlas: null });
+  ui.setState({ panel: null, task: null, atlas: null });
   if (!known || (r.board !== S.board.id && !open(r.board))) return toast('This board is not in this browser.');
   const { board } = S,
     block = r.block && find(board, r.block) ? r.block : null,

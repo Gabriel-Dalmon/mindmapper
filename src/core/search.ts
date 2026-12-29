@@ -1,5 +1,5 @@
 // Finds text on any board. Capitals and accents do not matter, and every word has to be found somewhere in the same thing.
-import { nameOf, pathOf } from './layout';
+import { nameOf, pathOf } from './tree';
 import type { Board } from './types';
 
 export interface Hit {

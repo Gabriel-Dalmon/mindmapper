@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { dashOf } from '../core/links';
-import { hexOf } from '../core/layout';
+import { hexOf } from '../core/palette';
 import type { Edge, Link } from '../core/types';
 import { grips } from '../state/links';
 

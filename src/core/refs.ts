@@ -1,5 +1,5 @@
 // Refs: a block pointing to another board, or to one block on any board. Apart from links, which join blocks on one canvas.
-import { find, pathOf } from './layout';
+import { find, pathOf } from './tree';
 import type { Block, Board, Content, Ref } from './types';
 
 /** The board a text is about. Texts carry no board id, so a ref to their own board says this until it has a home. */

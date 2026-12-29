@@ -1,4 +1,4 @@
-import type { Palette } from '../core/layout';
+import type { Palette } from '../core/palette';
 
 /** One value for both modes, or one for light and one for dark. */
 export type Shade = string | [light: string, dark: string];

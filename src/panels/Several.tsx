@@ -1,23 +1,95 @@
 import { useState } from 'react';
-import { find, must, pathOf } from '../core/layout';
+import { fieldColumns } from '../core/cells';
+import { find, must, pathOf } from '../core/tree';
 import { kindKey } from '../core/looks';
 import { patterns } from '../core/projects';
-import { insideOf, topsOf } from '../core/several';
+import { insideOf, topsOf, type Side } from '../core/several';
 import { kindHints } from '../core/structures';
 import { rulesOf } from '../core/theme';
 import { isEnter } from '../dom';
-import { plural, untitled } from '../state/actions';
-import { eachPicked, groupPicked, movePicked, setKinds } from '../state/several';
-import { useBoard, useUi } from '../state/ui';
+import { openPanel, plural, toast, untitled } from '../state/messages';
+import { startLink } from '../state/moving';
+import {
+  alignPicked,
+  eachPicked,
+  groupPicked,
+  movePicked,
+  setField,
+  setKinds,
+  spacePicked,
+  tidyPicked,
+} from '../state/several';
+import { useBoard, useDoing } from '../state/ui';
 import { Button, Chips, Field, Row, TextInput } from '../ui/controls';
+import { Icon, type IconName } from '../ui/Icon';
+import { undo } from '../core/store';
+import type { Block } from '../core/types';
 import { Sheet } from './Sheet';
 import { Swatches } from './Swatches';
 
+const SIDES: [Side, string][] = [
+  ['left', 'Left edges'],
+  ['centre', 'Centres'],
+  ['right', 'Right edges'],
+  ['top', 'Top edges'],
+  ['middle', 'Middles'],
+  ['bottom', 'Bottom edges'],
+];
+const Tool = (p: { icon: IconName; name: string; off: boolean; onPick: () => void }) => (
+  <Button className="ic" aria-label={p.name} title={p.name} disabled={p.off} onClick={p.onPick}>
+    <Icon name={p.icon} />
+  </Button>
+);
+/** One field with the same value on every block. */
+function FieldForAll({ blocks }: { blocks: Block[] }) {
+  const board = useBoard(),
+    [name, setName] = useState(''),
+    [value, setValue] = useState(''),
+    theirs = fieldColumns(blocks).map(([, n]) => n),
+    names = fieldColumns(board.blocks, theirs)
+      .map(([, n]) => n)
+      .filter((n) => n !== name);
+  const give = () => {
+    if (!setField(name, value)) return;
+    toast(`${name.trim()} set on ${plural(blocks.length, 'block')}`, 'Undo', undo);
+    setName('');
+    setValue('');
+  };
+  return (
+    <div role="group" aria-label="Set a field">
+      <div className="cap">Set a field</div>
+      <Chips typing items={names.slice(0, 12)} onPick={setName} />
+      <div className="frow">
+        <TextInput
+          className="fname"
+          value={name}
+          placeholder="Name"
+          aria-label="Name"
+          autoCapitalize="none"
+          enterKeyHint="next"
+          onText={setName}
+        />
+        <TextInput
+          className="fvalue"
+          value={value}
+          placeholder="Value"
+          aria-label="Value"
+          enterKeyHint="done"
+          onText={setValue}
+          onKeyDown={(e) => isEnter(e) && give()}
+        />
+        <Button disabled={!name.trim()} onClick={give}>
+          Set
+        </Button>
+      </div>
+    </div>
+  );
+}
 /** What several blocks can be given at once. */
 export function Several() {
   const board = useBoard(),
-    picked = useUi((s) => s.picked),
-    blocks = [...(picked ?? [])].map((id) => find(board, id)).filter((b) => !!b),
+    picked = useDoing('pick')?.ids ?? new Set<string>(),
+    blocks = [...picked].map((id) => find(board, id)).filter((b) => !!b),
     kinds = new Set(blocks.map((b) => kindKey(b.kind))),
     [text, setText] = useState(kinds.size === 1 ? blocks[0].kind : '');
   if (!blocks.length)
@@ -28,7 +100,7 @@ export function Several() {
     );
   const rules = rulesOf(board),
     shown = new Set(blocks.map((b) => (!b.ownColor && rules.color(b.kind)) || b.color)),
-    tops = topsOf(board, picked!),
+    tops = topsOf(board, picked),
     own = insideOf(board, tops),
     parents = new Set(tops.map((id) => must(board, id).parent ?? '')),
     known = [...new Set([...board.blocks.map((b) => b.kind), ...(patterns(board).kinds ?? []).map((p) => p.name)])],
@@ -58,6 +130,20 @@ export function Several() {
           eachPicked((it) => Object.assign(it, { color: c, ownColor: true }), key);
         }}
       />
+      <FieldForAll blocks={blocks} />
+      <div className="cap">Line up</div>
+      <div className="row tools" role="group" aria-label="Line up">
+        {SIDES.map(([side, name]) => (
+          <Tool key={side} icon={side} name={name} off={tops.length < 2} onPick={() => alignPicked(side)} />
+        ))}
+      </div>
+      <Row>
+        <Tool icon="across" name="Space evenly across" off={tops.length < 3} onPick={() => spacePicked('x')} />
+        <Tool icon="down" name="Space evenly down" off={tops.length < 3} onPick={() => spacePicked('y')} />
+        <Button disabled={tops.length < 2} onClick={tidyPicked}>
+          Tidy
+        </Button>
+      </Row>
       <Field label="Placed in">
         <select
           id="f-parents"
@@ -80,7 +166,9 @@ export function Several() {
         </select>
       </Field>
       <Row>
+        <Button onClick={() => startLink(tops)}>Link to…</Button>
         <Button onClick={groupPicked}>Group in a new block</Button>
+        <Button onClick={() => openPanel({ name: 'moveOut', ids: tops })}>Move to board…</Button>
       </Row>
     </Sheet>
   );

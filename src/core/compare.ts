@@ -1,6 +1,6 @@
 // A few blocks side by side, with what they say about the same thing in one row.
 import { fieldColumns, textOf } from './cells';
-import { kidsOf } from './layout';
+import { kidsOf } from './tree';
 import type { Block, Content } from './types';
 
 export interface CompareRow {

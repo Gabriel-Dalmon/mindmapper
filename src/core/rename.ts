@@ -1,6 +1,5 @@
 // Giving a kind, a field or a link label another name wherever it is used. One that is taken already merges the two.
-import { low } from './cells';
-import { fieldName } from './formats';
+import { fieldName, low } from './words';
 import { dropPattern, dropStyle, patternOf, setPattern, styleOf } from './kinds';
 import { kindKey } from './looks';
 import type { Board, Content, Field, Theme } from './types';

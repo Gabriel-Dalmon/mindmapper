@@ -126,3 +126,73 @@ test('they are exported on their own', async ({ app, page }) => {
     .tap();
   expect((await readFile(await (await file).path())).subarray(1, 4).toString()).toBe('PNG');
 });
+test('they are lined up, given a field and linked to one block', async ({ app, page }) => {
+  await around(app, 600);
+  await app.tool('Edit').tap();
+  await app.press('Left edges');
+  let b = await app.board();
+  expect(b.blocks[0].x).toBe(b.blocks[1].x);
+  const row = page.locator('#sheet').getByRole('group', { name: 'Set a field' });
+  await row.getByLabel('Name').fill('status');
+  await row.getByLabel('Value').fill('done');
+  await page.keyboard.press('Enter');
+  b = await app.board();
+  expect(b.blocks.map((k) => k.fields.length)).toEqual([1, 1, 0, 0, 0]);
+  expect(b.blocks[1].fields).toEqual([{ name: 'status', value: 'done' }]);
+  await app.press('Link to…');
+  await expect(page.locator('#banner')).toContainText('from 2 blocks');
+  await app.block('Moor').tap();
+  await expect(page.locator('#toast')).toContainText('1 link to Moor'); // the Keep was linked already
+  expect((await app.board()).links).toHaveLength(3);
+  await expect(app.block('Moor')).toHaveClass(/sel/);
+});
+test('they move to another board together', async ({ app, page }) => {
+  await around(app, 600);
+  await app.tool('Edit').tap();
+  await app.press('Move to board…');
+  await expect(page.locator('#sheet')).toContainText('2 blocks. Shortcuts to them will follow');
+  await page.locator('#f-stay').uncheck();
+  await app.press('New board');
+  await expect(page.locator('#toast')).toContainText('2 blocks moved to a new board');
+  const there = (await app.saved()).find((b) => b.id !== 'w')!;
+  expect(there.blocks.map((k) => k.title)).toEqual(['Mill', 'Keep']);
+  expect(there.links.map((l) => l.label)).toEqual(['road']);
+  expect((await app.board()).blocks).toHaveLength(3);
+  await page.locator('#toast button').tap();
+  expect((await app.board()).blocks).toHaveLength(5);
+});
+test('a selected block is duplicated from the toolbar', async ({ app, page }) => {
+  await app.block('Mill').tap();
+  await app.tool('Duplicate').tap();
+  await expect(page.locator('#sheet')).toBeHidden();
+  const b = await app.board();
+  expect(b.blocks.filter((k) => k.title === 'Mill')).toHaveLength(2);
+  await expect(page.locator('.b.sel')).toHaveAttribute('data-id', b.blocks.at(-1)!.id);
+});
+test('a moved block snaps to others only when that is switched on', async ({ app, page }) => {
+  // Moor is dragged so that its left edge comes near that of Keep
+  const drag = async (ask?: () => Promise<void>) => {
+    const keep = (await app.block('Keep').boundingBox())!,
+      moor = (await app.block('Moor').boundingBox())!;
+    await app.block('Moor').tap();
+    const [x, y] = await app.at(app.block('Moor'));
+    await app.send('touchStart', [{ x, y, id: 0 }]);
+    for (const k of [0.5, 1]) {
+      await app.send('touchMove', [{ x: x + (keep.x - moor.x + 4) * k, y: y - 60 * k, id: 0 }]);
+      await page.waitForTimeout(40);
+    }
+    await ask?.();
+    await app.send('touchEnd', []);
+    const { blocks } = await app.board();
+    return blocks.find((k) => k.id === 'c')!.x - blocks.find((k) => k.id === 'b')!.x;
+  };
+  expect(await drag(() => expect(page.locator('.guide')).toHaveCount(0))).toBeGreaterThan(1);
+  await page.locator('#undo').tap();
+  await page.locator('#boards').tap();
+  await page.locator('#f-snap').check();
+  await app.press('Done');
+  expect(await drag(() => expect(page.locator('.guide').first()).toBeVisible())).toBe(0);
+  await page.reload();
+  await page.locator('#boards').tap();
+  await expect(page.locator('#f-snap')).toBeChecked();
+});

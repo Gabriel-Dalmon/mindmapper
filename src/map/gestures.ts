@@ -2,16 +2,22 @@
 // Touch: one finger pans from anywhere, two zoom. A block moves by its handle, after a long press, or (small blocks) once selected.
 // Mouse: any block drags. Every new first finger resets the state, so a lost finger-up can never jam the map.
 import { change, S } from '../core/store';
-import { find, isRegion, must, ownSize, PAD, reflow, within } from '../core/layout';
+import { find, must } from '../core/tree';
+import { isRegion, ownSize } from '../core/layout';
+import { reflow } from '../core/spacing';
 import { contains } from '../core/shape';
 import type { Box, Rect, Spot } from '../core/types';
-import { select } from '../state/actions';
+import { boxOf, dropAll, insideOf } from '../core/several';
+import { snap } from '../core/snap';
+import { select } from '../state/moving';
 import { dropGrip, gripAt, pullGrip, tapGrip, type Held } from '../state/links';
-import { drop as dropPicked, isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state/several';
+import { isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state/several';
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
-import { ui, type Lift } from '../state/ui';
+import { doing, ui, type Lift } from '../state/ui';
 import { $ } from '../dom';
-import { box, camera, forgetFrame, scene, toWorld, view, zoom } from './camera';
+import { between, noClick, noLateClicks, onLeave } from './fingers';
+import { camera, toWorld } from './camera';
+import { scene } from './scene';
 
 /** What the map tells the app. */
 export interface Handlers {
@@ -110,6 +116,12 @@ function letGo(was: Drag | null) {
   if (was?.move) ui.setState({ lift: null });
   else if (was?.size && was.moved) change((b) => reflow(b, was.id!), was.size.key);
 }
+/** From here on the finger draws a box around blocks, to choose them as well as those in `before`. */
+function startBox(drag: Drag, before: Set<string>) {
+  drag.mode = 'box';
+  drag.around = { from: toWorld(drag.px, drag.py), before };
+  edge();
+}
 /** Draws the box where the finger is now. Straight to the page, as it moves with every frame. */
 function drawBox(drag: Drag, { from, before }: NonNullable<Drag['around']>) {
   const to = toWorld(drag.x, drag.y),
@@ -134,7 +146,7 @@ function endBox(back?: Set<string>) {
 }
 function grab(drag: Drag, id: string) {
   const frozen = scene(),
-    several = now().picked ? tops() : undefined;
+    all = doing('pick') ? tops() : [id];
   unpress();
   drag.mode = 'move';
   drag.id = id;
@@ -145,8 +157,9 @@ function grab(drag: Drag, id: string) {
     start: toWorld(drag.px, drag.py),
     frozen,
     into: now().root,
-    set: new Set([...frozen.keys()].filter((k) => (several ?? [id]).some((t) => within(S.board, k, t)))),
-    ...(several ? { tops: several } : {}),
+    guides: [],
+    tops: all,
+    set: insideOf(S.board, all),
   };
   ui.setState({ lift: drag.move });
   navigator.vibrate?.(12);
@@ -182,77 +195,62 @@ function edge() {
   // runs while a block is held: follow the finger, scroll at the edges
   cancelAnimationFrame(raf);
   if (!drag?.move && !drag?.around) return;
-  const r = box(),
+  const r = camera.box(),
     s = (v: number, lo: number, hi: number) => (v < lo + 36 ? 7 : v > hi - 36 ? -7 : 0);
   if (drag.moved) {
     const ex = s(drag.x, r.left, r.right),
       ey = s(drag.y, r.top, r.bottom);
     if (ex || ey) {
-      camera.x += ex;
-      camera.y += ey;
-      view();
+      camera.move(ex, ey);
     }
   }
   if (drag.move) follow(drag, drag.move);
   else if (drag.around) drawBox(drag, drag.around);
   raf = requestAnimationFrame(edge);
 }
+/** The same way, but so that it lines up with the blocks in sight it would stand among. */
+function lineUp({ frozen, tops, set }: Move, { dx, dy }: { dx: number; dy: number }, into: string | null) {
+  const mine = boxOf(frozen, tops)!,
+    r = camera.box(),
+    from = toWorld(r.left, r.top),
+    to = toWorld(r.right, r.bottom),
+    others = [...frozen.values()].filter(
+      (o) =>
+        o.visible &&
+        !set.has(o.b.id) &&
+        (o.b.parent || null) === into &&
+        o.x < to.x &&
+        o.y < to.y &&
+        o.x + o.w > from.x &&
+        o.y + o.h > from.y,
+    ),
+    by = snap({ ...mine, x: mine.x + dx, y: mine.y + dy }, others, 8 / camera.z);
+  return { dx: dx + by.dx, dy: dy + by.dy, guides: by.guides };
+}
 function follow(drag: Drag, m: Move) {
   const p = toWorld(drag.x, drag.y),
-    dx = p.x - m.start.x,
-    dy = p.y - m.start.y,
-    into = drag.moved ? target(drag, m) : now().root;
+    into = drag.moved ? target(drag, m) : now().root,
+    to = { dx: p.x - m.start.x, dy: p.y - m.start.y },
+    { dx, dy, guides } = drag.moved && now().snap ? lineUp(m, to, into) : { ...to, guides: [] };
   if (dx !== m.dx || dy !== m.dy || into !== m.into) {
-    drag.move = { ...m, dx, dy, into };
+    drag.move = { ...m, dx, dy, into, guides };
     ui.setState({ lift: drag.move });
   }
 }
-function drop(was: Drag, { id, into, frozen, start, tops }: Move) {
-  const r = frozen.get(id)!,
-    p = toWorld(was.x, was.y),
-    dx = p.x - start.x,
-    dy = p.y - start.y;
+function drop(was: Drag, { id, into, dx, dy, tops }: Move) {
   drag = null;
   cancelAnimationFrame(raf);
   dwell = null;
-  ui.setState({ lift: null });
-  if (!was.moved) return;
-  const before = must(S.board, id).parent;
-  if (tops) {
-    // over the place it came from, each stays in its own
-    const stay = (into || null) === (before || null) || (!tops.includes(id) && into === now().root);
-    dropPicked({ dx, dy, into, stay });
+  if (was.moved) {
+    const { root } = now(),
+      before = must(S.board, id).parent || null,
+      // over the place it came from, each stays in its own
+      stay = into === before || (!tops.includes(id) && into === root);
+    change((b) => dropAll(b, scene(), root, tops, { dx, dy, into, stay }));
     if (!stay) on.moved(id, into);
-    return;
   }
-  change((b) => {
-    const it = must(b, id),
-      to = into && frozen.get(into);
-    it.parent = into || null;
-    // where its own corner is now; it may be drawn further out than that
-    const x = r.x - r.sx + dx,
-      y = r.y - r.sy + dy;
-    if (!to) {
-      it.x = x;
-      it.y = y;
-    } else if (to.box || (isRegion(to.b) && to.open)) {
-      it.x = x - to.x - to.ox;
-      it.y = y - to.y - to.oy;
-    } else {
-      const ks = b.blocks.filter((k) => k.parent === into && k !== it);
-      it.x = 0;
-      it.y = ks.length ? Math.max(...ks.map((k) => k.y + frozen.get(k.id)!.h)) + PAD : 0;
-    }
-    it.x = Math.round(it.x);
-    it.y = Math.round(it.y);
-    reflow(b, id);
-  });
-  if ((into || null) !== (before || null)) on.moved(id, into);
+  ui.setState({ lift: null });
 }
-const startPinch = () => {
-  const [a, b] = [...pts.values()];
-  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-};
 function down(e: PointerEvent) {
   const at = e.target as Element;
   if (at.closest('#toast,#detail,#legend') || e.button > 1) return;
@@ -260,8 +258,9 @@ function down(e: PointerEvent) {
   try {
     stage.setPointerCapture(e.pointerId);
   } catch {}
+  // on what was touched as well, because a redraw may take it off the page before the finger is lifted
   if (e.pointerType === 'touch') at.addEventListener('touchend', noClick, { once: true, passive: false });
-  forgetFrame();
+  camera.forgetFrame();
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   const typing = document.activeElement;
   if (typing instanceof HTMLElement && typing.closest('#sheet')) typing.blur();
@@ -272,7 +271,7 @@ function down(e: PointerEvent) {
     const was = drag;
     drag = null;
     letGo(was);
-    pinch = startPinch();
+    pinch = between(pts);
     return;
   }
   if (pts.size > 2) return;
@@ -291,7 +290,7 @@ function down(e: PointerEvent) {
     moved: false,
     lift: false,
   });
-  if (now().shaping) {
+  if (doing('shape')) {
     drag = { ...fresh(), hold: holdAt(toWorld(e.clientX, e.clientY)) };
     return;
   }
@@ -312,9 +311,10 @@ function down(e: PointerEvent) {
     r = scene().get(id ?? ''),
     mouse = e.pointerType === 'mouse',
     fold = !!at.closest('.fold'),
-    aiming = !!(now().linking || now().drawing);
-  if (mouse && e.shiftKey && !aiming && !now().picked) startPicking(now().sel ? [now().sel!] : []);
-  const picking = !!now().picked;
+    aiming = !!(doing('link') || doing('arrow')),
+    { sel } = now();
+  if (mouse && e.shiftKey && !now().task) startPicking(sel ? [sel] : []);
+  const picking = !!doing('pick');
   drag = {
     ...fresh(),
     id,
@@ -350,9 +350,7 @@ function down(e: PointerEvent) {
     hold = setTimeout(() => {
       if (drag?.mode !== 'press') return;
       startPicking();
-      drag.mode = 'box';
-      drag.around = { from: toWorld(drag.px, drag.py), before: new Set() };
-      edge();
+      startBox(drag, new Set());
     }, 480);
 }
 function move(e: PointerEvent) {
@@ -361,10 +359,10 @@ function move(e: PointerEvent) {
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch) {
     if (pts.size < 2) return;
-    const n = startPinch();
+    const n = between(pts);
     camera.x += n.x - pinch.x;
     camera.y += n.y - pinch.y;
-    zoom(n.d / pinch.d, n.x, n.y);
+    camera.zoom(n.d / pinch.d, n.x, n.y);
     pinch = n;
     return;
   }
@@ -378,7 +376,7 @@ function move(e: PointerEvent) {
   if (drag.hold) {
     if (first) {
       drag.mode = 'dot';
-      takeHold(drag.hold);
+      drag.hold = takeHold(drag.hold);
     }
     // it keeps its distance from the finger, which would hide it otherwise
     const { p } = drag.hold;
@@ -403,19 +401,15 @@ function move(e: PointerEvent) {
   }
   if (drag.mode === 'press' && first) {
     unpress();
-    if (now().picked && !drag.lift) {
-      drag.mode = 'box';
-      drag.around = { from: toWorld(drag.px, drag.py), before: now().picked! };
-      edge();
-    } else if (drag.lift && drag.id) {
-      if (!now().picked) select(drag.id);
+    const chosen = doing('pick')?.ids;
+    if (chosen && !drag.lift) startBox(drag, chosen);
+    else if (drag.lift && drag.id) {
+      if (!chosen) select(drag.id);
       grab(drag, drag.id);
       on.select();
     } else {
       drag.mode = 'pan';
-      camera.x += drag.x - drag.px;
-      camera.y += drag.y - drag.py;
-      view();
+      camera.move(drag.x - drag.px, drag.y - drag.py);
       return;
     }
   }
@@ -424,7 +418,7 @@ function move(e: PointerEvent) {
     camera.y += e.clientY - old.y;
     drag.trail.push([performance.now(), e.clientX, e.clientY]);
     if (drag.trail.length > 6) drag.trail.shift();
-    view();
+    camera.draw();
   }
   if (drag.move) return follow(drag, drag.move);
   if (drag.size) {
@@ -456,7 +450,7 @@ function coast(trail: Drag['trail']) {
     const k = Math.exp(-dt / 180);
     vx *= k;
     vy *= k;
-    view();
+    camera.draw();
     glide = Math.hypot(vx, vy) > 0.03 ? requestAnimationFrame(go) : 0;
   };
   glide = requestAnimationFrame(go);
@@ -480,7 +474,7 @@ function up(e: PointerEvent) {
   if (pinch) {
     // lifting one of two fingers carries on as a pan
     if (pts.size >= 2) {
-      pinch = startPinch();
+      pinch = between(pts);
       return;
     }
     pinch = null;
@@ -514,6 +508,7 @@ function up(e: PointerEvent) {
     }
     d.x = e.clientX;
     d.y = e.clientY;
+    follow(d, d.move);
     drop(d, d.move);
     if (!d.moved && d.was !== undefined) {
       select(d.was);
@@ -538,13 +533,19 @@ function up(e: PointerEvent) {
     if (performance.now() - d.t > 260 || Math.hypot(d.x - d.px, d.y - d.py) > TAP) return coast(d.trail);
     camera.x = d.vx;
     camera.y = d.vy;
-    view(); // a short wobble was meant as a tap
+    camera.draw(); // a short wobble was meant as a tap
   }
   const p = toWorld(d.px, d.py);
-  if (now().shaping) return tapHold(d.hold, p);
-  if (now().drawing) return on.drawTo(p);
-  if (now().picked) return d.id ? togglePick(d.id) : pick(new Set());
-  if (now().linking) return on.linkTo(d.id, p);
+  switch (now().task?.name) {
+    case 'shape':
+      return tapHold(d.hold, p);
+    case 'arrow':
+      return on.drawTo(p);
+    case 'pick':
+      return d.id ? togglePick(d.id) : pick(new Set());
+    case 'link':
+      return on.linkTo(d.id, p);
+  }
   if (d.id && d.fold) return foldTap(d.id);
   if (d.id && d.ref) return on.tapRef(d.id, d.ref);
   if (d.id) return on.tap(d.id);
@@ -555,40 +556,24 @@ function up(e: PointerEvent) {
   if (twice) on.create(p);
   else on.clear(p);
 }
-// Cancel the late click a touch produces, or it lands on a panel that just opened. The listener sits on the touched element
-// because a redraw may detach it before touchend. Do not cancel touchstart: browsers then deliver every move a frame late.
-const noClick = (e: Event) => {
-  if (e.cancelable) e.preventDefault();
-};
 function wheel(e: WheelEvent) {
   e.preventDefault();
-  if (e.ctrlKey || e.metaKey) return zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY);
-  camera.x -= e.deltaX;
-  camera.y -= e.deltaY;
-  view();
+  if (e.ctrlKey || e.metaKey) return camera.zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY);
+  camera.move(-e.deltaX, -e.deltaY);
 }
 /** Starts listening. These are the browser's own events, not React's, because some of them must be cancelled. */
 export function attach(el: HTMLElement, handlers: Handlers) {
   stage = el;
   on = handlers;
   const end = new AbortController(),
-    { signal } = end,
-    active = { signal, passive: false };
+    { signal } = end;
   el.addEventListener('pointerdown', down, { signal });
   el.addEventListener('pointermove', move, { signal });
   el.addEventListener('pointerup', up, { signal });
   el.addEventListener('pointercancel', up, { signal });
-  el.addEventListener(
-    'touchend',
-    (e) => !(e.target as Element).closest('#toast,#detail,#legend') && noClick(e),
-    active,
-  );
-  // Without this the browser thinks a flick is still scrolling and swallows the next tap, wherever it lands.
-  el.addEventListener('touchmove', noClick, active);
-  el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
-  el.addEventListener('wheel', wheel, active);
-  addEventListener('blur', reset, { signal });
-  document.addEventListener('visibilitychange', () => document.hidden && reset(), { signal });
+  noLateClicks(el, '#toast,#detail,#legend', signal);
+  el.addEventListener('wheel', wheel, { signal, passive: false });
+  onLeave(reset, signal);
   return () => {
     end.abort();
     reset();

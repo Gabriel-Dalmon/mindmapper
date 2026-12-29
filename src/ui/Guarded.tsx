@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { note } from '../core/guard';
+import { note } from '../guard';
 import { Button } from './controls';
 
 /** Keeps a fault in one part of the screen from taking the rest down with it. */

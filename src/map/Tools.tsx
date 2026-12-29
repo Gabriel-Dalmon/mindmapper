@@ -1,4 +1,4 @@
-import { hideToast, plural } from '../state/actions';
+import { hideToast, plural } from '../state/messages';
 import { useUi } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Icon, type IconName } from '../ui/Icon';

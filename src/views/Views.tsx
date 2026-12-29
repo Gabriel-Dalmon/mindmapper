@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
-import { kidsOf } from '../core/layout';
+import { kidsOf } from '../core/tree';
 import { S } from '../core/store';
-import { foldAll, openPanel, tidy } from '../state/actions';
+import { foldAll, tidy } from '../state/edits';
+import { openPanel } from '../state/messages';
 import { useBoard, useUi } from '../state/ui';
 import { Button, Chips, Segmented, TextInput } from '../ui/controls';
 import { Guarded } from '../ui/Guarded';

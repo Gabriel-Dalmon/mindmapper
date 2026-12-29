@@ -1,5 +1,6 @@
 // Projects: a name for a set of boards, and where each stands on the project's own map. Each has a key of its own,
 // so boards say nothing about it. A board is in one project at most.
+import { makeId, dump, frozen, kept, PROJECT, put, remove } from './storage';
 import {
   bringPatterns,
   cleanKinds,
@@ -12,9 +13,9 @@ import {
 } from './kinds';
 import { firstPattern, kindKey, readProjectThemes } from './looks';
 import { themed } from './theme';
-import { find } from './layout';
+import { find } from './tree';
 import { keyOf } from './refs';
-import { dump, edit, get, makeId, prepare, PROJECT, put, projectsAt, remove } from './store';
+import { boardOf, edit, prepare } from './store';
 import type { Block, Board, Content, Loose, Project, Theme } from './types';
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
@@ -44,13 +45,25 @@ const parsed = (id: string, raw: string | null) => {
     return null;
   }
 };
-export const projects = () =>
+export const projects = kept([PROJECT], () =>
   dump(PROJECT)
     .map((d) => parsed(d.id, d.raw))
     .filter((p) => p !== null)
-    .sort((a, b) => a.name.localeCompare(b.name));
-export const project = (id: string | null | undefined) => (id ? parsed(id, get(PROJECT + id)) : null);
-export const projectOf = (board: string) => projects().find((p) => p.boards.some((b) => b.id === board));
+    .map(frozen)
+    .sort((a, b) => a.name.localeCompare(b.name)),
+);
+export const project = (id: string | null | undefined) => projects().find((p) => p.id === id) ?? null;
+/** The project of each board, asked for on every layout. The first by name, should two hold the same one. */
+const homes = kept(
+  [PROJECT],
+  () =>
+    new Map(
+      projects()
+        .flatMap((p) => p.boards.map((b) => [b.id, p] as const))
+        .reverse(),
+    ),
+);
+export const projectOf = (board: string) => homes().get(board);
 /** False when storage refused. */
 export const saveProject = (p: Project) => put(PROJECT + p.id, JSON.stringify({ ...p, updated: Date.now() }));
 export function createProject(name: string, boards: string[] = []) {
@@ -80,13 +93,7 @@ export function giveKind(board: Board, b: Block) {
   if (first && !others && !patternOf(patterns(board), b.kind)) setPattern(board, first);
   followKind(patterns(board), b);
 }
-// Asked for on every layout, so it is only read again after a project changed.
-let known: { at: number; by: Map<string, Theme | undefined> } = { at: -1, by: new Map() };
-readProjectThemes((id) => {
-  if (known.at !== projectsAt) known = { at: projectsAt, by: new Map() };
-  if (!known.by.has(id)) known.by.set(id, projectOf(id));
-  return known.by.get(id);
-});
+readProjectThemes((id) => homes().get(id));
 export const withPatterns = <T extends Theme & { id: string }>(board: T): T => {
   const { kinds, linkStyles } = patterns(board);
   return kinds || linkStyles ? { ...board, ...(kinds && { kinds }), ...(linkStyles && { linkStyles }) } : board;
@@ -109,18 +116,15 @@ export function moveBoard(id: string, to: string | null) {
       const p: Project = { ...into, boards: [...into.boards, { id }] };
       // what its kinds start with holds for the project too; how they look stays the board's own
       const starts = (b: Board) => (b.kinds ?? []).filter((k) => k.fields.length || (k.color && !k.linked));
-      edit(
-        id,
-        (b) =>
-          bringPatterns(p, {
-            kinds: starts(b).map(({ name, fields, color, linked }) => ({
-              name,
-              fields,
-              ...(color && !linked ? { color } : {}),
-            })),
-          }),
-        true,
-      );
+      const b = boardOf(id);
+      if (b)
+        bringPatterns(p, {
+          kinds: starts(b).map(({ name, fields, color, linked }) => ({
+            name,
+            fields,
+            ...(color && !linked ? { color } : {}),
+          })),
+        });
       saveProject(p);
     }
   }
@@ -129,7 +133,7 @@ export function moveBoard(id: string, to: string | null) {
 /** Its boards stay. Returns a way back. */
 export function removeProject(p: Project) {
   for (const b of p.boards) takeAlong(b.id, p);
-  return remove(p.id, PROJECT);
+  return remove(PROJECT + p.id);
 }
 
 /** The project's boards that are still there, in its own order. */

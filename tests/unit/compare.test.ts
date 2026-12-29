@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { sideBySide } from '../../src/core/compare';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { readPlan, savePlan } from '../../src/core/present';
 import type { Board } from '../../src/core/types';
 

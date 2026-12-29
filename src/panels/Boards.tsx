@@ -1,19 +1,26 @@
+import { BOARD, remove } from '../core/storage';
 import { useState } from 'react';
-import { parse, STRUCTURES } from '../core/formats';
+import { parse } from '../core/markdown';
+import { STRUCTURES } from '../core/clean';
 import { boardsIn, projectOf, projects } from '../core/projects';
-import { change, open, remove, S } from '../core/store';
+import { change, open, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
 import type { Board, Project } from '../core/types';
-import { boardsChanged, closePanel, openAny, openPanel, plural, setStructure, setTint, toast } from '../state/actions';
+import { closePanel, openPanel, plural, toast } from '../state/messages';
+import { openAny } from '../state/files';
+import { setSnap } from '../state/look';
+import { setStructure } from '../state/edits';
+import { setTint } from '../state/moving';
 import { newProject, openAtlas, showBoard, startBoard, useProject } from '../state/projects';
 import { useBoard, useUi } from '../state/ui';
-import { Button, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
+import { Button, Check, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { BackupReminder, BackupSection } from './Backup';
 import { ProjectList } from './Projects';
 import { BoardPointers } from './Refs';
-import { Results, useBoards } from './Search';
+import { Results } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 import { OwnStarters } from './Templates';
 import { StartProject } from './Starters';
@@ -144,11 +151,21 @@ function Overview({ rename, home }: { rename?: boolean; home: Project | null }) 
       </Row>
       <StartProject />
       <ThemePicker />
+      <Snapping />
       <BackupSection />
       <Row>
         <Button onClick={() => openPanel({ name: 'problem' })}>Report a problem</Button>
       </Row>
     </>
+  );
+}
+function Snapping() {
+  const on = useUi((s) => s.snap);
+  return (
+    <Check id="f-snap" checked={on} onPick={setSnap}>
+      Snap to other blocks
+      <small>A block you move lines up with those around it.</small>
+    </Check>
   );
 }
 /** Colours on the map only: the blocks keep their own. */
@@ -213,14 +230,12 @@ function BoardList({ all }: { all: Board[] }) {
   const board = useBoard(),
     atlas = useUi((s) => s.atlas);
   const discard = (b: Board) => {
-    const back = remove(b.id),
+    const back = remove(BOARD + b.id),
       current = b.id === S.board.id;
     if (current) openAny();
-    boardsChanged();
     toast(`Deleted ${b.name}`, 'Undo', () => {
       back();
       if (current) open(b.id);
-      boardsChanged();
     });
   };
   const about = (b: Board) =>

@@ -1,17 +1,18 @@
+import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { accept, ignore, mentionAt, named, suggestions, unaccept, unignore } from '../../src/core/mentions';
 import { pathBetween } from '../../src/core/path';
 import { kept, tagged, untold } from '../../src/core/tags';
 import * as store from '../../src/core/store';
 import type { Loose } from '../../src/core/types';
 
-const put = (id: string, data: Loose) =>
-  store.put(store.BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
+const save = (id: string, data: Loose) =>
+  put(BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
 const all = () => ['world', 'cast'].map((id) => store.list().find((b) => b.id === id)!);
 beforeEach(() => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
-  put('world', {
+  for (const { id } of dump('')) remove(id);
+  save('world', {
     name: 'World',
     blocks: [
       {
@@ -25,7 +26,7 @@ beforeEach(() => {
       { id: 'g2', title: 'Guard' },
     ],
   });
-  put('cast', {
+  save('cast', {
     name: 'Cast',
     blocks: [
       { id: 'k', title: 'Kay' },

@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { arrange, kidsOf, layout, randomColor, reflow, rootOf, within, wrap } from '../../src/core/layout';
-import { parse, STRUCTURES } from '../../src/core/formats';
+import { arrange, reflow } from '../../src/core/spacing';
+import { kidsOf, rootOf, within } from '../../src/core/tree';
+import { layout } from '../../src/core/layout';
+import { randomColor } from '../../src/core/palette';
+import { wrap } from '../../src/core/text';
+import { parse } from '../../src/core/markdown';
+import { STRUCTURES } from '../../src/core/clean';
 import { prepare } from '../../src/core/store';
 import { TEMPLATES } from '../../src/core/templates';
 import type { Content } from '../../src/core/types';

@@ -1,9 +1,10 @@
 // Project templates: whole sets of boards to start a project from. Each has one key of its own, so nothing takes its boards for boards.
-import { clean } from './formats';
+import { makeId, frozen, kept, BOARD, PROJECT, STARTER, dump, put, remove, writeAll } from './storage';
+import { clean } from './clean';
 import { bare } from './own';
 import { boardsIn, cleanProject, nameFor } from './projects';
 import { repoint, setRefs } from './refs';
-import { BOARD, dump, makeId, prepare, PROJECT, put, remove, STARTER, writeAll } from './store';
+import { prepare } from './store';
 import type { Board, Content, Loose, Project } from './types';
 
 export interface Starter extends Project {
@@ -26,11 +27,13 @@ const read = (id: string, raw: string | null) => {
     return null;
   }
 };
-export const starters = (): Starter[] =>
+export const starters = kept([STARTER], (): Starter[] =>
   dump(STARTER)
     .map((d) => read(d.id, d.raw))
     .filter((t) => t !== null)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .map(frozen)
+    .sort((a, b) => a.name.localeCompare(b.name)),
+);
 /** Keeps a project as a template: all of it, or only its structure. False when storage refused. */
 export function saveStarter(p: Project, all: Board[], name: string, structure: boolean) {
   const boards = boardsIn(p, all),
@@ -53,7 +56,7 @@ export function saveStarter(p: Project, all: Board[], name: string, structure: b
   };
   return put(STARTER + id, JSON.stringify(t));
 }
-export const removeStarter = (id: string) => remove(id, STARTER);
+export const removeStarter = (id: string) => remove(STARTER + id);
 /** A new project with new boards. Refs between them follow. Null when storage refused, and then nothing was made. */
 export function startFrom(t: Starter) {
   const ids = new Map(t.content.map((b) => [b.id, makeId()])),

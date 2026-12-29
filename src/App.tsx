@@ -1,17 +1,19 @@
 import { useLayoutEffect, useRef } from 'react';
-import { find, nameOf, rootOf } from './core/layout';
+import { find, nameOf, rootOf } from './core/tree';
 import { redo, S, undo } from './core/store';
 import { Atlas } from './map/Atlas';
 import { BoardMap } from './map/BoardMap';
 import { fit } from './map/camera';
 import { Tool, type ToolProps } from './map/Tools';
 import { PanelHost } from './panels/Panel';
-import { addNext, editBlock, enter, openPanel, select, startLink, startWalk } from './state/actions';
-import { cancelArrow } from './state/links';
+import { addNext, editBlock, endTask, enter, select, startLink } from './state/moving';
+import { duplicate } from './state/edits';
+import { openPanel } from './state/messages';
+import { startWalk } from './state/walking';
 import { openAtlas, useProject } from './state/projects';
 import { deletePicked, duplicatePicked, stopPicking } from './state/several';
 import { cancelShape, closeShape, finishShape, isSoft, removeDot, toggleSoft, undoDot } from './state/shape';
-import { ui, useBoard, useUi } from './state/ui';
+import { doing, ui, useBoard, useDoing, useUi } from './state/ui';
 import { Button } from './ui/controls';
 import { Guarded } from './ui/Guarded';
 import { Icon } from './ui/Icon';
@@ -61,8 +63,8 @@ function Crumbs({ inert }: { inert: boolean }) {
   const goTo = (r: string | null) => {
     const from = path[r ? path.indexOf(r) + 1 : 0];
     enter(r);
-    const { linking, panel } = ui.getState();
-    if (!linking && from && panel?.name !== 'sort') select(from);
+    const { panel } = ui.getState();
+    if (!doing('link') && from && panel?.name !== 'sort') select(from);
   };
   return (
     <div
@@ -87,34 +89,32 @@ function Crumbs({ inert }: { inert: boolean }) {
 function Toolbar({ inert }: { inert: boolean }) {
   const board = useBoard(),
     id = useUi((s) => s.sel),
-    linking = useUi((s) => s.linking),
-    picked = useUi((s) => s.picked),
-    shaping = useUi((s) => s.shaping),
-    drawing = useUi((s) => !!s.drawing);
+    task = useUi((s) => s.task);
   let tools: ToolProps[];
-  if (shaping) {
-    const soft = isSoft(shaping);
+  if (task?.name === 'shape') {
+    const soft = isSoft(task);
     tools = [
       { icon: 'close', text: 'Cancel', onPick: cancelShape },
-      { icon: 'undo', text: 'Undo', onPick: undoDot, off: !shaping.past.length },
-      ...(shaping.closed
+      { icon: 'undo', text: 'Undo', onPick: undoDot, off: !task.past.length },
+      ...(!task.placing
         ? ([
             {
               icon: soft ? 'corner' : 'curve',
               text: soft ? 'Sharp' : 'Smooth',
               onPick: toggleSoft,
-              off: !!shaping.link && shaping.dots.length < 3,
+              off: !!task.link && task.dots.length < 3,
             },
-            { icon: 'minus', text: 'Remove', onPick: removeDot, off: shaping.at === null },
+            { icon: 'minus', text: 'Remove', onPick: removeDot, off: task.at === null },
             { icon: 'done', text: 'Done', onPick: finishShape, main: true },
           ] satisfies ToolProps[])
         : ([
-            { icon: 'done', text: 'Close shape', onPick: closeShape, main: true, off: shaping.dots.length < 3 },
+            { icon: 'done', text: 'Close shape', onPick: closeShape, main: true, off: task.dots.length < 3 },
           ] satisfies ToolProps[])),
     ];
-  } else if (drawing) tools = [{ icon: 'close', text: 'Cancel arrow', onPick: cancelArrow }];
-  else if (picked) {
-    const off = !picked.size;
+  } else if (task?.name === 'arrow') tools = [{ icon: 'close', text: 'Cancel arrow', onPick: endTask }];
+  else if (task?.name === 'link') tools = [{ icon: 'close', text: 'Cancel link', onPick: endTask }];
+  else if (task?.name === 'pick') {
+    const off = !task.ids.size;
     tools = [
       { icon: 'done', text: 'Done', onPick: stopPicking },
       { icon: 'edit', text: 'Edit', onPick: () => openPanel({ name: 'several' }), off },
@@ -122,16 +122,15 @@ function Toolbar({ inert }: { inert: boolean }) {
       { icon: 'share', text: 'Export', onPick: () => openPanel({ name: 'export' }), off },
       { icon: 'bin', text: 'Delete', onPick: deletePicked, off },
     ];
-  } else if (linking) tools = [{ icon: 'close', text: 'Cancel link', onPick: () => ui.setState({ linking: null }) }];
-  else if (id)
+  } else if (id)
     tools = [
       { icon: 'edit', text: 'Edit', onPick: () => editBlock(id) },
       { icon: 'next', text: 'Next', onPick: () => addNext(id), main: true },
-      { icon: 'link', text: 'Link', onPick: () => startLink(id) },
+      { icon: 'link', text: 'Link', onPick: () => startLink([id]) },
       find(board, id)?.graph
         ? { icon: 'into', text: 'Open', onPick: () => enter(id) }
         : { icon: 'add', text: 'Inside', onPick: () => openPanel({ name: 'add', parent: id }) },
-      { icon: 'walk', text: 'Walk', onPick: () => startWalk(id) },
+      { icon: 'copy', text: 'Duplicate', onPick: () => duplicate(id) },
     ];
   else
     tools = [
@@ -152,7 +151,7 @@ function Toolbar({ inert }: { inert: boolean }) {
 export function App() {
   const full = useUi((s) => s.views || !!s.walk || !!s.show), // a full-screen view: nothing behind it can be reached
     covered = useUi((s) => !!s.atlas) || full, // panels open over a project's map
-    drawing = useUi((s) => !!s.shaping);
+    drawing = !!useDoing('shape');
   return (
     <Guarded part="app">
       <Header inert={covered || drawing} />

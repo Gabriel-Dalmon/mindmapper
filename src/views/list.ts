@@ -1,4 +1,5 @@
 // A project's list of blocks: what it shows, and typing in place. What is typed is kept when the cell is left.
+import { get, put } from '../core/storage';
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import {
@@ -12,15 +13,15 @@ import {
   type Row,
   type Step,
 } from '../core/blocklist';
-import { low, valueOf, type Column } from '../core/cells';
-import { fieldName } from '../core/formats';
-import { find } from '../core/layout';
+import { valueOf, type Column } from '../core/cells';
+import { fieldName, low } from '../core/words';
+import { find } from '../core/tree';
 import { project } from '../core/projects';
-import { edit as at, get, list, put } from '../core/store';
-import type { Block } from '../core/types';
+import { boardOf, list } from '../core/store';
 import { $ } from '../dom';
-import { jump, toast } from '../state/actions';
-import { openAtlas, projectsChanged, showBoard } from '../state/projects';
+import { jump } from '../state/moving';
+import { toast } from '../state/messages';
+import { openAtlas, saved, showBoard } from '../state/projects';
 import { ui, type ProjectPage } from '../state/ui';
 import { PAGE } from './state';
 
@@ -109,8 +110,7 @@ export function addBlock(board: string, title: string, kind: string) {
     const order = [...now().order, rowKey(board, step.block)];
     set({ order, last: board, steps: [...now().steps, step], page: Math.floor((order.length - 1) / PAGE) });
   }
-  projectsChanged(!!step);
-  return !!step;
+  return saved(!!step);
 }
 /** Coming back to the same project finds the list as it was left. */
 export function openList(id: string, page: ProjectPage = 'blocks') {
@@ -133,9 +133,9 @@ export function openCard({ board, b }: Row) {
 const split = (key: string) => key.split('/') as [board: string, block: string];
 function read(key: string, col: Column) {
   const [board, block] = split(key);
-  let b: Block | undefined;
-  at(board, (x) => (b = find(x, block)), true);
-  return b && valueOf({ links: [] }, b, col);
+  const home = boardOf(board),
+    b = home && find(home, block);
+  return b ? valueOf({ links: [] }, b, col) : undefined;
 }
 export const typeText = (text: string) => set({ text: text.replace(/\n/g, ' ') });
 /** Keeps what was typed. If it cannot be saved, the cell stays open with the text in it. */
@@ -149,9 +149,9 @@ export function endCell() {
     if (read(edit.key, edit.col) === undefined) return toast('This block no longer exists.');
     set({ edit });
   }
-  if (step !== null) projectsChanged(!!step);
+  if (step !== null) saved(!!step);
 }
-export function dropCell() {
+function dropCell() {
   set({ edit: null });
 }
 /** The focus waits in a spare box while the cell is drawn, so a phone keeps its keyboard up. */
@@ -178,7 +178,6 @@ export function undoCell() {
   if (!step) return;
   set({ steps: steps.slice(0, -1) });
   if (!unsetCell(step)) return toast('This block has changed since, so this cannot be undone.');
-  projectsChanged();
   const i = order.indexOf(rowKey(step.board, step.block));
   if (i >= 0) set({ page: Math.floor(i / PAGE) });
 }

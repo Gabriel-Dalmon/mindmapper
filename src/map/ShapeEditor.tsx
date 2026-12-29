@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
-import { areaOf, find, hexOf } from '../core/layout';
+import { areaOf } from '../core/spacing';
+import { find } from '../core/tree';
+import { hexOf } from '../core/palette';
 import { pathThrough, shapePath } from '../core/shape';
 import type { Board, RectMap } from '../core/types';
 import { holds, type Corner } from '../state/shape';
@@ -14,8 +16,8 @@ export function ShapeEditor({ shaping: s }: { shaping: Shaping }) {
     <div id="shaping" style={{ '--c': hexOf(s.color) } as CSSProperties}>
       <svg className="lines" aria-hidden="true">
         <path
-          className={s.link ? '' : s.closed ? 'drawn' : 'drawn open'}
-          d={pathThrough(s.dots, s.closed && !s.link)}
+          className={s.link ? '' : s.placing ? 'drawn open' : 'drawn'}
+          d={pathThrough(s.dots, !s.placing && !s.link)}
         />
         {dot &&
           all
@@ -29,7 +31,7 @@ export function ShapeEditor({ shaping: s }: { shaping: Shaping }) {
             'dot',
             h.what,
             h.what === 'dot' && h.i === s.at && 'on',
-            h.what === 'dot' && !s.closed && !h.i && s.dots.length > 2 && 'first',
+            h.what === 'dot' && s.placing && !h.i && s.dots.length > 2 && 'first',
             h.what === 'dot' && s.dots[h.i].soft && 'soft',
           ]
             .filter(Boolean)

@@ -1,5 +1,5 @@
 // How two blocks connect: the fewest steps over links, pointers on the board, and in and out of blocks.
-import { find, kidsOf } from './layout';
+import { find, kidsOf } from './tree';
 import type { Content } from './types';
 
 export interface Leg {

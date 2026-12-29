@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { find, pathOf } from '../core/layout';
+import { find, pathOf } from '../core/tree';
 import { inOrder, readPlan, savePlan, type Plan } from '../core/present';
-import { plural, startShow, untitled } from '../state/actions';
+import { plural, untitled } from '../state/messages';
+import { startShow } from '../state/walking';
 import { useBoard } from '../state/ui';
 import { Button, Check, Row } from '../ui/controls';
 import { Sheet } from './Sheet';

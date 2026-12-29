@@ -1,6 +1,7 @@
 // What a person can do with projects.
-import { touched } from '../core/backup';
+import { get } from '../core/storage';
 import {
+  atlas,
   boardsIn,
   createProject,
   moveBoard,
@@ -9,25 +10,25 @@ import {
   removeProject,
   saveProject as save,
 } from '../core/projects';
-import { nameOf } from '../core/layout';
+import { arrange } from '../core/spacing';
+import { layout } from '../core/layout';
+import { nameOf } from '../core/tree';
 import { moveOut, type How } from '../core/move';
 import { startFrom } from '../core/starters';
-import { create, get, list, open, S, undo } from '../core/store';
-import type { Board, Loose, Project } from '../core/types';
-import { boardsChanged, closePanel, openPanel, toast } from './actions';
+import { create, list, open, S, undo } from '../core/store';
+import { fitAtlas } from '../map/atlasCamera';
+import type { Board, Content, Loose, Project } from '../core/types';
+import { closePanel, openPanel, toast } from './messages';
+import { useStored } from './stored';
 import { ui, useBoard, useUi, type ProjectPage } from './ui';
 
 const FULL = 'This browser is out of storage, so nothing was saved.';
-/** After anything about a project changed. */
-export function projectsChanged(ok = true) {
-  if (!ok) return toast(FULL);
-  touched();
-  ui.setState({ looks: ui.getState().looks + 1 }); // it may say how a kind looks
-  boardsChanged();
-}
-export function saveProject(p: Project) {
-  projectsChanged(save(p));
-}
+/** Says so when storage refused. */
+export const saved = (ok: boolean) => {
+  if (!ok) toast(FULL);
+  return ok;
+};
+export const saveProject = (p: Project) => saved(save(p));
 /** The project on screen: the one whose map is open, or else the open board's. */
 export const currentProject = () => {
   const { atlas } = ui.getState();
@@ -35,17 +36,35 @@ export const currentProject = () => {
 };
 export function useProject(): Project | null {
   useBoard();
-  useUi((s) => s.boards);
   useUi((s) => s.atlas);
-  return currentProject();
+  return useStored(currentProject);
 }
 
 export function openAtlas(id: string, list: false | ProjectPage = false) {
   if (!project(id)) return toast('That project is not in this browser.');
-  ui.setState({ atlas: id, list, panel: null, linking: null, toast: null });
+  ui.setState({ atlas: id, list, panel: null, task: null, toast: null });
 }
-/** What the project's map can do for a panel over it. */
-export const map: { tidy?: () => void } = {};
+/** Keeps where every card of the project's map stands now, so that moving one never moves those that had no place of their own yet. */
+export function placeCards(
+  p: Project,
+  { blocks }: Content,
+  said: string,
+  moved?: { id: string; dx: number; dy: number },
+) {
+  const boards = p.boards.map((m) => {
+    const b = blocks.find((k) => k.id === m.id),
+      { dx, dy } = moved?.id === m.id ? moved : { dx: 0, dy: 0 };
+    return b ? { ...m, x: Math.round(b.x + dx), y: Math.round(b.y + dy) } : m;
+  });
+  saveProject({ ...p, boards });
+  toast(said, 'Undo', () => saveProject({ ...(project(p.id) ?? p), boards: p.boards }));
+}
+export function tidyAtlas(p: Project) {
+  const content = atlas(p, list());
+  arrange(content, null);
+  placeCards(p, content, 'Arranged');
+  fitAtlas(layout(content));
+}
 export const closeAtlas = () => ui.setState({ atlas: null, panel: null });
 /** Opens a board from anywhere, the one behind the project's map included. */
 export function showBoard(id: string) {
@@ -57,18 +76,15 @@ export function showBoard(id: string) {
 export function startBoard(data: Loose, into: string | null = currentProject()?.id ?? null, as?: string) {
   const id = create(data, as);
   ui.setState({ atlas: null });
-  if (into) {
-    moveBoard(id, into);
-    projectsChanged();
-  }
+  if (into) moveBoard(id, into);
   return id;
 }
 export function newProject() {
   const { atlas } = ui.getState(),
     loose = !atlas && !projectOf(S.board.id);
   const id = createProject('New project', loose ? [S.board.id] : []);
-  projectsChanged(!!id);
   if (id) openPanel({ name: 'project', id, focus: true });
+  else toast(FULL);
 }
 /** The project once more, with copies of all its boards. What leads from one to another leads between the copies. */
 export function duplicateProject(p: Project) {
@@ -80,42 +96,32 @@ export function duplicateProject(p: Project) {
       boards: p.boards.filter((m) => boards.some((b) => b.id === m.id)),
     });
   if (!did) return toast(FULL);
-  projectsChanged();
   openAtlas(did.id);
   toast(`${p.name} duplicated`);
-}
-export function putIn(board: string, to: string | null) {
-  moveBoard(board, to);
-  projectsChanged();
 }
 export function deleteProject(p: Project) {
   const back = removeProject(p);
   if (ui.getState().atlas === p.id) closeAtlas();
   else closePanel();
-  projectsChanged();
-  toast(`${p.name} deleted. Its boards are still here.`, 'Undo', () => {
-    back();
-    projectsChanged();
-  });
+  toast(`${p.name} deleted. Its boards are still here.`, 'Undo', back);
 }
-/** Moves a block of the open board to another one. A new board joins the project on screen. */
-export function sendBlock(id: string, target: Board, how: How, fresh = false) {
+/** Moves blocks of the open board to another one. A new board joins the project on screen. `ids` holds none that is inside another of them. */
+export function sendBlocks(ids: string[], target: Board, how: How, fresh = false) {
   const from = S.board,
-    title = nameOf(from, id),
+    title = ids.length > 1 ? `${ids.length} blocks` : nameOf(from, ids[0]),
     into = fresh ? projectOf(from.id)?.id : undefined;
-  const did = moveOut(id, target, how);
+  const did = moveOut(ids, target, how);
   if (!did) return toast(FULL);
   const after = S.board,
-    leave = into && moveBoard(target.id, into);
-  ui.setState({ panel: null, sel: how.stay ? id : null });
-  projectsChanged();
+    leave = into ? moveBoard(target.id, into) : null;
+  ui.setState({ panel: null, task: null, sel: how.stay && ids.length === 1 ? ids[0] : null });
   toast(`${title} moved to ${fresh ? 'a new board' : target.name}`, 'Undo', () => {
     // both sides go back together, or not at all
     if (S.board !== after || did.entries.some((e) => get(e.key) !== e.raw))
       return toast('The boards have changed since, so this cannot be undone.');
-    if (leave) leave();
+    leave?.();
     const ok = did.back();
     undo();
-    projectsChanged(ok);
+    saved(ok);
   });
 }

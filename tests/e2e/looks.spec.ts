@@ -45,8 +45,7 @@ test('a picture is added, kept small, shown while walking, and taken off', async
   expect(JSON.stringify(await app.board())).not.toContain('base64');
   await page.locator('#f-picture').setInputFiles('README.md');
   await expect(page.locator('#toast')).toContainText('This picture cannot be read');
-  await app.press('Done');
-  await app.tool('Walk').tap();
+  await app.press('Walk from here');
   await expect(page.locator('#walk .shown')).toBeVisible();
   await page.locator('#walk').getByRole('button', { name: 'Edit' }).tap();
   await app.press('Remove');

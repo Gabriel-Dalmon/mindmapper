@@ -1,52 +1,39 @@
-// Where the map is looking. Moves with every frame of a gesture, so it goes straight to the page and never through React.
+// Where the board's map is looking, and how to bring something into view.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { areaOf, extent, layout, union } from '../core/layout';
-import { tinted } from '../core/tint';
-import { get, put, S } from '../core/store';
-import type { Board, Box, RectMap, Spot } from '../core/types';
+import { areaOf } from '../core/spacing';
+import { extent } from '../core/edges';
+import { union } from '../core/layout';
+import { S } from '../core/store';
+import type { Box, Spot } from '../core/types';
 import { ui } from '../state/ui';
+import { Looking } from './looking';
+import { scene } from './scene';
 
-export const camera = { x: 0, y: 0, z: 1 };
-
-let laid: { board: Board; root: string | null; looks: number; tint: string | null; map: RectMap } | null = null;
-/** The layout on screen; worked out once per state of the board. */
-export function scene(board = S.board): RectMap {
-  const { root, looks, tint } = ui.getState();
-  if (laid?.board !== board || laid.root !== root || laid.looks !== looks || laid.tint !== tint)
-    laid = { board, root, looks, tint, map: layout(tinted(board, tint), root) };
-  return laid.map;
-}
-
-let frame: DOMRect | null = null,
-  drawnZ = 0,
-  saveT: ReturnType<typeof setTimeout>;
-export const forgetFrame = () => (frame = null);
-export const box = () => (frame ||= $('stage').getBoundingClientRect());
-addEventListener('resize', forgetFrame);
-const key = () => {
-  const { root } = ui.getState();
-  return 'blockplan.view.' + S.board.id + (root ? '.' + root : ''); // each subgraph remembers its own view
-};
-export function view() {
-  const { x, y, z } = camera,
-    grid = $('grid');
-  $('world').style.transform = `translate(${x}px,${y}px) scale(${z})`;
-  let g = 24 * z;
-  while (g < 14) g *= 2;
-  if (drawnZ !== z) {
-    drawnZ = z;
-    grid.style.backgroundSize = `${g}px ${g}px`;
-    $('stage').style.setProperty('--iz', String(Math.min(3, Math.max(0.6, 1 / z))));
-  }
-  grid.style.transform = `translate(${x % g}px,${y % g}px)`;
-  clearTimeout(saveT);
-  const k = key();
-  saveT = setTimeout(() => put(k, JSON.stringify([x, y, z])), 300);
-}
+let drawnZ = 0;
+export const camera = new Looking(
+  () => $('stage'),
+  () => {
+    const { root } = ui.getState();
+    return 'blockplan.view.' + S.board.id + (root ? '.' + root : ''); // each subgraph remembers its own view
+  },
+  ({ x, y, z }) => {
+    const grid = $('grid');
+    let g = 24 * z;
+    while (g < 14) g *= 2;
+    if (drawnZ !== z) {
+      drawnZ = z;
+      grid.style.backgroundSize = `${g}px ${g}px`;
+      $('stage').style.setProperty('--iz', String(Math.min(3, Math.max(0.6, 1 / z))));
+    }
+    grid.style.transform = `translate(${x % g}px,${y % g}px)`;
+    $('world').style.transform = `translate(${x}px,${y}px) scale(${z})`;
+  },
+);
 /** The part of the stage no panel covers. */
 function area() {
-  flushSync(() => {}); // a panel that was just opened or closed counts
+  // Where things are is read from the page, so what was just opened or closed must be on it.
+  flushSync(() => {});
   const r = $('stage').getBoundingClientRect(),
     sheet = $('sheet'),
     p = sheet.hidden ? null : sheet.getBoundingClientRect();
@@ -66,24 +53,12 @@ function whole(): Box | null {
 export function fit() {
   const b = whole(),
     a = area();
-  if (!b) Object.assign(camera, { x: a.w / 2, y: a.y + a.h / 2, z: 1 });
-  else {
-    const z = Math.min(1.2, Math.max(0.12, Math.min((a.w - 32) / b.w, (a.h - 40) / b.h)));
-    Object.assign(camera, { x: (a.w - b.w * z) / 2 - b.x * z, y: a.y + (a.h - b.h * z) / 2 - b.y * z, z });
-  }
-  view();
+  if (b) return camera.fit(b, a, { most: 1.2, dx: 32, dy: 40 });
+  Object.assign(camera, { x: a.w / 2, y: a.y + a.h / 2, z: 1 });
+  camera.draw();
 }
 /** Goes back to where this board or subgraph was last looked at. */
-export function restore() {
-  try {
-    const v = JSON.parse(get(key()) ?? 'null');
-    if (v?.length === 3 && v.every(Number.isFinite)) {
-      [camera.x, camera.y, camera.z] = v;
-      return view();
-    }
-  } catch {}
-  fit();
-}
+export const restore = () => void (camera.restore() || fit());
 /** Whether any of a block shows. */
 export function inSight(id: string) {
   const r = scene().get(id),
@@ -112,24 +87,14 @@ function centreOn(r: Box, a: ReturnType<typeof area>, at?: number) {
   camera.z = z;
   camera.x = a.w / 2 - (r.x + r.w / 2) * z;
   camera.y = a.y + (r.h * z > a.h - 24 ? 16 - r.y * z : a.h / 2 - (r.y + r.h / 2) * z);
-  view();
+  camera.draw();
 }
 /** The middle of the map, on the board. */
 export const middle = (): Spot => {
-  const r = box();
+  const r = camera.box();
   return { x: (r.width / 2 - camera.x) / camera.z, y: (r.height / 2 - camera.y) / camera.z };
 };
 export const toWorld = (x: number, y: number): Spot => {
-  const r = box();
+  const r = camera.box();
   return { x: (x - r.left - camera.x) / camera.z, y: (y - r.top - camera.y) / camera.z };
 };
-export function zoom(k: number, cx: number, cy: number) {
-  const r = box(),
-    z = Math.min(3, Math.max(0.12, camera.z * k)),
-    x = cx - r.left,
-    y = cy - r.top;
-  camera.x = x - ((x - camera.x) * z) / camera.z;
-  camera.y = y - ((y - camera.y) * z) / camera.z;
-  camera.z = z;
-  view();
-}

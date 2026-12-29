@@ -5,7 +5,7 @@ import { S } from '../core/store';
 import { isEnter } from '../dom';
 import { addBlock, useList } from '../views/list';
 import { Button, Chips, Field, Row, TextInput } from '../ui/controls';
-import { useBoards } from './Search';
+import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
 
 /** New blocks from a project's list, one after another, on any of its boards. */

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { closePanel } from '../state/actions';
+import { closePanel } from '../state/messages';
 import { Button } from '../ui/controls';
 
 /** What every panel looks like: a title that stays in sight, a way out, and the content. */

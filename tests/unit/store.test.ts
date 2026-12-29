@@ -1,3 +1,4 @@
+import { BOARD, put, remove } from '../../src/core/storage';
 import { expect, test } from 'vitest';
 import * as store from '../../src/core/store';
 
@@ -27,14 +28,14 @@ test('edits undo and redo, and quick ones of a kind undo together', () => {
 test('a deleted board comes back exactly', () => {
   const id = store.create(named('Gone')),
     raw = localStorage.getItem('blockplan.board.' + id),
-    back = store.remove(id);
+    back = remove(BOARD + id);
   expect(store.list().some((b) => b.id === id)).toBe(false);
   back();
   expect(localStorage.getItem('blockplan.board.' + id)).toBe(raw);
 });
 test('a damaged board does not hide the others', () => {
   const id = store.create(named('Fine'));
-  localStorage.setItem('blockplan.board.broken', '{"blocks":');
+  put('blockplan.board.broken', '{"blocks":');
   expect(store.list().some((b) => b.id === id)).toBe(true);
   expect(store.open('broken')).toBe(false);
   expect(store.S.board.id).toBe(id);

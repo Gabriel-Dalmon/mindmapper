@@ -1,7 +1,7 @@
 // What a theme is made of: a pattern for each kind of block, and a style for each label of a link.
-import { fieldName } from './formats';
+import { fieldName } from './words';
 import { cleanBorder, readBorder, sameBorder, writeBorder } from './border';
-import { isColor } from './layout';
+import { isColor } from './palette';
 import { isLook, kindKey as key } from './looks';
 import { cleanLine, readLook } from './links';
 import type { Block, Border, KindPattern, LinkStyle, Loose, LookName, Theme } from './types';

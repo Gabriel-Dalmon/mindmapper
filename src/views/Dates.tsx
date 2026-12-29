@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { matches } from '../core/cells';
 import { dateFields, timeline, type Moment } from '../core/timeline';
-import { untitled } from '../state/actions';
+import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { ListRow } from '../ui/controls';
 import { closeViews, useView } from './state';

@@ -1,10 +1,15 @@
 // Every block of a project as one list, whichever board it is on.
-import { fieldColumns, low, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
-import { csv } from './formats';
+import { one, low } from './words';
+import { blank } from './blank';
+import { fieldColumns, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
+import { csv } from './csv';
 import { bringPatterns, patternOf } from './kinds';
-import { bounds, find, freeSpot, kidsOf, layout, randomColor, reflow } from './layout';
+import { bounds, layout } from './layout';
+import { find, kidsOf } from './tree';
+import { freeSpot, reflow } from './spacing';
+import { randomColor } from './palette';
 import { boardsIn, giveKind } from './projects';
-import { edit, newId } from './store';
+import { boardOf, edit, newId } from './store';
 import { sumIn } from './totals';
 import type { Block, Board, Content, Project } from './types';
 
@@ -60,49 +65,41 @@ export interface Step {
 /** Changes one value, on whichever board. Null when nothing changed, false when it could not be saved. */
 export function setCell(board: string, block: string, col: Column, text: string): Step | null | false {
   const v = text.replace(/\s+/g, ' ').trim();
-  let old: Block | undefined;
-  if (!edit(board, (b) => (old = find(b, block)), true) || !old) return false;
+  const home = boardOf(board),
+    old = home && find(home, block);
+  if (!old) return false;
   const was = partsOf(old),
     next = structuredClone(old);
   if (v === valueOf({ links: [] }, old, col)) return null;
   setValue(next, col, col.startsWith('f:') ? sumIn(v) : v);
-  if (col === 'kind') edit(board, (b) => giveKind({ ...b }, next), true); // the board itself is only read here
+  if (col === 'kind') giveKind({ ...home }, next); // the board itself learns of it in `put`
   const step = { board, block, was, now: partsOf(next) };
   if (same(was, step.now)) return null;
   return put(step, step.now, col === 'kind') && step;
 }
 /** False when the block was changed since, or is gone. */
 export function unsetCell(step: Step) {
-  let is: Block | undefined;
-  edit(step.board, (b) => (is = find(b, step.block)), true);
+  const board = boardOf(step.board),
+    is = board && find(board, step.block);
   if (!is || !same(partsOf(is), step.now)) return false;
   if (!step.made) return put(step, step.was);
-  let free = !is.note && !is.detail && !is.refs;
-  edit(
-    step.board,
-    (b) =>
-      (free &&= !kidsOf(b, step.block).length && !b.links.some((l) => l.from === step.block || l.to === step.block)),
-    true,
-  );
-  return free && edit(step.board, (b) => (b.blocks = b.blocks.filter((x) => x.id !== step.block)));
+  const used =
+    is.note ||
+    is.detail ||
+    is.refs ||
+    kidsOf(board, step.block).length ||
+    board.links.some((l) => l.from === step.block || l.to === step.block);
+  return !used && edit(step.board, (b) => (b.blocks = b.blocks.filter((x) => x.id !== step.block)));
 }
 /** A new block below everything on a board, open or not. False when it could not be saved. */
 export function addRow(board: string, title: string, kind: string): Step | false {
   let step: Step | undefined;
   const ok = edit(board, (b) => {
-    const it: Block = {
-      id: newId(b),
-      title: title.replace(/\s+/g, ' ').trim(),
+    const it = blank(newId(b), {
+      title: one(title),
       kind: kind.replace(/[()]/g, '').trim(),
-      note: '',
-      detail: '',
-      fields: [],
       color: randomColor(b.blocks),
-      parent: null,
-      x: 0,
-      y: 0,
-      open: true,
-    };
+    });
     giveKind(b, it);
     const all = bounds(layout(b)),
       { w, h } = layout({ id: b.id, kinds: b.kinds, detail: b.detail, blocks: [it], links: [] }).get(it.id)!;

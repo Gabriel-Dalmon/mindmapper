@@ -1,13 +1,10 @@
 // Suggestions for a block's fields, and rows that cannot be saved on the board yet.
+import { low } from './words';
+import { get, put } from './storage';
 import { patternOf } from './kinds';
-import { find } from './layout';
-import { get, put } from './store';
+import { find } from './tree';
 import type { Content, Field } from './types';
 
-export const low = (s: unknown) =>
-  String(s || '')
-    .trim()
-    .toLowerCase();
 // Most used first; `list` may repeat.
 const ranked = (list: string[]) => {
   const n = new Map<string, { t: string; n: number }>();

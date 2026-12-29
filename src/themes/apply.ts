@@ -1,5 +1,6 @@
 // Puts a theme to work: CSS variables for everything on the page, and the card palette and font for the map.
-import { setLook } from '../core/layout';
+import { setFont } from '../core/text';
+import { setPalette } from '../core/palette';
 import type { Mode, Shade, Theme } from './theme';
 
 const css = (v: Shade) => (typeof v === 'string' ? v : `light-dark(${v[0]}, ${v[1]})`);
@@ -16,5 +17,6 @@ export function applyTheme(theme: Theme, mode: Mode) {
   document
     .querySelector('meta[name=theme-color]')
     ?.setAttribute('content', typeof bar === 'string' ? bar : bar[mode === 'dark' ? 1 : 0]);
-  setLook(theme.blocks, theme.font);
+  setPalette(theme.blocks);
+  setFont(theme.font);
 }

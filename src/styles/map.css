@@ -190,6 +190,17 @@
   outline: 3px solid var(--hot);
   outline-offset: 2px;
 }
+/* What a block in hand lines up with */
+.guide {
+  position: absolute;
+  z-index: 740;
+  border-left: calc(1.5px * var(--iz)) dashed var(--hot);
+  pointer-events: none;
+}
+.guide.flat {
+  border-left: 0;
+  border-top: calc(1.5px * var(--iz)) dashed var(--hot);
+}
 #around {
   position: absolute;
   z-index: 760;
@@ -677,7 +688,7 @@ body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #show:
   flex-direction: column;
   background: var(--bg);
 }
-.astage {
+#astage {
   flex: 1;
   position: relative;
   overflow: hidden;
@@ -688,7 +699,7 @@ body:has(#sheet:not([hidden]), #views:not([hidden]), #walk:not([hidden]), #show:
   cursor: grab;
   background: radial-gradient(var(--dot) 1.2px, transparent 1.5px) 0 0/24px 24px;
 }
-.astage .lines .hit,
-.astage .lab {
+#astage .lines .hit,
+#astage .lab {
   pointer-events: none;
 }

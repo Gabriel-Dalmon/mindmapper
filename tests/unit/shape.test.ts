@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { clean, parse, toJSON, toMarkdown } from '../../src/core/formats';
-import { areaOf, arrange, edges, freeSpot, layout, reflow } from '../../src/core/layout';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { toJSON } from '../../src/core/json';
+import { areaOf, arrange, freeSpot, reflow } from '../../src/core/spacing';
+import { edges } from '../../src/core/edges';
+import { layout } from '../../src/core/layout';
 import { bend, cleanShape, contains, framed, middleOf, oval, sharpen, soften, split } from '../../src/core/shape';
 import type { Board, Dot, Loose } from '../../src/core/types';
 

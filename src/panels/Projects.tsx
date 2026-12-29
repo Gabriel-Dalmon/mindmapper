@@ -1,18 +1,18 @@
 // Projects: naming one, choosing its boards, and taking it out of the app as a whole.
 import { useRef, useState } from 'react';
-import { boardsIn, createProject, project, projectOf, projects, withPatterns } from '../core/projects';
+import { moveBoard, boardsIn, createProject, projectOf, projects, withPatterns } from '../core/projects';
 import { projectJSON, projectMarkdown, type ProjectText } from '../core/projecttext';
 import { compare } from '../core/merge';
 import { isEmpty, themeOf } from '../core/theme';
 import { S } from '../core/store';
 import type { Board } from '../core/types';
-import { closePanel, copyText, download, openPanel, plural, toast } from '../state/actions';
+import { closePanel, openPanel, plural, toast } from '../state/messages';
+import { copyText, download } from '../state/files';
 import {
   deleteProject,
   duplicateProject,
-  map,
   openAtlas,
-  putIn,
+  tidyAtlas,
   saveProject,
   showBoard,
   startBoard,
@@ -22,14 +22,9 @@ import { useUi } from '../state/ui';
 import { Button, Check, Code, Field, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { openList } from '../views/list';
 import { saveProjectFile } from './Backup';
-import { useBoards } from './Search';
+import { useBoards, useProjectOf } from '../state/stored';
 import { Sheet } from './Sheet';
 
-/** Read again when one changes. */
-function useOne(id: string) {
-  useUi((s) => s.boards);
-  return project(id);
-}
 /** The other projects, each a way to its map. */
 export function ProjectList({ but }: { but?: string }) {
   const all = useBoards();
@@ -50,7 +45,7 @@ export function ProjectList({ but }: { but?: string }) {
 }
 
 export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
-  const p = useOne(id),
+  const p = useProjectOf(id),
     all = useBoards(),
     atlas = useUi((s) => s.atlas),
     [typed, setTyped] = useState({ text: '', saved: '' });
@@ -86,7 +81,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
           <Button
             onClick={() => {
               closePanel();
-              map.tidy?.();
+              tidyAtlas(p);
             }}
           >
             Tidy map
@@ -109,7 +104,7 @@ export function ProjectPanel({ id, focus }: { id: string; focus?: boolean }) {
               <Check
                 id={'f-in-' + b.id}
                 checked={p.boards.some((m) => m.id === b.id)}
-                onPick={(on) => putIn(b.id, on ? id : null)}
+                onPick={(on) => moveBoard(b.id, on ? id : null)}
               >
                 {b.name}
                 <small>{where(b)}</small>
@@ -132,7 +127,7 @@ const FORMATS = [
   ['json', 'JSON'],
 ] as const;
 export function ExportProject({ id }: { id: string }) {
-  const p = useOne(id),
+  const p = useProjectOf(id),
     all = useBoards(),
     [format, setFormat] = useState<(typeof FORMATS)[number][0]>('ai'),
     [layout, setLayout] = useState(false),

@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { isBackup, readBackup } from '../core/backup';
-import { GUIDE, parse } from '../core/formats';
+import { GUIDE, parse } from '../core/markdown';
 import { apply, compare, type Difference } from '../core/merge';
 import { setPattern, styleLink } from '../core/kinds';
 import { isEmpty, readTheme } from '../core/theme';
@@ -8,7 +8,8 @@ import { withPatterns } from '../core/projects';
 import { readProject, type ProjectText } from '../core/projecttext';
 import { change } from '../core/store';
 import type { Parsed } from '../core/types';
-import { closePanel, copyText, openPanel, toast, undoToast } from '../state/actions';
+import { closePanel, openPanel, toast, undoToast } from '../state/messages';
+import { copyText } from '../state/files';
 import { currentProject, saveProject, startBoard } from '../state/projects';
 import { ui, useBoard } from '../state/ui';
 import { Button, Check, Field, Row, TextArea } from '../ui/controls';

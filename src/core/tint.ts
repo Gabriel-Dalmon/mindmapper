@@ -1,6 +1,7 @@
 // Colouring cards by what they say. Only the drawing changes: every block keeps its own colour.
-import { fieldColumns, low, textOf, type Column } from './cells';
-import { COLORS } from './layout';
+import { low } from './words';
+import { fieldColumns, textOf, type Column } from './cells';
+import { COLORS } from './palette';
 import { themed } from './theme';
 import type { Block, Content } from './types';
 

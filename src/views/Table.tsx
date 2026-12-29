@@ -1,7 +1,8 @@
-import { low, valueOf, type Column } from '../core/cells';
-import { find } from '../core/layout';
+import { low } from '../core/words';
+import { valueOf, type Column } from '../core/cells';
+import { find } from '../core/tree';
 import type { Block } from '../core/types';
-import { untitled } from '../state/actions';
+import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 import { Cell } from './Cell';

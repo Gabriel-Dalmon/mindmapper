@@ -1,5 +1,5 @@
 // The border of a block. It goes as one: whatever a block or a kind says of its border counts in place of the whole of it.
-import { isColor } from './layout';
+import { isColor } from './palette';
 import { dashOf, readLook } from './links';
 import type { Border, Loose } from './types';
 

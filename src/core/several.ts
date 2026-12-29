@@ -1,24 +1,13 @@
-// Several blocks at once: which ones, what goes along with them, and moving, copying or taking them away together.
-import {
-  bounds,
-  edges,
-  find,
-  freeSpot,
-  isRegion,
-  kidsOf,
-  layout,
-  must,
-  PAD,
-  reflow,
-  reflowAll,
-  rootOf,
-  within,
-} from './layout';
+// Doing something with one or more blocks: which ones, what goes along with them, and moving, copying or taking them away together.
+import { arrange, freeSpot, reflow, reflowAll } from './spacing';
+import { byParent, find, kidsOf, must, rootOf, within } from './tree';
+import { edges } from './edges';
+import { GAP, isRegion, layout, PAD, union } from './layout';
 import { canvasOf, copied, goesWith, isLoose, nextLinkId, shift } from './links';
 import { patternOf, styleOf } from './kinds';
 import { repoint } from './refs';
 import { newId } from './store';
-import type { Block, Board, Box, Content, Part, RectMap } from './types';
+import type { Block, Board, Box, Content, Part, Rect, RectMap } from './types';
 
 /** Those not already inside another one of them. */
 export function topsOf(board: Pick<Content, 'blocks'>, ids: Iterable<string>) {
@@ -48,8 +37,10 @@ export function caughtBy(map: RectMap, a: Box) {
   return out;
 }
 /** Around some of the blocks. */
-export const boxOf = (map: RectMap, ids: string[]) =>
-  bounds(new Map(ids.flatMap((id) => (map.has(id) ? [[id, map.get(id)!] as const] : []))));
+export function boxOf(map: RectMap, ids: string[]): Box | null {
+  const rs = ids.map((id) => map.get(id)).filter((r) => !!r);
+  return rs.length ? union(rs) : null;
+}
 /** Arrows with loose ends that belong to the blocks: tied to one of them, or lying among several. */
 export function arrowsWith(board: Board, map: RectMap, root: string | null, tops: string[]): Set<string> {
   const out = new Set<string>();
@@ -69,6 +60,10 @@ export function arrowsWith(board: Board, map: RectMap, root: string | null, tops
   }
   return out;
 }
+
+/** Those of them that move with the blocks. A single block leaves the loose end of its arrow where it points. */
+const carriedWith = (board: Board, map: RectMap, root: string | null, tops: string[]): Set<string> =>
+  tops.length > 1 ? arrowsWith(board, map, root, tops) : new Set();
 
 /* These edit the board they are given */
 /** Puts blocks into another, or on the canvas, standing to each other as they did. `at`: where their corner goes. */
@@ -92,7 +87,7 @@ export function dropAll(
 ) {
   const to = into && into !== root ? map.get(into) : undefined;
   if (stay || !to?.b.graph) {
-    const along = arrowsWith(b, map, root, tops);
+    const along = carriedWith(b, map, root, tops);
     shift(
       b.links.filter((l) => along.has(l.id)),
       dx,
@@ -150,11 +145,90 @@ export function copyAll(b: Board, map: RectMap, root: string | null, tops: strin
   reflowAll(b, fresh);
   return fresh;
 }
+/** Returns how many blocks went. */
 export function removeAll(b: Board, map: RectMap, root: string | null, tops: string[]) {
   const gone = insideOf(b, tops),
     along = arrowsWith(b, map, root, tops);
   b.blocks = b.blocks.filter((x) => !gone.has(x.id));
   b.links = b.links.filter((l) => !along.has(l.id) && !goesWith(l, gone));
+  return gone.size;
+}
+
+/* Lining up. Blocks are lined up with those they stand among: each parent's own by themselves. */
+export type Side = 'left' | 'centre' | 'right' | 'top' | 'middle' | 'bottom';
+interface Placed extends Box {
+  it: Block;
+  r: Rect;
+}
+/** Hands each group of siblings to `fn`, which moves the boxes, and moves the blocks to match. */
+function bySiblings(b: Board, map: RectMap, tops: string[], fn: (group: Placed[]) => void) {
+  for (const blocks of byParent(tops.map((id) => must(b, id))).values()) {
+    const group = blocks.map((it): Placed => {
+      const r = map.get(it.id)!;
+      return { it, r, x: r.x, y: r.y, w: r.w, h: r.h };
+    });
+    fn(group);
+    for (const { it, r, x, y } of group) {
+      it.x += Math.round(x - r.x);
+      it.y += Math.round(y - r.y);
+    }
+  }
+}
+const START = { x: 'x', y: 'y' } as const,
+  SIZE = { x: 'w', y: 'h' } as const;
+/** Sets boxes one after the other along an axis, `gap` apart; without one they only make room where they would touch. */
+function queue(group: Placed[], along: 'x' | 'y', gap?: number) {
+  const [at, size] = [START[along], SIZE[along]];
+  let last: Placed | undefined;
+  for (const p of [...group].sort((a, b) => a[at] - b[at])) {
+    if (last) p[at] = gap === undefined ? Math.max(p[at], last[at] + last[size] + GAP) : last[at] + last[size] + gap;
+    last = p;
+  }
+}
+export function align(b: Board, map: RectMap, tops: string[], side: Side) {
+  const across = side === 'left' || side === 'centre' || side === 'right' ? 'x' : 'y',
+    part = side === 'left' || side === 'top' ? 0 : side === 'right' || side === 'bottom' ? 1 : 0.5;
+  bySiblings(b, map, tops, (group) => {
+    const all = union(group),
+      [at, size] = [START[across], SIZE[across]];
+    for (const p of group) p[at] = all[at] + (all[size] - p[size]) * part;
+    // they are over each other now; shapes may be
+    queue(
+      group.filter((p) => !p.it.shape),
+      across === 'x' ? 'y' : 'x',
+    );
+  });
+}
+/** The same distance between each and the next, in the room they have or as much as they need. */
+export function spaceOut(b: Board, map: RectMap, tops: string[], along: 'x' | 'y') {
+  bySiblings(b, map, tops, (group) => {
+    const size = SIZE[along],
+      free = union(group)[size] - group.reduce((sum, p) => sum + p[size], 0);
+    queue(group, along, Math.max(GAP, free / Math.max(1, group.length - 1)));
+  });
+}
+/** Arranges only these, from where the first of them stood. */
+export function tidySome(b: Board, map: RectMap, tops: string[]) {
+  for (const [parent, blocks] of byParent(tops.map((id) => must(b, id)))) {
+    const ids = blocks.map((k) => k.id);
+    arrange(b, parent, new Set(ids));
+    if (isRegion(find(b, parent))) continue; // it chose the place itself
+    const after = layout(b, rootOf(b, ids[0])),
+      // measured from their parent, which grows with them
+      corner = (m: RectMap) => {
+        const all = boxOf(m, ids)!,
+          up = m.get(parent ?? '') ?? { x: 0, y: 0 };
+        return { x: all.x - up.x, y: all.y - up.y };
+      },
+      was = corner(map),
+      is = corner(after),
+      dx = was.x - is.x,
+      dy = was.y - is.y;
+    for (const it of blocks) {
+      it.x = Math.round(it.x + dx);
+      it.y = Math.round(it.y + dy);
+    }
+  }
 }
 /** Into one block, or on the canvas `root`, in a free place. */
 export function placeAll(b: Board, map: RectMap, root: string | null, tops: string[], parent: string | null) {

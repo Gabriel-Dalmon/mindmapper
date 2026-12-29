@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { addRelated, sourceOf, type Relation } from '../core/chain';
-import { find, nameOf, rootOf } from '../core/layout';
+import { find, nameOf, rootOf } from '../core/tree';
 import { S } from '../core/store';
 import { isEnter } from '../dom';
 import { centre } from '../map/camera';
-import { addLink, closePanel, select } from '../state/actions';
+import { addLink } from '../state/edits';
+import { closePanel } from '../state/messages';
+import { select } from '../state/moving';
 import { ui, useBoard } from '../state/ui';
 import { Button, Segmented, TextInput } from '../ui/controls';
 import { LinkNames } from './LinkNames';

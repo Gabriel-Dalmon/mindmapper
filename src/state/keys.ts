@@ -1,24 +1,15 @@
 // Shortcuts for a keyboard. Everything here can also be done by touch.
-import { must, reflow, rootOf } from '../core/layout';
-import { change, redo, S, undo } from '../core/store';
+import { rootOf } from '../core/tree';
+import { redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
 import { listKey } from '../views/list';
 import { viewKey } from '../views/state';
-import {
-  closePanel,
-  createAt,
-  duplicate,
-  endShow,
-  endWalk,
-  enter,
-  openPanel,
-  removeBlock,
-  select,
-  startWalk,
-  stepShow,
-} from './actions';
+import { closePanel, openPanel } from './messages';
+import { createAt, duplicate, nudge, removeBlocks } from './edits';
+import { endShow, endWalk, startWalk, stepShow } from './walking';
+import { endTask, enter, select } from './moving';
 import { closeAtlas, showBoard } from './projects';
-import { deletePicked, duplicatePicked, nudgePicked, pickAll, stopPicking, togglePick } from './several';
+import { duplicatePicked, pickAll, togglePick, tops } from './several';
 import { cancelShape, finishShape, removeDot, undoDot } from './shape';
 import { ui } from './ui';
 
@@ -30,11 +21,9 @@ const NUDGE: Record<string, [x: number, y: number] | undefined> = {
 };
 /** Leaves one thing at a time, the innermost first. */
 function escape() {
-  const { linking, drawing, picked, panel, sel, link, root } = ui.getState();
-  if (drawing) ui.setState({ drawing: null });
-  else if (linking) ui.setState({ linking: null });
-  else if (panel) closePanel();
-  else if (picked) stopPicking();
+  const { task, panel, sel, link, root } = ui.getState();
+  if (panel) closePanel();
+  else if (task) endTask();
   else if (sel || link) select(null);
   else if (root) enter(rootOf(S.board, root));
 }
@@ -50,8 +39,8 @@ function atlasKey(e: KeyboardEvent) {
 }
 function key(e: KeyboardEvent) {
   if (viewKey(e)) return;
-  const { walk, linking, picked, sel, atlas, show, shaping } = ui.getState();
-  if (shaping) {
+  const { walk, task, sel, atlas, show } = ui.getState();
+  if (task?.name === 'shape') {
     const on = e.target instanceof HTMLButtonElement;
     if (e.key === 'Escape') cancelShape();
     else if (e.key === 'Enter' && !on) finishShape();
@@ -78,40 +67,33 @@ function key(e: KeyboardEvent) {
   const at = e.target as Element;
   if (at.closest('input,textarea,select')) return;
   const block = at.closest<HTMLElement>('[data-id]')?.dataset.id,
-    nudge = NUDGE[e.key];
+    by = NUDGE[e.key],
+    // what an edit is about
+    picking = task?.name === 'pick',
+    ids = picking ? tops() : sel ? [sel] : [];
   if (e.ctrlKey || e.metaKey) {
     const k = e.key.toLowerCase();
-    if (k !== 'z' && k !== 'a' && !(k === 'd' && (sel || picked?.size))) return;
+    if (k !== 'z' && k !== 'a' && !(k === 'd' && ids.length)) return;
     e.preventDefault();
     if (k === 'a') return pickAll();
-    if (k === 'd') return picked ? duplicatePicked() : duplicate(sel!);
+    if (k === 'd') return picking ? duplicatePicked() : duplicate(ids[0]);
     return e.shiftKey ? redo() : undo();
   }
   if (block && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
-    if (picked) return togglePick(block);
-    if (linking) return;
+    if (picking) return togglePick(block);
+    if (task) return;
     select(block);
     return openPanel({ name: 'block', id: block, focus: true });
   }
   if (at.closest('button')) return;
   let run: (() => void) | undefined;
-  if (picked) {
-    if (e.key === 'Delete' || e.key === 'Backspace') run = deletePicked;
-    else if (nudge) run = () => nudgePicked(...nudge);
-  } else if (sel && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlock(sel);
+  if (ids.length && (e.key === 'Delete' || e.key === 'Backspace')) run = () => removeBlocks(ids);
+  else if (ids.length && by) run = () => nudge(ids, ...by);
   else if (e.key === 'w') run = () => startWalk(sel);
   else if (e.key === 'c') run = () => openPanel({ name: 'capture' });
   else if (e.key === '/') run = () => openPanel({ name: 'boards', find: true });
   else if (e.key === 'n') run = () => createAt(middle());
-  else if (sel && nudge)
-    run = () =>
-      change((b) => {
-        const it = must(b, sel);
-        it.x += nudge[0];
-        it.y += nudge[1];
-        reflow(b, sel);
-      }, 'nudge' + sel);
   if (!run) return;
   e.preventDefault();
   run();

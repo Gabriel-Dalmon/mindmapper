@@ -1,16 +1,17 @@
+import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { project } from '../../src/core/projects';
 import { removeStarter, saveStarter, starters, startFrom } from '../../src/core/starters';
 import * as store from '../../src/core/store';
 import type { Loose } from '../../src/core/types';
 
-const put = (id: string, data: Loose) =>
-  store.put(store.BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
+const save = (id: string, data: Loose) =>
+  put(BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
 beforeEach(() => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
-  put('world', {
+  for (const { id } of dump('')) remove(id);
+  save('world', {
     name: 'World',
     blocks: [
       {
@@ -25,8 +26,8 @@ beforeEach(() => {
       },
     ],
   });
-  put('cast', { name: 'Cast', blocks: [{ id: 'k', title: 'Kay' }], inbox: ['idea'] });
-  store.put(
+  save('cast', { name: 'Cast', blocks: [{ id: 'k', title: 'Kay' }], inbox: ['idea'] });
+  put(
     'blockplan.project.p',
     JSON.stringify({
       id: 'p',
@@ -65,7 +66,7 @@ test('templates are in the backup and come back, beside one that differs', () =>
     return got.kits;
   };
   expect(read()[0]).toMatchObject({ same: true, on: false });
-  store.put('blockplan.starter.' + t.id, JSON.stringify({ ...t, name: 'Other' }));
+  put('blockplan.starter.' + t.id, JSON.stringify({ ...t, name: 'Other' }));
   restoreBoards([], [], read());
   expect(starters().map((x) => x.name)).toEqual(['Campaign (restored)', 'Other']);
   starters().forEach((x) => removeStarter(x.id));
@@ -74,7 +75,7 @@ test('templates are in the backup and come back, beside one that differs', () =>
   expect(starters()).toEqual([t]);
 });
 test('a damaged template is passed over', () => {
-  store.put('blockplan.starter.a', '{');
-  store.put('blockplan.starter.b', '{"name":"Empty","boards":[{"id":"x"}],"content":"no"}');
+  put('blockplan.starter.a', '{');
+  put('blockplan.starter.b', '{"name":"Empty","boards":[{"id":"x"}],"content":"no"}');
   expect(starters()).toEqual([]);
 });

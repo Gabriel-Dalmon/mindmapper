@@ -1,7 +1,8 @@
-import { nameOf } from '../core/layout';
+import { nameOf } from '../core/tree';
 import { pathBetween } from '../core/path';
 import { fit } from '../map/camera';
-import { jump, openPanel, plural } from '../state/actions';
+import { jump } from '../state/moving';
+import { openPanel, plural } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { Button, Check, ListRow, Row } from '../ui/controls';
 import { BlockPicker } from './BlockPicker';

@@ -1,12 +1,15 @@
+import { put } from '../core/storage';
 import { useEffect } from 'react';
-import { find, nameOf } from '../core/layout';
+import { find, nameOf } from '../core/tree';
 import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL, WIDTHS } from '../core/links';
-import { change, keepStep, put } from '../core/store';
+import { change, keepStep } from '../core/store';
 import { uses } from '../core/rename';
 import { styleLink } from '../core/kinds';
 import { hasOwn, linkLook, rulesOf } from '../core/theme';
 import type { Link, LinkStyle, Project } from '../core/types';
-import { ARROWS, closePanel, jump, linkOf, undoToast } from '../state/actions';
+import { ARROWS, linkOf } from '../state/edits';
+import { closePanel, undoToast } from '../state/messages';
+import { jump } from '../state/moving';
 import { duplicateArrow, edgeOf, revealLink, setVia } from '../state/links';
 import { startLine } from '../state/shape';
 import { spread } from '../state/theme';

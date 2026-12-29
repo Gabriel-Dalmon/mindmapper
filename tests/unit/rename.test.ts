@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/formats';
+import { clean } from '../../src/core/clean';
 import { nameAs, renameOn, uses } from '../../src/core/rename';
 import type { Board, Loose } from '../../src/core/types';
 

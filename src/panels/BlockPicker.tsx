@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { matches } from '../core/cells';
-import { pathOf } from '../core/layout';
+import { pathOf } from '../core/tree';
 import type { Block } from '../core/types';
-import { untitled } from '../state/actions';
+import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { ListRow, TextInput } from '../ui/controls';
 

@@ -1,7 +1,10 @@
 import { sideBySide } from '../core/compare';
-import { find, hexOf, inkOn } from '../core/layout';
+import { find } from '../core/tree';
+import { hexOf, inkOn } from '../core/palette';
 import type { Block } from '../core/types';
-import { copyText, jump, openPanel, untitled } from '../state/actions';
+import { copyText } from '../state/files';
+import { jump } from '../state/moving';
+import { openPanel, untitled } from '../state/messages';
 import { useThemed } from '../state/ui';
 import { Button, Row } from '../ui/controls';
 import type { CSSProperties } from 'react';

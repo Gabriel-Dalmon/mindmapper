@@ -1,11 +1,11 @@
 // Outline and table: the same board as text, for reading and editing a lot of data on a small screen.
 // This file holds what they are showing and how typing in place works; the components only draw it.
+import { get, put } from '../core/storage';
 import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import {
   fieldColumns,
   fieldOf,
-  low,
   matches,
   setValue,
   sortRows,
@@ -14,16 +14,20 @@ import {
   type Column,
   type Sort,
 } from '../core/cells';
-import { fieldName } from '../core/formats';
+import { fieldName, low } from '../core/words';
 import { goesWith } from '../core/links';
 import { giveKind } from '../core/projects';
-import { find, freeSpot, GAP, kidsOf, layout, must, randomColor, reflow, within } from '../core/layout';
+import { find, kidsOf, must, within } from '../core/tree';
+import { freeSpot, reflow } from '../core/spacing';
+import { GAP, layout } from '../core/layout';
+import { randomColor } from '../core/palette';
 import * as store from '../core/store';
 import { S } from '../core/store';
 import type { Block, Board, Content } from '../core/types';
 import { $ } from '../dom';
 import { centre, middle } from '../map/camera';
-import { blank as makeBlock, go, jump } from '../state/actions';
+import { blank as makeBlock } from '../core/blank';
+import { go, jump } from '../state/moving';
 import { ui } from '../state/ui';
 
 export const PAGE = 40;
@@ -80,7 +84,7 @@ const start = (): Omit<ViewState, 'tab' | 'extra'> => ({
 export const useView = create<ViewState>()(() => ({ ...start(), tab: 'outline', extra: [] }));
 const now = useView.getState,
   set = useView.setState,
-  get = (id: string | null) => find(S.board, id);
+  blockAt = (id: string | null) => find(S.board, id);
 
 let mine = false;
 /** Edits made here leave the rows where they are; anything else that changes the board sorts them again. */
@@ -95,7 +99,7 @@ function change(fn: (b: Board) => void, key?: string) {
 store.onChange(() => {
   if (!ui.getState().views || mine) return;
   const { edit } = now();
-  if (edit && !get(edit.id)) set({ edit: null });
+  if (edit && !blockAt(edit.id)) set({ edit: null });
   reorder();
 });
 /** Works out the table's rows, with anything new to show. */
@@ -115,10 +119,10 @@ const top = () => ({ tops: now().tops + 1 });
 
 /* Coming and going */
 export function openViews(from: string | null = null) {
-  const kept = store.get('blockplan.viewtab');
+  const kept = get('blockplan.viewtab');
   let extra: unknown;
   try {
-    extra = JSON.parse(store.get('blockplan.viewcols.' + S.board.id) ?? '[]');
+    extra = JSON.parse(get('blockplan.viewcols.' + S.board.id) ?? '[]');
   } catch {}
   reorder({
     ...start(),
@@ -126,17 +130,17 @@ export function openViews(from: string | null = null) {
     extra: Array.isArray(extra) ? extra.map(String) : [],
     last: from,
   });
-  ui.setState({ views: true, panel: null });
-  store.put('blockplan.viewing', S.board.id);
+  ui.setState({ views: true, panel: null, task: null });
+  put('blockplan.viewing', S.board.id);
 }
 /** Back to the map: with the card of `card` open, or at the block last worked on. */
 export function closeViews(card?: string) {
   endEdit();
   const { last } = now();
   ui.setState({ views: false });
-  store.put('blockplan.viewing', '');
+  put('blockplan.viewing', '');
   if (card) return jump(card);
-  if (!last || !get(last)) return;
+  if (!last || !blockAt(last)) return;
   go(last);
   centre(last);
 }
@@ -158,7 +162,7 @@ export const hush = () => set({ said: null });
 /* What is shown */
 export function show(patch: Partial<Pick<ViewState, 'tab' | 'kind' | 'query' | 'sort' | 'page' | 'folded' | 'date'>>) {
   if (!('query' in patch)) endEdit();
-  if (patch.tab) store.put('blockplan.viewtab', patch.tab);
+  if (patch.tab) put('blockplan.viewtab', patch.tab);
   if ('folded' in patch) set(patch);
   else if ('page' in patch) set({ ...patch, ...top() });
   else reorder({ page: 'tab' in patch ? now().page : 0, menu: null, ...top(), ...patch });
@@ -194,7 +198,7 @@ export function addColumn(text: string) {
   if (!have) {
     const extra = [...now().extra, name];
     set({ extra });
-    store.put('blockplan.viewcols.' + S.board.id, JSON.stringify(extra));
+    put('blockplan.viewcols.' + S.board.id, JSON.stringify(extra));
   }
   const id = now().order[now().page * PAGE];
   if (id) startEdit(id, 'f:' + (have ? have[1] : name));
@@ -222,7 +226,7 @@ export function endEdit() {
   const { edit, blank, order, last } = now();
   if (!edit) return;
   const { id, col, had } = edit,
-    it = get(id);
+    it = blockAt(id);
   set({ edit: null });
   if (!it) return;
   if (blank === id) {
@@ -249,7 +253,7 @@ export function endEdit() {
 }
 export function startEdit(id: string, col: Column, page = now().page) {
   endEdit();
-  const b = get(id);
+  const b = blockAt(id);
   if (b) moveTo({ page, last: id, edit: { id, col, had: col.startsWith('f:') && !!fieldOf(b, col.slice(2)) } });
 }
 /** To the cell `dx` columns and `dy` rows away, over the end of a row into the next. */
@@ -294,7 +298,7 @@ export function beside(board: Content, id: string, d: 1 | -1): Block | undefined
 }
 function act(id: string, fn: (b: Board) => void, typing: boolean) {
   if (!typing) endEdit();
-  if (!get(id)) return;
+  if (!blockAt(id)) return;
   set({ last: id });
   change(fn);
 }
@@ -315,7 +319,7 @@ export function indent(id: string, typing = false) {
   );
 }
 export function outdent(id: string, typing = false) {
-  const p = get(must(S.board, id).parent);
+  const p = blockAt(must(S.board, id).parent);
   if (!p) return;
   act(
     id,
@@ -333,7 +337,7 @@ export function shift(id: string, d: 1 | -1) {
   if (o) act(id, (b) => after(b, must(b, id), must(b, o.id), d < 0), false);
 }
 export function addBelow(id: string | null) {
-  const ref = get(id);
+  const ref = blockAt(id);
   endEdit();
   const n = store.newId(S.board),
     { tab, kind, order } = now();

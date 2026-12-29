@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { parse, toMarkdown } from '../../src/core/formats';
+import { parse, toMarkdown } from '../../src/core/markdown';
 import { apply, compare } from '../../src/core/merge';
 import { prepare } from '../../src/core/store';
 import type { Board } from '../../src/core/types';

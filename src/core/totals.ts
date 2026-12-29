@@ -1,11 +1,11 @@
 // Totals: a field that says "=sum" shows what the same field adds up to in the blocks inside.
+import { low } from './words';
 import { whenOf } from './dates';
 import type { Block, Content, Field } from './types';
 
 type Blocks = Pick<Content, 'blocks'>;
 export const SUM = '=sum';
 export const isSum = (value: string) => value.toLowerCase() === SUM;
-const low = (s: string) => s.trim().toLowerCase();
 
 /** The number in "€1,200.50" or "4 h", with what stands around it. Null when there is more to the text than one number. */
 export function numberIn(text: string): { n: number; pre: string; post: string } | null {

@@ -1,8 +1,11 @@
 // Adding a typed list of blocks and links to the open board.
-import { parse } from './formats';
+import { parse } from './markdown';
 import { bringPatterns, followKind, patternOf, setPattern } from './kinds';
 import { firstPattern, kindKey } from './looks';
-import { find, freeSpot, kidsOf, layout, must, randomColor, reflow } from './layout';
+import { find, kidsOf, must } from './tree';
+import { freeSpot, reflow } from './spacing';
+import { layout } from './layout';
+import { randomColor } from './palette';
 import { canvasOf, isLoose, shift } from './links';
 import { patterns } from './projects';
 import { HERE, repoint } from './refs';

@@ -1,17 +1,18 @@
 // Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
+import { makeId, BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
 import type { Board, Content, Loose, Project } from './types';
-import { clean } from './formats';
+import { clean } from './clean';
 import { templates } from './own';
 import { isPicture, isPictureId, keepAll, pictureOf, picturesIn } from './pictures';
 import { cleanProject, project, projects } from './projects';
 import { repoint } from './refs';
 import { cleanStarter, starters, type Starter } from './starters';
 import * as store from './store';
+import { list, listTemplates } from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
-  STATE = 'blockplan.backup',
   SEVERAL = 3,
-  KEYS = { boards: store.BOARD, templates: store.TEMPLATE };
+  KEYS = { boards: BOARD, templates: TEMPLATE };
 export const many = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export interface Count {
   boards: number;
@@ -40,8 +41,6 @@ interface Kept {
   first?: number | null;
   /** No reminder until then. */
   quiet?: number;
-  /** Storage permission was requested. */
-  asked?: boolean;
 }
 export interface Made {
   at: number;
@@ -54,18 +53,17 @@ export interface Made {
 }
 const read = (): Kept => {
   try {
-    return JSON.parse(store.get(STATE) ?? '{}') || {};
+    return JSON.parse(get(BACKUP) ?? '{}') || {};
   } catch {
     return {};
   }
 };
-export const write = (patch: Kept) => store.put(STATE, JSON.stringify({ ...read(), ...patch }));
-let asked = false,
-  known = false; // whether an unsaved-to-backup change is already on record, so edits stay cheap
+export const write = (patch: Kept) => put(BACKUP, JSON.stringify({ ...read(), ...patch }));
+let known = false; // whether an unsaved-to-backup change is already on record, so edits stay cheap
 
 export function status() {
   const st = read(),
-    boards = store.list().filter((b) => b.blocks.length || b.inbox.length),
+    boards = list().filter((b) => b.blocks.length || b.inbox.length),
     now = Date.now();
   const since = (all: { updated: number }[]) => (st.at ? all.filter((b) => b.updated > st.at!) : all).length,
     changed = counted({
@@ -87,7 +85,7 @@ export function makeBackup(only?: Project): Made {
     damaged = { boards: 0, templates: 0 };
   const collect = (what: 'boards' | 'templates') => {
     const out: Loose[] = [];
-    for (const { id, raw } of store.dump(KEYS[what])) {
+    for (const { id, raw } of dump(KEYS[what])) {
       if (only && (what === 'templates' || !only.boards.some((b) => b.id === id))) continue;
       try {
         const b = what === 'boards' && id === store.S.board.id ? store.S.board : JSON.parse(raw ?? '');
@@ -135,7 +133,7 @@ export function fileName(t: number) {
   return `mindmapper-backup-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 export function done(made: Made) {
-  const later = [...store.list(), ...templates(), ...projects(), ...starters()].some((b) => b.updated > made.at); // edited while the save prompt was open
+  const later = [...list(), ...templates(), ...projects(), ...starters()].some((b) => b.updated > made.at); // edited while the save prompt was open
   write({ at: made.at, first: later ? made.at : null, quiet: 0 });
   known = later;
 }
@@ -234,7 +232,7 @@ export function readBackup(text: string): Found | { error: string } {
   return { items, groups, kits, pictures, bad, created: Date.parse(data.created) };
 }
 function readItems(data: Loose, what: 'boards' | 'templates', items: Item[], bad: Found['bad']) {
-  const here = new Map(store.list(KEYS[what]).map((b) => [b.id, b])),
+  const here = new Map((what === 'boards' ? list() : listTemplates()).map((b) => [b.id, b])),
     seen = new Set<string>(),
     core = (b: Loose) => JSON.stringify(clean(b));
   for (const raw of Array.isArray(data[what]) ? data[what] : []) {
@@ -274,7 +272,7 @@ export function restoreBoards(
   kits: Kit[] = [],
   pictures: Found['pictures'] = {},
 ) {
-  const ids = (what: 'boards' | 'templates') => new Set(store.dump(KEYS[what]).map((d) => d.id)),
+  const ids = (what: 'boards' | 'templates') => new Set(dump(KEYS[what]).map((d) => d.id)),
     all = { boards: ids('boards'), templates: ids('templates') };
   const copies = new Map<string, string>(); // boards that come back under a new id
   const placed = chosen.map((i) => {
@@ -282,7 +280,7 @@ export function restoreBoards(
       used = all[what];
     const fresh = () => {
       let id: string;
-      do id = store.makeId();
+      do id = makeId();
       while (used.has(id));
       return id;
     };
@@ -313,18 +311,18 @@ export function restoreBoards(
         return ids.map((id, i) => (i ? { id } : { ...b, id }));
       });
     return {
-      key: store.PROJECT + p.id,
+      key: PROJECT + p.id,
       raw: JSON.stringify({ ...here, boards: [...here.boards, ...boards], updated: Date.now() }),
     };
   });
   const sets = kits.map(({ starter, taken }) => {
-    const t = taken ? { ...starter, id: store.makeId(), name: starter.name + ' (restored)' } : starter;
-    return { key: store.STARTER + t.id, raw: JSON.stringify(t) };
+    const t = taken ? { ...starter, id: makeId(), name: starter.name + ' (restored)' } : starter;
+    return { key: STARTER + t.id, raw: JSON.stringify(t) };
   });
   // Only the pictures these need, and none that is here already.
   const used = [...entries, ...sets],
     shown = Object.entries(pictures).filter(([id]) => !pictureOf(id) && used.some((e) => e.raw.includes(id)));
-  const back = store.writeAll([...entries, ...together, ...sets]);
+  const back = writeAll([...entries, ...together, ...sets]);
   return (
     back && {
       ids: entries.filter((e) => !e.template).map((e) => e.id),
@@ -334,26 +332,31 @@ export function restoreBoards(
     }
   );
 }
-/** Something changed that is not in the last backup. Cheap, because it runs on every edit. */
+/** Remembers since when there are changes that are not in the last backup. Cheap after the first, because it runs on every one. */
 export function touched() {
-  if (known) return;
+  if (known || !status().changed) return;
   known = true;
   write({ first: Date.now() });
+}
+/** Whether the browser keeps what is stored here even when space runs low. `ask`: ask it to. */
+export async function lasting(ask = false): Promise<boolean | null> {
+  try {
+    const { storage } = navigator;
+    return (await storage.persisted()) || (ask && (await storage.persist()));
+  } catch {
+    return null; // it does not say
+  }
 }
 export function startBackup() {
   const st = read();
   known = isTime(st.first);
+  onStored((group) => {
+    if (group !== BACKUP) touched();
+  });
+  let asked = false;
   store.onChange(() => {
-    if (!store.S.undo.length && !store.S.redo.length) return; // opening a board is not an edit
-    touched();
-    if (!asked) {
-      asked = true;
-      if (!read().asked) {
-        write({ asked: true });
-        try {
-          navigator.storage?.persist?.().catch(() => {});
-        } catch {}
-      }
-    }
+    if (asked || !store.S.undo.length) return; // opening a board is not an edit
+    asked = true;
+    void lasting(true);
   });
 }

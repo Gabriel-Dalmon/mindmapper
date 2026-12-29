@@ -20,7 +20,11 @@ Read README.md first: it has the commands, the file map and the release steps.
 - Anything that gives a block its kind calls `giveKind()` (`src/core/projects.ts`), so the block gets the fields that kind starts with.
 - Every edit goes through `change()`, so it saves and undoes. Use `must()` for ids known to be on the board, `find()` otherwise.
 - Whatever copies blocks or boards calls `repoint()` from `src/core/refs.ts`, so that refs to the original follow the copy.
-- Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in `src/state/actions.ts`.
+- Boards never change in place: read them with `useBoard()` in components and `S.board` elsewhere. What is on screen lives in `src/state/ui.ts`, and what a person can do in the other files of `src/state`, one per subject.
+- Boards, templates and projects read from storage are shared too and frozen while developing: edit with `edit(id, fn)`, or clone first. Read and write keys only through `src/core/storage.ts`; it announces every change, so nothing else has to. A new kind of stored data gets a group there.
+- What goes on on the map is one `task` (`src/state/ui.ts`): add a kind of task, not a flag beside it, and say in `still()` (`src/state/following.ts`) when it ends.
+- What can be done with one block and with several is one function that takes `ids`, none of them inside another (`topsOf()`).
+- Modules do not need each other in circles, and `src/core` uses nothing outside itself. `tests/unit/modules.test.ts` checks both.
 - Open panels with `openPanel()`. It draws before it returns, because a phone opens its keyboard only for a focus given during the tap itself.
 - A new place to be (a view, a mode) needs an address in `src/state/route.ts`, so Back and reload work there. Keep old addresses working.
 - The drawn timeline (`src/views/Timeline.tsx`) places its bars itself on every frame; what is a bar and where the marks go is in `src/core/bars.ts`. Loops over dates need an end that holds for dates a browser cannot represent.

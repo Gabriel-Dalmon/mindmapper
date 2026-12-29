@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { clean, parse, part, toJSON, toLinksCSV, toMarkdown, toMermaid } from '../../src/core/formats';
-import { edges, extent, layout } from '../../src/core/layout';
+import { clean } from '../../src/core/clean';
+import { parse, toMarkdown } from '../../src/core/markdown';
+import { part } from '../../src/core/part';
+import { toJSON } from '../../src/core/json';
+import { toLinksCSV } from '../../src/core/csv';
+import { toMermaid } from '../../src/core/mermaid';
+import { edges, extent } from '../../src/core/edges';
+import { layout } from '../../src/core/layout';
 import { bendLike, bendsAt, bendsFrom, copied, dotsOf, turned } from '../../src/core/links';
 import { apply, compare } from '../../src/core/merge';
 import { carry } from '../../src/core/move';
@@ -177,10 +183,10 @@ describe('Elsewhere', () => {
   test('moving a block takes the arrows on it along', () => {
     const b = make(ALL),
       to: Board = { ...make([], 'other'), blocks: [] };
-    const a = carry(b, 'a', to, { stay: false, contents: false });
+    const a = carry(b, ['a'], to, { stay: false, contents: false });
     expect(a.to.links).toMatchObject([{ from: a.ids.get('a'), label: 'look here' }]);
     expect(a.here.links.map((l) => l.label)).toEqual(['', '']);
-    const g = carry(b, 'g', to, { stay: true, contents: true });
+    const g = carry(b, ['g'], to, { stay: true, contents: true });
     expect(g.to.links).toMatchObject([{ from: '', to: '', start: DEEP.start }]);
     expect(g.to.links[0]).not.toHaveProperty('on');
   });

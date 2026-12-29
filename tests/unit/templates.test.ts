@@ -1,3 +1,4 @@
+import { BOARD, put, dump, remove } from '../../src/core/storage';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { done, makeBackup, readBackup, restoreBoards, status, touched, type Found } from '../../src/core/backup';
 import { bare, removeTemplate, saveTemplate, templates } from '../../src/core/own';
@@ -35,7 +36,7 @@ const open = (text: string) => {
 };
 const plan = (f: Found) => f.items.map((i) => [i.template ? 'template' : 'board', i.board.name, i.on, i.how]);
 beforeEach(() => {
-  for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
+  for (const { id } of dump('')) remove(id);
   store.create(PLAN);
 });
 
@@ -43,7 +44,7 @@ describe('Templates', () => {
   test('are kept apart from boards', () => {
     saveTemplate({ ...store.S.board, name: 'Mine' }, 't1');
     expect(store.list().map((b) => b.name)).toEqual(['Plan']);
-    expect(store.dump()).toHaveLength(1);
+    expect(dump(BOARD)).toHaveLength(1);
     expect(templates().map((t) => [t.id, t.name])).toEqual([['t1', 'Mine']]);
     expect(JSON.parse(localStorage.getItem('blockplan.template.t1')!)).toMatchObject({ id: 't1', kinds: PLAN.kinds });
   });
@@ -66,7 +67,7 @@ describe('Templates', () => {
   });
   test('come back after deleting, and a damaged one hides no other', () => {
     saveTemplate(store.S.board, 't1');
-    localStorage.setItem('blockplan.template.bad', '{"blo');
+    put('blockplan.template.bad', '{"blo');
     const back = removeTemplate('t1');
     expect(templates()).toEqual([]);
     back();
@@ -116,7 +117,7 @@ describe('Backups', () => {
     expect(store.list().map((b) => b.name)).toEqual(['Plan']);
   });
   test('damaged ones are counted for what they are', () => {
-    localStorage.setItem('blockplan.template.bad', '{"blo');
+    put('blockplan.template.bad', '{"blo');
     expect(makeBackup().damaged).toEqual({ boards: 0, templates: 1 });
     const text = JSON.stringify({ format: 'mindmapper-backup', boards: [PLAN], templates: [null, { blocks: 3 }] });
     expect(open(text)).toMatchObject({ bad: { boards: 0, templates: 2 }, items: { length: 1 } });
@@ -125,7 +126,7 @@ describe('Backups', () => {
   test('a full browser restores nothing at all', () => {
     saveTemplate({ ...store.S.board, name: 'Mine' }, 't1');
     const { items } = open(makeBackup().text);
-    for (const k of Object.keys(localStorage)) localStorage.removeItem(k);
+    for (const { id } of dump('')) remove(id);
     const real = localStorage.setItem.bind(localStorage),
       full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
         if (k.startsWith('blockplan.template.')) throw new Error('full');
@@ -134,7 +135,7 @@ describe('Backups', () => {
     expect(restoreBoards(items)).toBe(null);
     expect(saveTemplate(store.S.board)).toBe(false);
     full.mockRestore();
-    expect(store.dump()).toEqual([]);
+    expect(dump(BOARD)).toEqual([]);
     expect(templates()).toEqual([]);
   });
   test('a template saved since the last one counts as a change', () => {
