@@ -66,12 +66,13 @@ export const boardFiles = records<BoardFile>(FILES),
 
 /** What boards give, until any board or project changes: live lists and themes reach over from one to another. */
 const texts = kept([BOARD, PROJECT], () => new WeakMap<Board, Map<string, string>>());
-/** What goes into the file of a board. The theme of its project goes along. */
-export function textOf(board: Board, name: string) {
+/** What goes into the file of a board. The theme of its project goes along, and in a folder the names of its pictures. */
+export function textOf(board: Board, { handle, folder }: Pick<BoardFile, 'handle' | 'folder'>) {
   const all = texts(),
     mine = all.get(board) ?? new Map<string, string>(),
-    end = /\.json$/i.test(name) ? '.json' : '.md',
-    text = mine.get(end) ?? fileText(withPatterns(board), end);
-  all.set(board, mine.set(end, text));
+    end = /\.json$/i.test(handle.name) ? '.json' : '.md',
+    key = end + !!folder,
+    text = mine.get(key) ?? fileText(withPatterns(board), end, { pictures: !!folder });
+  all.set(board, mine.set(key, text));
   return text;
 }

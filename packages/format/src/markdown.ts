@@ -5,6 +5,7 @@ import { sumOut } from './totals.ts';
 import { readBorder, writeBorder } from './border.ts';
 import { cleanKinds, patternOf, readLinkStyle, readPattern, writeLinkStyle, writePattern, styles } from './kinds.ts';
 import { flat, follows, rulesOf } from './theme.ts';
+import { readPicture, writePicture } from './picture.ts';
 import { HERE, refsOut } from './refs.ts';
 import { writeShape } from './shape.ts';
 import { ARROWS, DIRS, isLoose, joining, readLook, readSpot, writeLook, writeSpot } from './links.ts';
@@ -65,7 +66,10 @@ export const kidMap = (board: Content) => {
   return (id: string | null) => m.get(id || null) || [];
 };
 // Content only by default. `layout` adds colours, positions, sizes and folding, which makes it lossless.
-export function toMarkdown(whole: Part, { layout = false, hidden = true, theme = layout }: Want = {}) {
+export function toMarkdown(
+  whole: Part,
+  { layout = false, hidden = true, theme = layout, pictures = false }: Want = {},
+) {
   const board = theme || !layout ? whole : flat(whole),
     rules = rulesOf(board === whole ? board : {}),
     lines = (theme && board.linkStyles) || [];
@@ -101,6 +105,7 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
   if (layout && links.some((l) => writeLook(l) || isLoose(l)))
     help.push('~ under a link is how it looks, and @x,y in place of a block is a loose end: keep these as they are');
   if (layout && has((b) => b.shape)) help.push('~ is the outline of a drawn block: keep these lines as they are');
+  if (pictures && has((b) => b.picture)) help.push('![]() is the picture of a block: keep these lines as they are');
   const out = [`# ${one(board.name)}`];
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);
@@ -140,6 +145,7 @@ export function toMarkdown(whole: Part, { layout = false, hidden = true, theme =
         if (layout && b.border) out.push(`${ind}  ~ border ${writeBorder(b.border)}`);
         if (layout && b.shape)
           out.push(`${ind}  ~ ${writeShape(b.shape)}${b.area ? ` @${b.area.x},${b.area.y},${b.area.w}` : ''}`);
+        if (pictures && b.picture) out.push(`${ind}  ${writePicture(b.picture)}`);
         for (const r of refsOut(board, b))
           out.push(`${ind}  => ${r.board}${r.block ? '/' + r.block : ''} ${one(r.title)}`);
         if (b.note) for (const l of b.note.split('\n')) out.push(`${ind}  >${l && ' ' + l}`);
@@ -260,6 +266,11 @@ export function parse(text: string, taken: string[] = []): Parsed {
     const note = line.match(/^\s*> ?(.*)$/);
     if (note) {
       if (last) last.note = last.note == null ? note[1] : last.note + '\n' + note[1];
+      continue;
+    }
+    const picture = bullets && !inLinks && readPicture(line);
+    if (picture) {
+      if (last) last.picture = picture;
       continue;
     }
     const ref = bullets && !inLinks && line.match(/^\s*=>\s+([\w-]+)(?:\/([\w-]+))?(?:\s+(.*))?$/);

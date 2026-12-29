@@ -37,6 +37,12 @@ export async function keepAll(all: Record<string, string>) {
     }
   return ok;
 }
+/** Keeps pictures that came from elsewhere, and shows them where they were missing. */
+export async function bring(all: Record<string, string>) {
+  const ok = await keepAll(all);
+  if (ok) arrived();
+  return ok;
+}
 /** Keeps a picture and returns its id, or null when storage is full. */
 export async function keep(data: string): Promise<string | null> {
   const id = makeId();

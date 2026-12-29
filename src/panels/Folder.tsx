@@ -25,8 +25,8 @@ export function FolderPanel({ id }: { id: string }) {
       <Sheet title="Project folder">
         <p>
           Keeps every board of {p.name} in a folder on this device as well, one file each. Other programs can read and
-          change them, and a file that is added becomes a board. Files already in the folder are left alone. Pictures
-          stay in the browser.
+          change them, and a file that is added becomes a board. Files already in the folder are left alone. Pictures go
+          into a folder of their own inside it.
         </p>
         <Row>
           <Button look="fill" onClick={() => keepInFolder(id)}>

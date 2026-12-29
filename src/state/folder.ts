@@ -19,6 +19,7 @@ import { wayBack } from './changing';
 import { askFor, inTurn, isAllowed, isNewer, meet, pause, picked, pickers, REMEMBER, writeText } from './filed';
 import type { Filed, Kept } from './filed';
 import { named } from './files';
+import { readPictures, writePictures } from './folderpictures';
 import { closePanel, plural, toast } from './messages';
 import { currentProject, openAtlas } from './projects';
 import { ui } from './ui';
@@ -81,7 +82,7 @@ async function takeProject(folder: ProjectFolder, p: Project, now: Folder, recs:
     if (b.kinds || b.linkStyles) edit(id, leaveToProject);
   }
   for (const f of old) {
-    f.made = textOf(boardOf(f.board)!, f.handle.name);
+    f.made = textOf(boardOf(f.board)!, f);
     await boardFiles.put(f);
   }
 }
@@ -197,7 +198,7 @@ async function bringTogether(
     const f = await link(got.id, name);
     if (got.known) continue;
     added.push(boardOf(got.id)!.name);
-    Object.assign(f, { text, made: textOf(boardOf(got.id)!, name) });
+    Object.assign(f, { text, made: textOf(boardOf(got.id)!, f) });
     await boardFiles.put(f);
   }
 
@@ -211,11 +212,13 @@ async function bringTogether(
     Object.assign(folder, { text, made });
   }
   await projectFolders.put({ ...folder, left: [...left] });
+  const boards = () => recs.map((f) => boardOf(f.board)!);
+  await writePictures(folder.handle, boards()); // before the boards that name them
 
   const all = new Map<string, Filed>(),
     was = ui.getState().folder?.files,
     taken: string[] = [],
-    were = new Map(recs.map((f) => [f.board, boardOf(f.board)!]));
+    were = new Map(boards().map((b) => [b.id, b]));
   for (const f of recs) {
     const { name } = f.handle,
       file = files.get(name),
@@ -223,6 +226,7 @@ async function bringTogether(
     if (got?.taken) taken.push(f.board);
     all.set(f.board, { name, folder: id, state: got?.state ?? was?.get(f.board)?.state ?? 'same' });
   }
+  await readPictures(folder.handle, boards());
   if (taken.length) {
     const what = taken.length > 1 ? plural(taken.length, 'board') : boardOf(taken[0])!.name;
     toast(`${what} updated from ${folder.handle.name}`, 'Undo', wayBack(taken.map((b) => were.get(b)!)));
