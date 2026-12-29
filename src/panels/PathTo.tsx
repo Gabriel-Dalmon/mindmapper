@@ -1,5 +1,4 @@
-import { nameOf } from '../core/tree';
-import { pathBetween } from '../core/path';
+import { nameOf, pathBetween } from '@mindmapper/format';
 import { fit } from '../map/camera';
 import { jump } from '../state/moving';
 import { openPanel, plural } from '../state/messages';

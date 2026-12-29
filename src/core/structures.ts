@@ -1,5 +1,5 @@
 // What each board structure suggests. The structure only guides layout and suggestions; the data never changes.
-import type { Content, Structure } from './types';
+import type { Content, Structure } from '@mindmapper/format';
 export const STRUCTURE_HINTS: Record<Structure, { label: string; about: string; kinds: string[]; links: string[] }> = {
   free: {
     label: 'Free map',

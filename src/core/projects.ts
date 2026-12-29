@@ -10,14 +10,22 @@ import {
   setPattern,
   styleKind,
   styleLink,
-} from './kinds';
-import { readProjectBoards } from './livelist';
-import { firstPattern, kindKey, readProjectThemes } from './looks';
-import { themed } from './theme';
-import { find } from './tree';
-import { keyOf } from './refs';
-import { boardOf, edit, prepare } from './store';
-import type { Block, Board, Content, Loose, Project, Theme } from './types';
+  readProjectBoards,
+  firstPattern,
+  kindKey,
+  readProjectThemes,
+  themed,
+  find,
+  keyOf,
+  type Block,
+  type Board,
+  type Content,
+  type Loose,
+  type Project,
+  type Theme,
+} from '@mindmapper/format';
+import { boardOf, edit } from './store';
+import { prepare } from '@mindmapper/layout';
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);
 export const nameFor = (s: unknown) =>

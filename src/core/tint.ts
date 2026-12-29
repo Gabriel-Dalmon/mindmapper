@@ -1,9 +1,5 @@
 // Colouring cards by what they say. Only the drawing changes: every block keeps its own colour.
-import { low } from './words';
-import { fieldColumns, textOf, type Column } from './cells';
-import { COLORS } from './palette';
-import { themed } from './theme';
-import type { Block, Content } from './types';
+import { low, fieldColumns, textOf, type Column, COLORS, themed, type Block, type Content } from '@mindmapper/format';
 
 /** After the theme's own five. */
 const MORE = ['#ffb35c', '#6fd3cd', '#f2a0d0', '#b8c46a', '#a7b6d9'],

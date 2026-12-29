@@ -1,12 +1,24 @@
 import { dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { part } from '../../src/core/part';
-import { toJSON } from '../../src/core/json';
-import { styleKind, styleLink } from '../../src/core/kinds';
-import { layout } from '../../src/core/layout';
-import { apply, compare } from '../../src/core/merge';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  part,
+  toJSON,
+  styleKind,
+  styleLink,
+  addTheme,
+  flat,
+  freeKind,
+  freeLabel,
+  readTheme,
+  rulesOf,
+  themed,
+  themeText,
+  type Board,
+  type Loose,
+} from '@mindmapper/format';
+import { prepare, layout, apply, compare } from '@mindmapper/layout';
 import {
   createProject,
   moveBoard,
@@ -17,9 +29,8 @@ import {
   withPatterns,
 } from '../../src/core/projects';
 import { quickAdd } from '../../src/core/quickadd';
+import { beforeEach, describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import { addTheme, flat, freeKind, freeLabel, readTheme, rulesOf, themed, themeText } from '../../src/core/theme';
-import type { Board, Loose } from '../../src/core/types';
 
 const THEME = {
   kinds: [{ name: 'person', fields: ['born'], color: 'lilac', linked: true as const, look: 'portrait' as const }],
@@ -39,7 +50,7 @@ const MAP: Loose = {
   ],
 };
 const make = (more: Loose = {}): Board => ({
-  ...store.prepare(clean(JSON.parse(JSON.stringify({ ...MAP, ...THEME, ...more })))),
+  ...prepare(clean(JSON.parse(JSON.stringify({ ...MAP, ...THEME, ...more })))),
   id: 'map',
   updated: 1,
 });

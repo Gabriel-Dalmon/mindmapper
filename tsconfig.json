@@ -14,7 +14,9 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "customConditions": ["source"],
+    "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "*.ts"]
+  "include": ["src", "tests", "packages/*/src", "*.ts"]
 }

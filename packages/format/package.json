@@ -1,0 +1,25 @@
+{
+  "name": "@mindmapper/format",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The board format of Mindmapper: types, reading and writing Markdown and JSON, live lists, totals, themes, search.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

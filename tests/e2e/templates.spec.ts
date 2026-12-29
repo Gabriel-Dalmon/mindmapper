@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import type { Board } from '../../src/core/types';
+import type { Board } from '@mindmapper/format';
 import { expect, HOUSE, test, type App } from './app';
 
 const CAST = {

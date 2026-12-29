@@ -1,10 +1,9 @@
 // Drawing the shape of a block. While it goes on, the dots live here, where they stand on the canvas; the board changes
 // once, at the end.
-import { kidsOf, must } from '../core/tree';
-import { layout, ownSize } from '../core/layout';
-import { randomColor } from '../core/palette';
-import { reflow, areaOf } from '../core/spacing';
 import {
+  kidsOf,
+  must,
+  randomColor,
   bend,
   framed,
   middleOf,
@@ -17,14 +16,22 @@ import {
   split,
   stretch,
   UNIT,
-} from '../core/shape';
-import { change, newId, S } from '../core/store';
-import type { Block, Board, Box, Dot, Rect, Spot } from '../core/types';
+  newId,
+  type Block,
+  type Board,
+  type Box,
+  type Dot,
+  type Spot,
+  linkLook,
+  rulesOf,
+  themed,
+  blank,
+} from '@mindmapper/format';
+import { layout, ownSize, reflow, areaOf, type Rect } from '@mindmapper/layout';
+import { change, S } from '../core/store';
 import { camera, centre, fit } from '../map/camera';
 import { scene } from '../map/scene';
-import { linkLook, rulesOf, themed } from '../core/theme';
 import { linkOf } from './edits';
-import { blank } from '../core/blank';
 import { editBlock, select, start } from './moving';
 import { toast } from './messages';
 import { edgeOf, reshapeLink, revealLink } from './links';

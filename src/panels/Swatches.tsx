@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { COLORS, hexOf } from '../core/palette';
+import { COLORS, hexOf } from '@mindmapper/format';
 import { patterns } from '../core/projects';
 import { keepStep } from '../core/store';
 import { useBoard } from '../state/ui';

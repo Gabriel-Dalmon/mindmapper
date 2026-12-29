@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { Loose } from '../../src/core/types';
+import type { Loose } from '@mindmapper/format';
 import { expect, test } from './app';
 
 const f = (o: Record<string, string>) => Object.entries(o).map(([name, value]) => ({ name, value }));

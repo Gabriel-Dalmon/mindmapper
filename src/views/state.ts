@@ -1,8 +1,6 @@
 // Outline and table: the same board as text, for reading and editing a lot of data on a small screen.
 // This file holds what they are showing and how typing in place works; the components only draw it.
 import { get, put } from '../core/storage';
-import { flushSync } from 'react-dom';
-import { create } from 'zustand';
 import {
   fieldColumns,
   fieldOf,
@@ -13,22 +11,30 @@ import {
   valueOf,
   type Column,
   type Sort,
-} from '../core/cells';
-import { fieldName, low } from '../core/words';
-import { goesWith } from '../core/links';
+  fieldName,
+  low,
+  goesWith,
+  find,
+  kidsOf,
+  must,
+  within,
+  randomColor,
+  type Block,
+  type Board,
+  type Content,
+  blank as makeBlock,
+  newId,
+} from '@mindmapper/format';
 import { giveKind } from '../core/projects';
-import { find, kidsOf, must, within } from '../core/tree';
-import { freeSpot, reflow } from '../core/spacing';
-import { GAP, layout } from '../core/layout';
-import { randomColor } from '../core/palette';
-import * as store from '../core/store';
+import { freeSpot, reflow, GAP, layout } from '@mindmapper/layout';
 import { S } from '../core/store';
-import type { Block, Board, Content } from '../core/types';
 import { $ } from '../dom';
 import { centre, middle } from '../map/camera';
-import { blank as makeBlock } from '../core/blank';
 import { go, jump } from '../state/moving';
 import { ui } from '../state/ui';
+import { flushSync } from 'react-dom';
+import { create } from 'zustand';
+import * as store from '../core/store';
 
 export const PAGE = 40;
 export type Tab = 'outline' | 'table' | 'dates' | 'timeline';
@@ -339,7 +345,7 @@ export function shift(id: string, d: 1 | -1) {
 export function addBelow(id: string | null) {
   const ref = blockAt(id);
   endEdit();
-  const n = store.newId(S.board),
+  const n = newId(S.board),
     { tab, kind, order } = now();
   change((b) => {
     const r = ref && find(b, ref.id),

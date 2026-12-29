@@ -1,12 +1,7 @@
 import { memo, type CSSProperties } from 'react';
-import { borderDash } from '../core/border';
-import { faceless, REF_MARK } from '../core/layout';
-import { hexOf, inkOn } from '../core/palette';
-import { keyOf } from '../core/refs';
+import { borderDash, hexOf, inkOn, keyOf, shapePath, tagged, type Box, type Ref } from '@mindmapper/format';
+import { faceless, REF_MARK, type Rect } from '@mindmapper/layout';
 import { pictureOf } from '../core/pictures';
-import { shapePath } from '../core/shape';
-import { tagged } from '../core/tags';
-import type { Box, Rect, Ref } from '../core/types';
 import { Icon } from '../ui/Icon';
 
 interface Props {
@@ -97,8 +92,13 @@ function Card({ r, selected, picked, near, lift, drop }: Props) {
       <Text kind="n" lines={r.note} top={r.noteY} refs={b.refs} />
       {r.listed && (
         <pre className="n list" style={{ top: r.listed.y }}>
-          {r.listed.lines.map(({ text, ref }, i) => (
-            <span key={ref ? keyOf(ref) : i} data-ref={ref && keyOf(ref)}>
+          {r.listed.lines.map(({ text, ref, x, y, head }) => (
+            <span
+              key={`${x} ${y}`}
+              className={head && 'head'}
+              data-ref={ref && keyOf(ref)}
+              style={{ transform: `translate(${x}px,${y}px)` }}
+            >
               {text}
             </span>
           ))}

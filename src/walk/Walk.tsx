@@ -1,11 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { find, nameOf, pathOf, waysInto } from '../core/tree';
-import { listed } from '../core/livelist';
-import { hexOf, inkOn } from '../core/palette';
-import { keyOf, targetOf } from '../core/refs';
-import { themed } from '../core/theme';
-import { shownFields } from '../core/totals';
-import type { Block, Board, Link, Ref } from '../core/types';
+import {
+  find,
+  nameOf,
+  pathOf,
+  waysInto,
+  grouped,
+  groupName,
+  listed,
+  hexOf,
+  inkOn,
+  keyOf,
+  targetOf,
+  themed,
+  shownFields,
+  type Block,
+  type Board,
+  type Link,
+  type Ref,
+} from '@mindmapper/format';
 import { endWalk, keepJot, walkBack, walkOver, walkReturn, walkTo } from '../state/walking';
 import { untitled } from '../state/messages';
 import { useReach } from '../state/refs';
@@ -171,10 +183,9 @@ function Here({ board, b }: { board: Board; b: Block }) {
         </div>
         <Doors title="Go to">{mine.filter((l) => !into(l)).map(via)}</Doors>
         <Doors title="Comes from">{mine.filter(into).map(via)}</Doors>
-        <Doors title="On the list">
-          {listed(board, b)
-            .slice(0, 60)
-            .map(({ board: on, b: to, ref, value }) =>
+        {grouped(listed(board, b)).map(({ name, entries }) => (
+          <Doors key={name} title={b.list!.group ? groupName(b.list!, name) : 'On the list'}>
+            {entries.slice(0, 60).map(({ board: on, b: to, ref, value }) =>
               on === board ? (
                 <Door key={keyOf(ref)} to={to} how={value} />
               ) : (
@@ -184,7 +195,8 @@ function Here({ board, b }: { board: Board; b: Block }) {
                 </Button>
               ),
             )}
-        </Doors>
+          </Doors>
+        ))}
         <Doors title="Inside">
           {waysInto(board, b).map((k) => (
             <Door key={k.id} to={k} how={k.kind} />

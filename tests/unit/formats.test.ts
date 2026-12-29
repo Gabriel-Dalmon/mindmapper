@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { part } from '../../src/core/part';
-import { toBlocksCSV, toLinksCSV } from '../../src/core/csv';
-import { toJSON } from '../../src/core/json';
-import { toMermaid } from '../../src/core/mermaid';
-import { prepare } from '../../src/core/store';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  part,
+  toBlocksCSV,
+  toLinksCSV,
+  toJSON,
+  toMermaid,
+  type Content,
+} from '@mindmapper/format';
+import { prepare } from '@mindmapper/layout';
 import { TEMPLATES } from '../../src/core/templates';
-import type { Content } from '../../src/core/types';
 
 const PLAN = `# Launch
 Structure: flow

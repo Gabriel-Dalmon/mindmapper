@@ -1,10 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { S } from '../core/store';
-import { keyOf } from '../core/refs';
-import { edges } from '../core/edges';
-import { find, nameOf, rootOf } from '../core/tree';
-import { pathBetween } from '../core/path';
-import type { Board, Detail, Link, Ref } from '../core/types';
+import {
+  keyOf,
+  find,
+  nameOf,
+  rootOf,
+  pathBetween,
+  type Board,
+  type Detail,
+  type Link,
+  type Ref,
+  shift,
+} from '@mindmapper/format';
+import { edges, arrowsWith, topsOf } from '@mindmapper/layout';
 import { closePanel, openPanel, undoToast } from '../state/messages';
 import { createAt, linkBlocks, setDetail } from '../state/edits';
 import { editBlock, endTask, enter, select, tapLink, visit } from '../state/moving';
@@ -12,8 +20,6 @@ import { placeIdea } from '../state/inbox';
 import { doing, ui, useBoard, useThemed, useUi, type Task, type Ui } from '../state/ui';
 import { Button, Segmented } from '../ui/controls';
 import { Icon } from '../ui/Icon';
-import { arrowsWith, topsOf } from '../core/several';
-import { shift } from '../core/links';
 import { startPicking } from '../state/several';
 import { BlockCard } from './BlockCard';
 import { scene, sceneLinks } from './scene';

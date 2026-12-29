@@ -1,21 +1,29 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { part } from '../../src/core/part';
-import { toJSON } from '../../src/core/json';
-import { toLinksCSV } from '../../src/core/csv';
-import { toMermaid } from '../../src/core/mermaid';
-import { edges, extent } from '../../src/core/edges';
-import { layout } from '../../src/core/layout';
-import { bendLike, bendsAt, bendsFrom, copied, dotsOf, turned } from '../../src/core/links';
-import { apply, compare } from '../../src/core/merge';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  part,
+  toJSON,
+  toLinksCSV,
+  toMermaid,
+  bendLike,
+  bendsAt,
+  bendsFrom,
+  copied,
+  dotsOf,
+  turned,
+  type Board,
+  type Dot,
+  type Link,
+  type Loose,
+} from '@mindmapper/format';
+import { prepare, edges, extent, layout, apply, compare } from '@mindmapper/layout';
 import { carry } from '../../src/core/move';
-import * as store from '../../src/core/store';
-import type { Board, Dot, Link, Loose } from '../../src/core/types';
 
 const at = (id: string, x: number, more: Loose = {}) => ({ id, title: id.toUpperCase(), x, y: 0, ...more });
 const make = (links: Loose[], id = 'map'): Board => ({
-  ...store.prepare(
+  ...prepare(
     clean({
       name: 'Map',
       blocks: [at('a', 0), at('b', 400), at('g', 800, { graph: true }), at('k', 0, { parent: 'g' })],

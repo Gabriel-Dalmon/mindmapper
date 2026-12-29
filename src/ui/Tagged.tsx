@@ -1,5 +1,4 @@
-import { tagged } from '../core/tags';
-import type { Ref } from '../core/types';
+import { tagged, type Ref } from '@mindmapper/format';
 import { Button } from './controls';
 
 /** A note with the @names in it. Without `onPick` they only stand out. */

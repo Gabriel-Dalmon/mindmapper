@@ -1,7 +1,6 @@
 import { memo, type CSSProperties } from 'react';
-import { dashOf } from '../core/links';
-import { hexOf } from '../core/palette';
-import type { Edge, Link } from '../core/types';
+import { dashOf, hexOf, type Link } from '@mindmapper/format';
+import type { Edge } from '@mindmapper/layout';
 import { grips } from '../state/links';
 
 /** on: part of the selection. dim: something else is selected. */

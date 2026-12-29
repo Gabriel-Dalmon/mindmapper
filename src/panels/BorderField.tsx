@@ -1,5 +1,4 @@
-import { BORDERS, sameBorder } from '../core/border';
-import type { Border } from '../core/types';
+import { BORDERS, sameBorder, type Border } from '@mindmapper/format';
 import { Segmented, Slider } from '../ui/controls';
 import { LINE } from './LinkStyle';
 import { Swatches } from './Swatches';

@@ -1,9 +1,6 @@
 // Suggestions for a block's fields, and rows that cannot be saved on the board yet.
-import { low } from './words';
+import { low, patternOf, find, type Content, type Field } from '@mindmapper/format';
 import { get, put } from './storage';
-import { patternOf } from './kinds';
-import { find } from './tree';
-import type { Content, Field } from './types';
 
 // Most used first; `list` may repeat.
 const ranked = (list: string[]) => {

@@ -1,14 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { arrange, reflow } from '../../src/core/spacing';
-import { kidsOf, rootOf, within } from '../../src/core/tree';
-import { layout } from '../../src/core/layout';
-import { randomColor } from '../../src/core/palette';
-import { wrap } from '../../src/core/text';
-import { parse } from '../../src/core/markdown';
-import { STRUCTURES } from '../../src/core/clean';
-import { prepare } from '../../src/core/store';
+import { arrange, reflow, layout, wrap, prepare } from '@mindmapper/layout';
+import { kidsOf, rootOf, within, randomColor, parse, STRUCTURES, type Content } from '@mindmapper/format';
 import { TEMPLATES } from '../../src/core/templates';
-import type { Content } from '../../src/core/types';
 
 /** Pairs of neighbours that cover each other. */
 function overlaps(b: Content) {

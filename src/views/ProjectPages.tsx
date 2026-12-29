@@ -1,4 +1,4 @@
-import type { Project } from '../core/types';
+import type { Project } from '@mindmapper/format';
 import type { ProjectPage } from '../state/ui';
 import { Segmented } from '../ui/controls';
 import { openList } from './list';

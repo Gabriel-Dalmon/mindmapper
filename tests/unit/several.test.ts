@@ -1,10 +1,18 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { toJSON } from '../../src/core/json';
-import { layout } from '../../src/core/layout';
-import { must } from '../../src/core/tree';
 import {
+  clean,
+  parse,
+  toMarkdown,
+  toJSON,
+  must,
+  type Block,
+  type Board,
+  type Box,
+  type Loose,
+} from '@mindmapper/format';
+import {
+  prepare,
+  layout,
   align,
   arrowsWith,
   caughtBy,
@@ -17,17 +25,15 @@ import {
   spaceOut,
   tidySome,
   topsOf,
-} from '../../src/core/several';
-import { compare } from '../../src/core/merge';
+  compare,
+  fitIn,
+} from '@mindmapper/layout';
 import { carry, howFor } from '../../src/core/move';
-import { fitIn } from '../../src/core/spacing';
-import { snap } from '../../src/core/snap';
-import * as store from '../../src/core/store';
-import type { Block, Board, Box, Loose } from '../../src/core/types';
+import { snap } from '@mindmapper/surface';
 
 const at = (id: string, x: number, y: number, more: Loose = {}) => ({ id, title: id.toUpperCase(), x, y, ...more });
 const make = (blocks: Loose[], links: Loose[] = []): Board => ({
-  ...store.prepare(clean({ name: 'Map', blocks, links })),
+  ...prepare(clean({ name: 'Map', blocks, links })),
   id: 'map',
   updated: 1,
 });

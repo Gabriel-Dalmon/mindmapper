@@ -1,7 +1,4 @@
-import { low } from '../core/words';
-import { valueOf, type Column } from '../core/cells';
-import { find } from '../core/tree';
-import type { Block } from '../core/types';
+import { low, valueOf, type Column, find, type Block } from '@mindmapper/format';
 import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';

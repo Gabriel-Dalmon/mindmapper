@@ -1,15 +1,29 @@
 // Moving blocks, with all they hold, to another board. What pointed to it anywhere follows it there.
 import { BOARD, writeAll } from './storage';
-import { bringPatterns, patternOf, styleOf } from './kinds';
-import { bounds, layout } from './layout';
-import { freeSpot, reflowAll, settle } from './spacing';
-import { kidsOf, must, rootOf, within } from './tree';
-import { canvasOf, copied, isLoose, shift } from './links';
-import { arrowsWith, boxOf } from './several';
+import {
+  bringPatterns,
+  patternOf,
+  styleOf,
+  kidsOf,
+  must,
+  rootOf,
+  within,
+  canvasOf,
+  copied,
+  isLoose,
+  shift,
+  keyOf,
+  repoint,
+  setRefs,
+  titleOf,
+  newId,
+  type Block,
+  type Board,
+  type Link,
+} from '@mindmapper/format';
+import { bounds, layout, freeSpot, reflowAll, settle, arrowsWith, boxOf } from '@mindmapper/layout';
 import { patterns } from './projects';
-import { keyOf, repoint, setRefs, titleOf } from './refs';
-import { change, list, newId, S } from './store';
-import type { Block, Board, Link } from './types';
+import { change, list, S } from './store';
 
 export interface How {
   /** The block stays as a pointer to where it went. Otherwise it leaves altogether. */

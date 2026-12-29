@@ -23,29 +23,39 @@ npx playwright install chromium
 npm run dev
 ```
 
-| Command         | What it does                                                    |
-| --------------- | --------------------------------------------------------------- |
-| `npm run dev`   | Serves the app and reloads on change                            |
-| `npm run build` | Checks types and builds into `dist`                             |
-| `npm test`      | Unit tests: formats, layout, imports, storage, themes           |
-| `npm run e2e`   | Browser tests by touch, on the contents of `dist` (build first) |
-| `npm run check` | All checks: format, lint, build, unit and browser tests         |
+| Command                 | What it does                                                    |
+| ----------------------- | --------------------------------------------------------------- |
+| `npm run dev`           | Serves the app and reloads on change                            |
+| `npm run build`         | Checks types and builds into `dist`                             |
+| `npm test`              | Unit tests: formats, layout, imports, storage, themes           |
+| `npm run e2e`           | Browser tests by touch, on the contents of `dist` (build first) |
+| `npm run test:packages` | Builds the packages and uses them from plain Node               |
+| `npm run check`         | All checks: format, lint, build, unit and browser tests         |
 
 ### Where things are
 
-| Folder       | Holds                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/core`   | The board: storage and undo (`storage`, `store`), sizes and positions (`layout`, `edges`, `spacing`), formats, backups. Knows nothing of the screen |
-| `src/state`  | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others                            |
-| `src/map`    | The map: blocks and links as components, the camera, touch and mouse                                                                                |
-| `src/ui`     | Buttons, fields, lists and other parts everything else is built from                                                                                |
-| `src/panels` | One component per panel                                                                                                                             |
-| `src/views`  | Outline and table                                                                                                                                   |
-| `src/walk`   | Walk mode                                                                                                                                           |
-| `src/themes` | The themes                                                                                                                                          |
-| `src/styles` | One stylesheet per part, each in its own cascade layer                                                                                              |
+| Folder             | Holds                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `packages/format`  | What a board is, and reading and writing it: Markdown, JSON, tables, themes, live lists, search                          |
+| `packages/layout`  | Sizes and positions, the routes of links, making room, merging a text back, pictures                                     |
+| `packages/surface` | Panning, zooming and moving cards by touch or mouse                                                                      |
+| `src/core`         | What the app adds: storage and undo (`storage`, `store`), projects, templates, backups. Knows nothing of the screen      |
+| `src/state`        | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others |
+| `src/map`          | The map: blocks and links as components, the camera, touch and mouse                                                     |
+| `src/ui`           | Buttons, fields, lists and other parts everything else is built from                                                     |
+| `src/panels`       | One component per panel                                                                                                  |
+| `src/views`        | Outline and table                                                                                                        |
+| `src/walk`         | Walk mode                                                                                                                |
+| `src/themes`       | The themes                                                                                                               |
+| `src/styles`       | One stylesheet per part, each in its own cascade layer                                                                   |
 
-An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React (`src/map/looking.ts`).
+### Packages
+
+`packages/*` are npm packages of their own (npm workspaces) that other programs can use; each has a README. They know nothing of the app: `format` and `surface` need nothing, `layout` needs `format`. They are not published and marked private. To use them elsewhere, run `npm run build:packages`, then `npm pack -w @mindmapper/format` gives a file that `npm install` takes.
+
+The app and the tests use their sources directly, through the `source` condition in each `package.json`, so nothing has to be built first. What needs the app is handed in: `layout` learns of projects through `readProjectThemes()` and `readProjectBoards()`, `toPNG()` is given the pictures, and `Looking` where to keep its view.
+
+An edit goes through `change()`, which makes a new board and keeps every untouched block as the same object. That is what lets `BlockCard` skip drawing blocks that did not change. Panning and zooming move the map directly, without React (`packages/surface/src/looking.ts`).
 
 Every write to storage goes through `src/core/storage.ts`, which tells whoever listens which group of keys changed. What is made of stored data with `kept()` is worked out again only then, and components read it with `useStored()` or `useBoards()`. So an edit never has to say that lists should be drawn again.
 
@@ -53,7 +63,7 @@ What a person is in the middle of on the map, such as linking, drawing a shape o
 
 ### Links and refs
 
-A link joins two blocks on one board and is drawn. A ref (`Block.refs`, `src/core/refs.ts`) points to another board, or to a block on any board, and may outlive its target. In exported Markdown it is a line under the block:
+A link joins two blocks on one board and is drawn. A ref (`Block.refs`, `packages/format/src/refs.ts`) points to another board, or to a block on any board, and may outlive its target. In exported Markdown it is a line under the block:
 
 `=> <board>[/<block>] Name`
 
@@ -71,25 +81,27 @@ An end of a link can also be tied to nothing and lie at a place on the canvas. A
 
 A link's line is shaped with the same tools as a drawn block ("Edit shape…", `src/state/shape.ts`). Each bend is a place relative to the two ends; four more numbers hold the curve when it was pulled by hand, all zero for a corner.
 
-Several blocks are chosen with a box: the button beside the detail switch, a long press on the empty map, or Shift and a drag. One finger then draws the box and two move the map. What is chosen is moved, edited, duplicated, exported or deleted together (`src/core/several.ts`, `src/state/several.ts`). They can also be lined up, spaced out, tidied where they stand, given a field, linked to one block, or moved to another board. Edits take a list of blocks, so one block and several go the same way (`src/core/several.ts`, `src/state/edits.ts`).
+Several blocks are chosen with a box: the button beside the detail switch, a long press on the empty map, or Shift and a drag. One finger then draws the box and two move the map. What is chosen is moved, edited, duplicated, exported or deleted together (`packages/layout/src/several.ts`, `src/state/several.ts`). They can also be lined up, spaced out, tidied where they stand, given a field, linked to one block, or moved to another board. Edits take a list of blocks, so one block and several go the same way (`packages/layout/src/several.ts`, `src/state/edits.ts`).
 
-**Boards → Snap to other blocks** makes a block that is moved line up with those around it (`src/core/snap.ts`). It is off by default.
+**Boards → Snap to other blocks** makes a block that is moved line up with those around it (`packages/surface/src/snap.ts`). It is off by default.
 
-A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
+A board and a project each have a theme (`packages/format/src/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 
 ### Lists, entrances and finding
 
-A block with a rule (`Block.list`, `src/core/livelist.ts`) shows the blocks that rule finds on its board, inside a block or in its project. Only the rule is stored. Exports add what it finds now as plain lines, which are left out when the text is read back:
+A block with a rule (`Block.list`, `packages/format/src/livelist.ts`) shows the blocks that rule finds on its board, inside a block or in its project. Only the rule is stored. Exports add what it finds now as plain lines, which are left out when the text is read back:
 
 ```
 - [b5] Open quests
-  =list kind "quest" where "status" is not "done" show "owner" sort name
+  =list kind "quest" where "status" is not "done" and "place" is "Oslo" show "owner" sort name
   = [b7] Find the ring: Sam
 ```
 
+All conditions must hold; two that ask the same field for a value are met by either. With `group "status"` the entries stand in columns by what that field says. A block added from the list's own panel (`src/core/addtolist.ts`) starts with the kind and the values the list asks for.
+
 In a subgraph, blocks can be marked as entrances (`Block.entrance`, `[entrance]` in Markdown). Walking into the subgraph then shows only those; without any, all that is directly inside.
 
-**Find** (`src/panels/Find.tsx`, `src/core/replace.ts`) looks on the open board or in its project, and can replace what it finds in names, field values, notes, link labels and ideas. Names of kinds, fields and labels are renamed instead, from where they are used.
+**Find** (`src/panels/Find.tsx`, `packages/format/src/replace.ts`) looks on the open board or in its project, and can replace what it finds in names, field values, notes, link labels and ideas. Names of kinds, fields and labels are renamed instead, from where they are used.
 
 On boards with more than 150 blocks the map draws only what is in sight and half a screen around it (`src/map/sight.ts`).
 
@@ -97,11 +109,11 @@ Pictures are shrunk and kept apart from boards, in the browser's own database (I
 
 Blocks with dates can be seen as a list or drawn on a timeline (`src/core/bars.ts`), for one board or a whole project. A start and an end field, or a stretch such as 1914–1918 in one field, make a bar; a single date makes a dot.
 
-A block can have a drawn shape in place of a card (`src/core/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
+A block can have a drawn shape in place of a card (`packages/format/src/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
 
 A project can be kept as a template (`src/core/starters.ts`): a set of boards that every project started from it gets a copy of.
 
-As one text (`src/core/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.
+As one text (`packages/format/src/projecttext.ts`) a project is `Project: name` followed by its boards, each starting with `# name` and `Board: id`.
 
 ### Addresses
 
@@ -124,7 +136,7 @@ Styles use only the theme's variables (`var(--accent)`, `var(--radius-card)`), n
 The built-in starters are Markdown in `src/core/templates.ts`. People make their own on two levels:
 
 - **Boards.** Any board can be saved as a template, whole or only its structure (`src/core/own.ts`).
-- **Kinds.** A kind can carry a pattern, the fields and colour its new blocks start with (`src/core/kinds.ts`). Patterns are part of the board (`kinds`), so copies, templates and exports carry them. They fill only blocks without fields.
+- **Kinds.** A kind can carry a pattern, the fields and colour its new blocks start with (`packages/format/src/kinds.ts`). Patterns are part of the board (`kinds`), so copies, templates and exports carry them. They fill only blocks without fields.
 
 ### Storage
 

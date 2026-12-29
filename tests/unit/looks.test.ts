@@ -1,23 +1,28 @@
 import { put, dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test } from 'vitest';
 import { damagedNote, makeBackup, readBackup, restoreBoards, type Found } from '../../src/core/backup';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { toJSON } from '../../src/core/json';
-import { styleKind } from '../../src/core/kinds';
-import { layout } from '../../src/core/layout';
-import { kindLooks, lifeOf } from '../../src/core/looks';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  toJSON,
+  styleKind,
+  kindLooks,
+  lifeOf,
+  type Board,
+  type Loose,
+} from '@mindmapper/format';
+import { prepare, layout } from '@mindmapper/layout';
 import { bare } from '../../src/core/own';
 import { keep, pictureOf, sweep } from '../../src/core/pictures';
 import { createProject, giveKind, patterns, project, saveProject } from '../../src/core/projects';
 import { quickAdd } from '../../src/core/quickadd';
+import { beforeEach, describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import type { Board, Loose } from '../../src/core/types';
 
 const PIC = 'data:image/jpeg;base64,/9j/4AAQ';
 const kay = (more: Loose = {}): Loose => ({ id: 'k', title: 'Kay', kind: 'person', x: 0, y: 0, ...more }),
   board = (data: Loose = {}, id = 'cast'): Board => ({
-    ...store.prepare(clean({ name: 'Cast', blocks: [kay()], ...data })),
+    ...prepare(clean({ name: 'Cast', blocks: [kay()], ...data })),
     id,
     updated: 1,
   });

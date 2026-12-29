@@ -2,12 +2,9 @@
 // frame of a gesture, so `Line` moves them itself.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { bandsOf, barsOf, goesOn, pack, ticks, type Band, type Bar } from '../core/bars';
-import { matches } from '../core/cells';
-import { hexOf, inkOn } from '../core/palette';
+import { matches, hexOf, inkOn, themed, type Project } from '@mindmapper/format';
 import { boardsIn } from '../core/projects';
-import { themed } from '../core/theme';
-import type { Project } from '../core/types';
-import { attach } from '../map/drag';
+import { attach } from '@mindmapper/surface';
 import { ToastBar } from '../map/Tools';
 import { useBoards } from '../state/stored';
 import { jump } from '../state/moving';
@@ -236,7 +233,7 @@ function Drawn({
       l.settle();
     });
     resized.observe(el);
-    const stop = attach(el, l, { tap: open, rest: () => l.settle() });
+    const stop = attach(el, l, { but: '#toast', tap: open, rest: () => l.settle() });
     return () => {
       seen.set(place, { x: l.x, y: l.y, z: l.z });
       resized.disconnect();

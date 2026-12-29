@@ -1,8 +1,7 @@
 // Reading text nobody wrote for this app: lists from chats and notes, tables from spreadsheets, minutes of meetings.
 // It guesses; the person then sees every line and puts right what was guessed wrong.
-import { cleanFields } from './clean';
-import { newId, S } from './store';
-import type { Block, Field, Parsed } from './types';
+import { cleanFields, newId, type Block, type Field, type Parsed } from '@mindmapper/format';
+import { S } from './store';
 
 export interface Line {
   text: string;

@@ -1,8 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
-import { matches } from '../core/cells';
-import { kidsOf, pathOf } from '../core/tree';
-import { shownFields } from '../core/totals';
-import type { Block } from '../core/types';
+import { matches, kidsOf, pathOf, shownFields, type Block } from '@mindmapper/format';
 import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { Loose, Project } from '../../src/core/types';
+import type { Loose, Project } from '@mindmapper/format';
 import { expect, HOUSE, test, type App } from './app';
 
 const WORLD: Loose = {

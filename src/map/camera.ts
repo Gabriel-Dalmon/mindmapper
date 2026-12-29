@@ -1,13 +1,12 @@
 // Where the board's map is looking, and how to bring something into view.
 import { flushSync } from 'react-dom';
 import { $ } from '../dom';
-import { areaOf } from '../core/spacing';
-import { extent } from '../core/edges';
-import { union } from '../core/layout';
+import { areaOf, extent, union } from '@mindmapper/layout';
+import { slot } from '../core/storage';
 import { S } from '../core/store';
-import type { Box, Spot } from '../core/types';
+import type { Box, Spot } from '@mindmapper/format';
 import { ui } from '../state/ui';
-import { Looking } from './looking';
+import { Looking } from '@mindmapper/surface';
 import { scene } from './scene';
 import { look } from './sight';
 
@@ -16,7 +15,7 @@ export const camera = new Looking(
   () => $('stage'),
   () => {
     const { root } = ui.getState();
-    return 'blockplan.view.' + S.board.id + (root ? '.' + root : ''); // each subgraph remembers its own view
+    return slot('blockplan.view.' + S.board.id + (root ? '.' + root : '')); // each subgraph remembers its own view
   },
   (at) => {
     const { x, y, z } = at,

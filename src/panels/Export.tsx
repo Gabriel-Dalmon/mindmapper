@@ -1,22 +1,26 @@
+import { loaded } from '../core/pictures';
 import { get, put } from '../core/storage';
-import { useRef, useState } from 'react';
-import { part } from '../core/part';
-import { toBlocksCSV, toLinksCSV } from '../core/csv';
-import { toJSON } from '../core/json';
-import { toMarkdown } from '../core/markdown';
-import { toMermaid } from '../core/mermaid';
-import { toPNG } from '../core/png';
+import {
+  part,
+  toBlocksCSV,
+  toLinksCSV,
+  toJSON,
+  toMarkdown,
+  toMermaid,
+  isEmpty,
+  themeOf,
+  type Part,
+} from '@mindmapper/format';
+import { toPNG, partOf, topsOf } from '@mindmapper/layout';
 import { withPatterns } from '../core/projects';
-import { partOf, topsOf } from '../core/several';
 import { scene } from '../map/scene';
-import { isEmpty, themeOf } from '../core/theme';
 import { tinted } from '../core/tint';
-import type { Part } from '../core/types';
 import { copyText, download } from '../state/files';
 import { openPanel, plural } from '../state/messages';
 import { useBoard, useDoing, useUi } from '../state/ui';
 import { Button, Check, Code, Row, Segmented } from '../ui/controls';
 import { Sheet } from './Sheet';
+import { useRef, useState } from 'react';
 
 type Format = 'ai' | 'json' | 'csv' | 'mermaid';
 const FORMATS: [Format, string][] = [
@@ -158,7 +162,11 @@ export function Export() {
           {csv ? 'Save table' : `Save .${ext}`}
         </Button>
         {whole.blocks.length + whole.links.length > 0 && (
-          <Button onClick={() => download('png', some ? toPNG(tinted(some, tint)) : toPNG(tinted(whole, tint), root))}>
+          <Button
+            onClick={() =>
+              download('png', some ? toPNG(tinted(some, tint), null, loaded) : toPNG(tinted(whole, tint), root, loaded))
+            }
+          >
             Save picture
           </Button>
         )}

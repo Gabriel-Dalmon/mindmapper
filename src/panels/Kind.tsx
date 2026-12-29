@@ -1,13 +1,21 @@
 // A block's kind, and what every new block of that kind starts with.
 import { useEffect, useLayoutEffect, useRef, type FocusEvent } from 'react';
-import { covers, patternFrom, patternOf, styleKind } from '../core/kinds';
-import { kindKey } from '../core/looks';
-import { must } from '../core/tree';
-import { reflow } from '../core/spacing';
+import {
+  covers,
+  patternFrom,
+  patternOf,
+  styleKind,
+  kindKey,
+  must,
+  type Block,
+  type Board,
+  type Project,
+  type Theme,
+} from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { giveKind, patterns, project } from '../core/projects';
 import { change, keepStep, S } from '../core/store';
 import { kindHints } from '../core/structures';
-import type { Block, Board, Project, Theme } from '../core/types';
 import { $, isEnter } from '../dom';
 import { toast, undoToast } from '../state/messages';
 import { saveProject, useProject } from '../state/projects';

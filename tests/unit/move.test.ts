@@ -1,12 +1,11 @@
+import { prepare } from '@mindmapper/layout';
 import { BOARD, put, dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
+import { clean, targetOf, type Board, type Loose } from '@mindmapper/format';
 import { carry, howFor, moveOut } from '../../src/core/move';
-import { targetOf } from '../../src/core/refs';
+import { beforeEach, describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import type { Board, Loose } from '../../src/core/types';
 
-const make = (id: string, data: Loose): Board => store.prepare({ ...clean(data), id, updated: 1 });
+const make = (id: string, data: Loose): Board => prepare({ ...clean(data), id, updated: 1 });
 const plan = () =>
   make('plan', {
     name: 'Plan',

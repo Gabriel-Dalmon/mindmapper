@@ -10,14 +10,12 @@ import {
   removeProject,
   saveProject as save,
 } from '../core/projects';
-import { arrange } from '../core/spacing';
-import { layout } from '../core/layout';
-import { nameOf } from '../core/tree';
+import { arrange, layout } from '@mindmapper/layout';
+import { nameOf, type Board, type Content, type Loose, type Project } from '@mindmapper/format';
 import { moveOut, type How } from '../core/move';
 import { startFrom } from '../core/starters';
 import { create, list, open, S, undo } from '../core/store';
 import { fitAtlas } from '../map/atlasCamera';
-import type { Board, Content, Loose, Project } from '../core/types';
 import { closePanel, openPanel, toast } from './messages';
 import { useStored } from './stored';
 import { ui, useBoard, useUi, type ProjectPage } from './ui';

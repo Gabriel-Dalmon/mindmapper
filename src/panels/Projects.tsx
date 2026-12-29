@@ -1,11 +1,9 @@
 // Projects: naming one, choosing its boards, and taking it out of the app as a whole.
 import { useRef, useState } from 'react';
 import { moveBoard, boardsIn, createProject, projectOf, projects, withPatterns } from '../core/projects';
-import { projectJSON, projectMarkdown, type ProjectText } from '../core/projecttext';
-import { compare } from '../core/merge';
-import { isEmpty, themeOf } from '../core/theme';
+import { projectJSON, projectMarkdown, type ProjectText, isEmpty, themeOf, type Board } from '@mindmapper/format';
+import { compare } from '@mindmapper/layout';
 import { S } from '../core/store';
-import type { Board } from '../core/types';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
 import { copyText, download } from '../state/files';
 import {

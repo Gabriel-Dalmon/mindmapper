@@ -1,9 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { find, must } from '../core/tree';
-import { reflow } from '../core/spacing';
+import { find, must, keyOf, setRefs, titleOf, kept, refsIn, TAG } from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { mentionAt, named, type Place } from '../core/mentions';
-import { keyOf, setRefs, titleOf } from '../core/refs';
-import { kept, refsIn, TAG } from '../core/tags';
 import { change } from '../core/store';
 import { visit } from '../state/moving';
 import { near } from '../state/refs';

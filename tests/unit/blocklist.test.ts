@@ -1,5 +1,5 @@
+import { prepare } from '@mindmapper/layout';
 import { BOARD, get, put, dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test } from 'vitest';
 import {
   allRows,
   kindsOf,
@@ -10,13 +10,12 @@ import {
   setCell,
   unsetCell,
 } from '../../src/core/blocklist';
-import { clean } from '../../src/core/clean';
+import { clean, type Board, type Loose } from '@mindmapper/format';
 import { project } from '../../src/core/projects';
+import { beforeEach, describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import type { Board, Loose } from '../../src/core/types';
 
-const save = (id: string, data: Loose) =>
-  put(BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
+const save = (id: string, data: Loose) => put(BOARD + id, JSON.stringify(prepare({ ...clean(data), id, updated: 1 })));
 const board = (id: string): Board => store.list().find((b) => b.id === id)!;
 const block = (b: string, id: string) => board(b).blocks.find((x) => x.id === id)!;
 const p = () => project('p')!;

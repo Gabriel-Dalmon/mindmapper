@@ -1,11 +1,8 @@
 // Blocks named in what is written: with an @ while typing, or found afterwards.
 import { get, put, IGNORED, kept } from './storage';
-import { find, within } from './tree';
-import { reflow } from './spacing';
-import { keyOf, setRefs, titleOf } from './refs';
-import { plain } from './search';
+import { find, within, keyOf, setRefs, titleOf, plain, type Block, type Board } from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { edit } from './store';
-import type { Block, Board } from './types';
 
 export interface Place {
   board: Board;

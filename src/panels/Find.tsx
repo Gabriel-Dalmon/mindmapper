@@ -1,8 +1,7 @@
 // Finds a text on the open board or in its project, and puts another in its place.
 import { useState } from 'react';
-import { pieces, replaceOn, spotted, type Spotted, type Wanted } from '../core/replace';
+import { pieces, replaceOn, spotted, type Spotted, type Wanted, type Board } from '@mindmapper/format';
 import { S } from '../core/store';
-import type { Board } from '../core/types';
 import { centre } from '../map/camera';
 import { editAll } from '../state/changing';
 import { showLink } from '../state/links';

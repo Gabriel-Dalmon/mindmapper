@@ -1,17 +1,32 @@
 // Every block of a project as one list, whichever board it is on.
-import { one, low } from './words';
-import { blank } from './blank';
-import { fieldColumns, matches, setValue, sortRows, textOf, valueOf, type Column, type Sort } from './cells';
-import { csv } from './csv';
-import { bringPatterns, patternOf } from './kinds';
-import { bounds, layout } from './layout';
-import { find, kidsOf } from './tree';
-import { freeSpot, reflow } from './spacing';
-import { randomColor } from './palette';
+import {
+  one,
+  low,
+  blank,
+  fieldColumns,
+  matches,
+  setValue,
+  sortRows,
+  textOf,
+  valueOf,
+  type Column,
+  type Sort,
+  csv,
+  bringPatterns,
+  patternOf,
+  find,
+  kidsOf,
+  randomColor,
+  newId,
+  sumIn,
+  type Block,
+  type Board,
+  type Content,
+  type Project,
+} from '@mindmapper/format';
+import { bounds, layout, freeSpot, reflow } from '@mindmapper/layout';
 import { boardsIn, giveKind } from './projects';
-import { boardOf, edit, newId } from './store';
-import { sumIn } from './totals';
-import type { Block, Board, Content, Project } from './types';
+import { boardOf, edit } from './store';
 
 export interface Row {
   key: string;

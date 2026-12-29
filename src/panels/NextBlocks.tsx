@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { addRelated, sourceOf, type Relation } from '../core/chain';
-import { find, nameOf, rootOf } from '../core/tree';
+import { find, nameOf, rootOf } from '@mindmapper/format';
 import { S } from '../core/store';
 import { isEnter } from '../dom';
 import { centre } from '../map/camera';

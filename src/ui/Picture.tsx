@@ -1,5 +1,5 @@
 import { pictureOf } from '../core/pictures';
-import type { Block } from '../core/types';
+import type { Block } from '@mindmapper/format';
 
 /** The picture of a block, where it is shown large. */
 export function Picture({ b }: { b: Block }) {

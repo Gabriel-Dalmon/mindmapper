@@ -2,8 +2,7 @@
 import * as store from '../core/store';
 import { get, put } from '../core/storage';
 import { change, S } from '../core/store';
-import { find } from '../core/tree';
-import type { Ref } from '../core/types';
+import { find, type Ref } from '@mindmapper/format';
 import { readPlan } from '../core/present';
 import { centre } from '../map/camera';
 import { ui } from './ui';

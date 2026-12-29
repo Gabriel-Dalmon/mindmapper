@@ -1,10 +1,6 @@
 // The drawn timeline: when each block starts and ends, and where that lies on a line of time. No interface in here.
-import { low } from './words';
-import { whenOf, type When } from './dates';
-import { BORN, DIED } from './looks';
+import { low, whenOf, type When, BORN, DIED, shownFields, type Block, type Content } from '@mindmapper/format';
 import { dateFields } from './timeline';
-import { shownFields } from './totals';
-import type { Block, Content } from './types';
 
 const START = /^(start|starts|started|begin|begins|began|from|since|opened|founded|built|début|debut|depuis|fondée?)$/i,
   END = /^(end|ends|ended|to|until|till|finish|finished|closed|destroyed|fin|jusque|jusqu['’]à)$/i;

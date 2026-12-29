@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { find, must } from '../core/tree';
-import { reflow } from '../core/spacing';
-import { keyOf, pointersTo, setRefs, targetOf, titleOf, whereabouts } from '../core/refs';
+import {
+  find,
+  must,
+  keyOf,
+  pointersTo,
+  setRefs,
+  targetOf,
+  titleOf,
+  whereabouts,
+  type Board,
+  type Ref,
+} from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { change } from '../core/store';
-import type { Board, Ref } from '../core/types';
 import { openPanel, plural, untitled } from '../state/messages';
 import { visit } from '../state/moving';
 import { useReach } from '../state/refs';

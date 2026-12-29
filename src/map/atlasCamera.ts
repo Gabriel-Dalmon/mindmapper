@@ -1,13 +1,13 @@
 // Where the project's map is looking.
-import { bounds } from '../core/layout';
-import type { RectMap } from '../core/types';
+import { bounds, type RectMap } from '@mindmapper/layout';
 import { $ } from '../dom';
+import { slot } from '../core/storage';
 import { ui } from '../state/ui';
-import { Looking } from './looking';
+import { Looking } from '@mindmapper/surface';
 
 export const atlasCamera = new Looking(
   () => $('astage'),
-  () => 'blockplan.view.project.' + ui.getState().atlas,
+  () => slot('blockplan.view.project.' + ui.getState().atlas),
   ({ x, y, z }) => ($('aworld').style.transform = `translate(${x}px,${y}px) scale(${z})`),
 );
 export function fitAtlas(map: RectMap) {

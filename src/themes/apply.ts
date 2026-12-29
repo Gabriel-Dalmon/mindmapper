@@ -1,6 +1,6 @@
 // Puts a theme to work: CSS variables for everything on the page, and the card palette and font for the map.
-import { setFont } from '../core/text';
-import { setPalette } from '../core/palette';
+import { setFont } from '@mindmapper/layout';
+import { setPalette } from '@mindmapper/format';
 import type { Mode, Shade, Theme } from './theme';
 
 const css = (v: Shade) => (typeof v === 'string' ? v : `light-dark(${v[0]}, ${v[1]})`);

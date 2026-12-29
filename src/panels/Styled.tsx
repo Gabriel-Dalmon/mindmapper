@@ -1,6 +1,6 @@
 // Passing the look of one block or link on to all like it, or letting go of it. Nothing to see until it has a look of its own.
 import { useProject } from '../state/projects';
-import type { Project } from '../core/types';
+import type { Project } from '@mindmapper/format';
 import { Button } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 

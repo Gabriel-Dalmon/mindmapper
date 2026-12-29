@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
+import { marked, search, targets, wordsOf, type Found, type Hit, type Board } from '@mindmapper/format';
 import { S } from '../core/store';
-import type { Board } from '../core/types';
 import { centre } from '../map/camera';
 import { go } from '../state/moving';
 import { openPanel, plural } from '../state/messages';
@@ -9,7 +8,6 @@ import { showLink } from '../state/links';
 import { showBoard } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
-
 import { useBoards } from '../state/stored';
 
 const FEW = 6;

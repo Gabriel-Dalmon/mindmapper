@@ -17,7 +17,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run format:check && npm run lint && npm run build && npm test && npm run e2e"
+    "check": "npm run format:check && npm run lint && npm run build && npm test && npm run test:packages && npm run e2e",
+    "build:packages": "npm run build -w @mindmapper/format -w @mindmapper/layout -w @mindmapper/surface",
+    "test:packages": "npm run build:packages && node tests/packages/use.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/figtree": "6.0.0",
@@ -35,8 +37,14 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@mindmapper/format": "1.0.0",
+    "@mindmapper/layout": "1.0.0",
+    "@mindmapper/surface": "1.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zustand": "5.1.1"
-  }
+  },
+  "workspaces": [
+    "packages/*"
+  ]
 }

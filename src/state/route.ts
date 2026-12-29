@@ -4,7 +4,7 @@
 //   #/<board>[/in/<subgraph>][/block/<id>[/edit] | /link/<id>[/edit] | /walk/<id> | /show/<id> | /outline | /table | /dates | /timeline]
 // It is a hash because the site is static files: a real path would not be found after a reload.
 import { BOARD, get, put } from '../core/storage';
-import { find, nameOf, rootOf } from '../core/tree';
+import { find, nameOf, rootOf } from '@mindmapper/format';
 import { project } from '../core/projects';
 import { onChange, open, S } from '../core/store';
 import { centre, inSight } from '../map/camera';

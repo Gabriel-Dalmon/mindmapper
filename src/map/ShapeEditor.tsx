@@ -1,9 +1,6 @@
 import type { CSSProperties } from 'react';
-import { areaOf } from '../core/spacing';
-import { find } from '../core/tree';
-import { hexOf } from '../core/palette';
-import { pathThrough, shapePath } from '../core/shape';
-import type { Board, RectMap } from '../core/types';
+import { areaOf, type RectMap } from '@mindmapper/layout';
+import { find, hexOf, pathThrough, shapePath, type Board } from '@mindmapper/format';
 import { holds, type Corner } from '../state/shape';
 import type { Shaping } from '../state/ui';
 
