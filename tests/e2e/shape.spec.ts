@@ -84,6 +84,52 @@ test('a block dropped on a shape goes in where it was let go', async ({ app, pag
   expect(Math.abs(b.x - 20 / z)).toBeLessThan(3);
   await expect(page.locator('.b.shape.box')).toHaveCount(1);
 });
+test('a block moved by its handle to the edge of its shape stays in it, and leaves the shape alone', async ({
+  app,
+  page,
+}) => {
+  await app.start([
+    {
+      ...PARK,
+      blocks: [
+        (PARK.blocks as Loose[])[0],
+        { ...(PARK.blocks as Loose[])[1], parent: 'l', x: 60, y: 90 },
+        { id: 'far', title: 'Far', x: -260, y: 0 },
+      ],
+    },
+  ]);
+  const lake = async () => (await page.locator('.b.shape').boundingBox())!,
+    was = await lake(),
+    { z } = await app.view();
+  await app.block('Boat').tap();
+  const by = async (dx: number, dy: number) => {
+    const g = (await page.locator('.grip').first().boundingBox())!;
+    await app.drag([g.x + g.width / 2, g.y + g.height / 2], [dx * z, dy * z], { rest: 100 });
+  };
+  await by(-80, 0); // the handle ends up outside, the middle of the block does not
+  let [l, b] = (await app.board()).blocks;
+  expect(b.parent).toBe('l');
+  expect(b.x).toBeGreaterThanOrEqual(8);
+  expect(b.x).toBeLessThan(20);
+  expect(l).toMatchObject({ x: 0, y: 0, w: 260, h: 220 });
+  expect(await lake()).toEqual(was);
+  await by(0, 230); // and out of it
+  [l, b] = (await app.board()).blocks;
+  expect(b.parent).toBeNull();
+  expect(l).toMatchObject({ x: 0, y: 0, w: 260, h: 220 });
+});
+test('the map waits before it scrolls under a block held at the edge of the screen', async ({ app, page }) => {
+  await app.start([PARK]);
+  await app.block('Boat').tap();
+  const g = (await page.locator('.grip').first().boundingBox())!,
+    from = { x: g.x + g.width / 2, y: g.y + g.height / 2 },
+    was = await app.view();
+  await app.drag([from.x, from.y], [8 - from.x, 0], { hold: 60 });
+  expect((await app.view()).x).toBe(was.x);
+  await page.getByRole('button', { name: 'Undo' }).first().tap();
+  await app.drag([from.x, from.y], [8 - from.x, 0], { hold: 800 });
+  expect((await app.view()).x).toBeGreaterThan(was.x + 30);
+});
 test('a tap beside the line of a shape goes past it', async ({ app, page }) => {
   await app.start([{ ...PARK, blocks: [{ ...PARK.blocks[0], shape: [sq[0], sq[1], sq[3]] }] }]);
   const r = (await app.block('Lake').boundingBox())!;

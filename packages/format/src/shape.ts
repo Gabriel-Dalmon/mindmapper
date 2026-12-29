@@ -264,6 +264,16 @@ export interface Fit {
 }
 const MARGIN = 8,
   fits = new Map<string, Fit>();
+/** Whether the boxes lie inside the outline, a little off its line. */
+const holds = (poly: Point[], kids: Box[]) =>
+  kids.every((b) => {
+    const x = b.x + b.w / 2,
+      y = b.y + b.h / 2;
+    return contains(poly, x, y) && reach(poly, x, y, b.w / 2 + MARGIN, b.h / 2 + MARGIN) >= 1;
+  });
+/** Whether these fit as they lie, with room left for the text, so that `fitShape` leaves the shape as it is. */
+export const fitsAsIs = (poly: Point[], text: { w: number; h: number }, kids: Box[]) =>
+  holds(poly, kids) && room(poly, text.w, text.h, kids).t >= 1;
 /**
  * How to draw a shape of `w` by `h` so that its text and what is inside fit. It never gets smaller than it is, and this
  * changes nothing on the board: with the contents gone it is drawn at its own size again.
@@ -287,12 +297,6 @@ function work(dots: Dot[], w: number, h: number, text: { w: number; h: number },
       dy = Math.round((h * (1 - k)) / 2); // it grows from its middle
     return { k, dx, dy, text: { x: at.x * k + dx, y: at.y * k + dy } };
   }
-  const holds = (poly: Point[]) =>
-    kids.every((b) => {
-      const x = b.x + b.w / 2,
-        y = b.y + b.h / 2;
-      return contains(poly, x, y) && reach(poly, x, y, b.w / 2 + MARGIN, b.h / 2 + MARGIN) >= 1;
-    });
   const all = around(
       kids.flatMap((b): Point[] => [
         [b.x, b.y],
@@ -311,7 +315,7 @@ function work(dots: Dot[], w: number, h: number, text: { w: number; h: number },
     dy = Math.round(m.y - from.y * k);
     poly = drawn(k, dx, dy);
   };
-  for (let i = 0; i < 150 && !holds(poly); i++) grow(i ? 1.04 : 1);
+  for (let i = 0; i < 150 && !holds(poly, kids); i++) grow(i ? 1.04 : 1);
   let at = room(poly, text.w, text.h, kids);
   for (let i = 0; i < 40 && text.w && at.t < 1; i++) {
     grow(1.06);

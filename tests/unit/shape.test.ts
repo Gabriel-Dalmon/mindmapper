@@ -9,6 +9,7 @@ import {
   contains,
   framed,
   middleOf,
+  must,
   oval,
   sharpen,
   soften,
@@ -17,7 +18,7 @@ import {
   type Dot,
   type Loose,
 } from '@mindmapper/format';
-import { areaOf, arrange, freeSpot, reflow, edges, layout } from '@mindmapper/layout';
+import { areaOf, arrange, dropAll, freeSpot, reflow, edges, layout } from '@mindmapper/layout';
 
 const L: Dot[] = [
   [0, 0],
@@ -27,6 +28,12 @@ const L: Dot[] = [
   [400, 1000],
   [0, 1000],
 ].map(([x, y]) => ({ x, y }));
+const SQUARE: Dot[] = [
+  { x: 0, y: 0 },
+  { x: 1000, y: 0 },
+  { x: 1000, y: 1000 },
+  { x: 0, y: 1000 },
+];
 const board = (blocks: Loose[], more: Loose = {}): Board => ({ ...clean({ blocks, ...more }), id: 'x', updated: 1 });
 const lake = (o: Loose = {}) => ({ id: 'l', title: 'Lake', x: 100, y: 100, w: 400, h: 400, shape: L, ...o });
 
@@ -97,6 +104,67 @@ describe('On the map', () => {
     b.blocks.push({ ...b.blocks[1], id: 'n', x: 600, y: 700 });
     expect(at()).toEqual([120, 300]);
     expect(inside(b, 'k') && inside(b, 'n')).toBe(true);
+  });
+  describe('moving what is inside', () => {
+    const seen = (b: Board, id: string) => (({ x, y, w, h }) => ({ x, y, w, h }))(layout(b).get(id)!),
+      drop = (b: Board, id: string, dx: number, dy: number, into: string | null = 'l') =>
+        dropAll(b, layout(b), null, [id], { dx, dy, into, stay: must(b, id).parent === into }),
+      kid = (id: string, x: number, y: number, o: Loose = {}) => ({ id, title: id, parent: 'l', x, y, w: 100, ...o });
+    test('to its edge or onto another neither moves nor resizes the shape', () => {
+      for (const shape of [L, oval()]) {
+        const b = board([lake({ shape, w: 500, h: 500 }), kid('k', 60, 220), kid('n', 320, 100)]),
+          was = seen(b, 'l');
+        let seed = 7;
+        const next = (n: number) => ((seed = (seed * 48271) % 2147483647) % n) - n / 2;
+        for (let i = 0; i < 60; i++) {
+          const id = i % 3 ? 'k' : 'n';
+          drop(b, id, next(500), next(500));
+          expect(seen(b, 'l')).toEqual(was);
+          expect(inside(b, 'k') && inside(b, 'n')).toBe(true);
+        }
+      }
+    });
+    test('goes where it was let go when there is room, or else to the nearest place', () => {
+      const b = board([lake({ shape: SQUARE }), kid('k', 60, 220)]);
+      drop(b, 'k', 100, 50);
+      expect(must(b, 'k')).toMatchObject({ x: 160, y: 270 });
+      drop(b, 'k', 200, 0); // 60 over the edge
+      const { x, y } = must(b, 'k');
+      expect(x).toBeGreaterThan(280);
+      expect(x).toBeLessThanOrEqual(292);
+      expect(Math.abs(y - 270)).toBeLessThan(10);
+    });
+    test('a shape drawn larger for its contents stays as large as it is seen', () => {
+      const b = board([lake({ w: 120, h: 120 }), kid('k', 0, 0), kid('n', 300, 200)]),
+        was = seen(b, 'l'),
+        other = seen(b, 'n');
+      drop(b, 'k', 40, 30);
+      const is = seen(b, 'l');
+      for (const k of ['x', 'y', 'w', 'h'] as const) expect(Math.abs(is[k] - was[k])).toBeLessThan(3);
+      expect(seen(b, 'n')).toEqual(other);
+      for (const [dx, dy] of [
+        [-90, 0],
+        [0, 80],
+        [50, -200],
+      ]) {
+        // prettier-ignore
+        drop(b, 'k', dx, dy);
+        expect(seen(b, 'l')).toEqual(is);
+      }
+      expect(seen(b, 'n')).toEqual(other);
+    });
+    test('taking the last one out gives the shape its own size again', () => {
+      const b = board([lake({ w: 100, h: 100 }), kid('k', 0, 0, { w: 300 })]),
+        shut = layout({ ...b, blocks: [b.blocks[0]] }).get('l')!.w;
+      drop(b, 'k', 900, 0, null);
+      expect(layout(b).get('l')!.w).toBe(shut);
+      expect(must(b, 'k').parent).toBeNull();
+    });
+    test('a shape too small for one more grows for it', () => {
+      const b = board([lake({ shape: SQUARE, w: 120, h: 120 }), { id: 'k', title: 'k', x: 600, y: 0, w: 200 }]);
+      drop(b, 'k', -480, 150);
+      expect(inside(b, 'k')).toBe(true);
+    });
   });
   test('shapes are never pushed about and push nothing', () => {
     const b = board([lake(), { id: 'k', title: 'Boat', x: 150, y: 150 }]);

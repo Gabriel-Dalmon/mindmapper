@@ -109,7 +109,7 @@ Pictures are shrunk and kept apart from boards, in the browser's own database (I
 
 Blocks with dates can be seen as a list or drawn on a timeline (`src/core/bars.ts`), for one board or a whole project. A start and an end field, or a stretch such as 1914–1918 in one field, make a bar; a single date makes a dot.
 
-A block can have a drawn shape in place of a card (`packages/format/src/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. In Markdown with the layout it is a line starting with `~`.
+A block can have a drawn shape in place of a card (`packages/format/src/shape.ts` for the geometry, `src/state/shape.ts` for drawing it). It stays an ordinary block. Its line is kept in thousandths of the block's size, runs through dots, and is drawn larger when its contents need room, without changing the board. Moving a block about in it keeps the block inside and the shape as it is; it leaves once its middle is over the edge. In Markdown with the layout it is a line starting with `~`.
 
 A project can be kept as a template (`src/core/starters.ts`): a set of boards that every project started from it gets a copy of.
 

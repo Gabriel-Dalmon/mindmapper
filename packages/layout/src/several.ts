@@ -1,5 +1,5 @@
 // Doing something with one or more blocks: which ones, what goes along with them, and moving, copying or taking them away together.
-import { arrange, freeSpot, reflow, reflowAll } from './spacing.ts';
+import { arrange, freeSpot, keepSize, reflow, reflowAll } from './spacing.ts';
 import {
   byParent,
   find,
@@ -103,6 +103,10 @@ export function dropAll(
   tops: string[],
   { dx, dy, into, stay }: { dx: number; dy: number; into: string | null; stay: boolean },
 ) {
+  // what they are moved within, into or out of stays as large as it is seen, unless nothing is left in it
+  const homes = new Set(tops.map((id) => must(b, id).parent)),
+    kept = [...homes].filter((p) => stay || p === into || kidsOf(b, p).some((k) => !tops.includes(k.id)));
+  for (const p of new Set([...kept, ...(stay ? [] : [into])])) map = keepSize(b, map, root, p);
   const to = into && into !== root ? map.get(into) : undefined;
   if (stay || !to?.b.graph) {
     const along = carriedWith(b, map, root, tops);
