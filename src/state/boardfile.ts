@@ -1,17 +1,8 @@
 // Keeps the open board and its file the same, whichever of the two changes. The board in this browser stays the one the
 // app works with, so everything goes on without the file.
-import type { Parsed } from '@mindmapper/format';
+import { plainText, readBoard, type Parsed } from '@mindmapper/format';
 import { apply, compare } from '@mindmapper/layout';
-import {
-  allFiles,
-  dropFile,
-  fileOf,
-  fileText,
-  keepFile,
-  plainText,
-  readBoard,
-  type BoardFile,
-} from '../core/boardfiles';
+import { allFiles, dropFile, fileOf, keepFile, textOf, type BoardFile } from '../core/boardfiles';
 import { withPatterns } from '../core/projects';
 import { boardOf, change, onChange, open, S } from '../core/store';
 import { named } from './files';
@@ -49,7 +40,7 @@ const say = (board: string, filed: Filed | null) => {
 const read = async (from: Pick<BoardFile, 'handle'>) => plainText(await (await from.handle.getFile()).text());
 async function write(f: BoardFile) {
   const board = boardOf(f.board)!,
-    text = fileText(board, f.handle.name),
+    text = textOf(board, f.handle.name),
     out = await f.handle.createWritable();
   await out.write(text);
   await out.close(); // only now does the file change, all at once

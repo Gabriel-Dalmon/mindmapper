@@ -1,7 +1,7 @@
-import { clean, oval, parse, type Board, type Loose } from '@mindmapper/format';
+import { run } from '@mindmapper/cli';
+import { clean, fileText, oval, parse, plainText, readBoard, type Board, type Loose } from '@mindmapper/format';
 import { compare, prepare } from '@mindmapper/layout';
 import { describe, expect, test } from 'vitest';
-import { fileText, plainText, readBoard } from '../../src/core/boardfiles';
 import { makeBackup } from '../../src/core/backup';
 import * as store from '../../src/core/store';
 import { TEMPLATES } from '../../src/core/templates';
@@ -28,6 +28,21 @@ describe('a board in a file', () => {
   const boards = [...Object.values(TEMPLATES).map((t) => board(parse(t))), RICH];
   test.each(['a.md', 'a.JSON'])('read back from %s it is the same board', (name) => {
     for (const b of boards) expect(compare(b, readBoard(fileText(b, name))!).items, b.name).toEqual([]);
+  });
+  test.each(['a.md', 'a.json'])('a command changes only what it is told to in %s', (name) => {
+    for (const b of boards)
+      for (const layout of [true, false]) {
+        const before = fileText(b, name, { layout }),
+          complaints: string[] = [];
+        let text = before;
+        const world = { read: () => text, write: (_: string, t: string) => void (text = t), print() {}, tell() {} };
+        const id = b.blocks[0].id;
+        run(['set', name, id, 'zz=1'], world, (t) => void complaints.push(t));
+        expect(complaints).toEqual([]);
+        expect(text).toContain('zz');
+        run(['set', name, id, '--drop', 'zz'], world, (t) => void complaints.push(t));
+        expect(text, b.name).toBe(before);
+      }
   });
   test('what an editor does to the ends of lines is no change', () => {
     const text = fileText(RICH, 'a.md');
