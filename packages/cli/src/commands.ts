@@ -308,7 +308,7 @@ export const COMMANDS: Record<string, Command> = {
           : /\.mmd$/i.test(to)
             ? toMermaid(board)
             : /\.(md|json)$/i.test(to)
-              ? fileText(board, to, { layout: placed && !content, theme: !content })
+              ? fileText(board, to, { layout: placed && !content, theme: !content, pictures: !content })
               : null;
       if (text === null) throw new Stop('The new file has to end in .md, .json, .csv, .links.csv or .mmd.');
       world.write(to, text);

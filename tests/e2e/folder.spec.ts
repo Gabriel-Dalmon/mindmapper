@@ -57,6 +57,19 @@ const keep = async (app: App, page: Page) => {
   await app.press('Choose a folder…');
   await expect(page.locator('#sheet')).toContainText('2 boards, the same as in the folder');
 };
+/** All the browser held is gone, and the folder is opened again. */
+const otherDevice = async (app: App, page: Page) => {
+  await page.goto('/icon.svg');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    for (const d of await indexedDB.databases())
+      await new Promise((done) => (indexedDB.deleteDatabase(d.name!).onsuccess = done));
+  });
+  await page.goto('/');
+  await page.locator('#boards').tap();
+  await app.press('Open a folder…');
+  await expect(page.locator('#atlas header')).toContainText('Saga');
+};
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(window, { showDirectoryPicker: () => navigator.storage.getDirectory() });
@@ -113,16 +126,7 @@ test('another device opens the folder as the same project, and takes on its them
   await app.start([VALE, CAST], SAGA);
   await keep(app, page);
   const saga = await project(page);
-  await page.goto('/icon.svg');
-  await page.evaluate(async () => {
-    localStorage.clear();
-    for (const d of await indexedDB.databases())
-      await new Promise((done) => (indexedDB.deleteDatabase(d.name!).onsuccess = done));
-  });
-  await page.goto('/');
-  await page.locator('#boards').tap();
-  await app.press('Open a folder…');
-  await expect(page.locator('#atlas header')).toContainText('Saga');
+  await otherDevice(app, page);
   const got = await project(page);
   expect({ ...got, updated: 0 }).toEqual({ ...saga, updated: 0 });
   const vale = (await app.saved()).find((b) => b.id === 'vale')!;
@@ -136,6 +140,34 @@ test('another device opens the folder as the same project, and takes on its them
   await expect.poll(() => titles(app, 'Vale'), SLOW).toEqual(['Old mill']);
   expect((await project(page)).kinds![0].color).toBe('lilac');
   expect((await app.saved()).find((b) => b.id === 'vale')!.kinds).toBeUndefined();
+});
+test('pictures go along, and what is taken off on one device goes on the other', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await page.goto('/#/cast/block/k/edit');
+  await page.locator('#f-picture').setInputFiles('public/icon-512.png');
+  await expect.poll(async () => (await app.board()).blocks[0].picture).toBeTruthy();
+  const id = (await app.board()).blocks[0].picture!;
+  await keep(app, page);
+  expect((await files(page))['Cast.md']).toContain(`![](pictures/${id}.jpg)`);
+  expect(
+    await page.evaluate(async (name) => {
+      const sub = await (await navigator.storage.getDirectory()).getDirectoryHandle('pictures'),
+        img = await createImageBitmap(await (await sub.getFileHandle(name)).getFile());
+      return img.width;
+    }, id + '.jpg'),
+  ).toBe(360);
+
+  await otherDevice(app, page);
+  await page.goto('/#/cast');
+  await expect(page.locator('.b img.pic')).toHaveAttribute('src', /^data:image/);
+
+  // written in full, so what is no longer in it was taken off
+  const text = (await files(page))['Cast.md'];
+  await put(page, 'Cast.md', text.replace(/^ +!\[\]\(.*\n/m, ''));
+  await expect(page.locator('.b img.pic')).toHaveCount(0, SLOW);
+  await page.locator('#toast button').tap();
+  await expect(page.locator('.b img.pic')).toHaveCount(1);
+  await expect.poll(async () => (await files(page))['Cast.md'], SLOW).toBe(text);
 });
 test('nothing is lost when both change, or when a file is renamed or deleted', async ({ app, page }) => {
   await app.start([VALE, CAST], SAGA);

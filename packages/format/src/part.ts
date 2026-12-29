@@ -42,4 +42,6 @@ export interface Want {
   hidden?: boolean;
   /** How kinds and labels look. As `layout` when not said; without it, a layout spells it out for each block and link. */
   theme?: boolean;
+  /** Names the pictures of blocks in Markdown too, for when they are beside it as files. */
+  pictures?: boolean;
 }

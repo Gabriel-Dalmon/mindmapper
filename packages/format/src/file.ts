@@ -3,7 +3,8 @@ import { toJSON } from './json.ts';
 import { parse, toMarkdown } from './markdown.ts';
 import { part, type Want } from './part.ts';
 import { readProject } from './projecttext.ts';
-import type { Content, Parsed } from './types.ts';
+import { HERE, repoint } from './refs.ts';
+import type { Board, Content, Parsed } from './types.ts';
 
 /** A copied or half-copied backup is still recognised, so it can be explained rather than read as an outline. */
 export const isBackup = (text: string) => /^\s*\{\s*"format"\s*:\s*"mindmapper-backup"/.test(text);
@@ -20,8 +21,8 @@ export function readBoard(text: string): Parsed | null {
     return null;
   }
 }
-const isJSON = (text: string) => text.trimStart().startsWith('{'),
-  wordsIn = (text: string) => text.toLowerCase().match(/\p{L}{2,}/gu) ?? [];
+export const isJSON = (text: string) => text.trimStart().startsWith('{');
+const wordsIn = (text: string) => text.toLowerCase().match(/\p{L}{2,}/gu) ?? [];
 /**
  * Any text can be read as an outline, so this finds the first line that would be gone from what is written in its place.
  */
@@ -41,14 +42,33 @@ export function lostFrom(text: string, written: string): string | null {
 export function onlyBoard(text: string): Parsed | null {
   const got = readBoard(text);
   if (!got || got.isPart) return null;
-  return isJSON(text) || (/^\s*[-*] /m.test(text) && !lostFrom(text, fileText(got, '.md'))) ? got : null;
+  return isJSON(text) || (/^\s*[-*] /m.test(text) && !lostFrom(text, fileText(got, '.md', { pictures: true })))
+    ? got
+    : null;
 }
 /**
  * All of a board, so that reading it back changes nothing. JSON when the file is called that, or else Markdown.
  * Leaving out the layout is for boards that never had one.
  */
-export function fileText(board: Content, name: string, { layout = true, theme = true }: Want = {}) {
-  const want = { layout, theme, hidden: true },
+export function fileText(board: Content, name: string, { layout = true, theme = true, pictures }: Want = {}) {
+  const want = { layout, theme, pictures, hidden: true },
     whole = part(board, null);
   return /\.json$/i.test(name) ? toJSON(whole, want) + '\n' : toMarkdown(whole, want);
+}
+/** Whether a text says everything about its board, as `fileText` does: what it leaves out is then not there. */
+export const isWhole = ({ given, blocks, isPart }: Parsed) =>
+  !isPart && blocks.length > 0 && blocks.every((b) => given.get(b.id)?.id && given.get(b.id)!.pos);
+/** Makes a board exactly what such a text says. `pictures`: the text names them too, or else blocks keep theirs. */
+export function become(board: Board, whole: Parsed, pictures: boolean) {
+  const { given: _, hasStructure: __, isPart: ___, ...content } = whole,
+    old = new Map(board.blocks.map((b) => [b.id, b.picture]));
+  delete board.kinds;
+  delete board.linkStyles;
+  Object.assign(board, content);
+  if (!pictures)
+    for (const b of board.blocks) {
+      const id = old.get(b.id);
+      if (id) b.picture ??= id;
+    }
+  repoint(board, board.blocks, (r) => (r.board === HERE ? { ...r, board: board.id } : null));
 }

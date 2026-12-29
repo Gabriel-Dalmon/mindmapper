@@ -4,6 +4,7 @@ import {
   find,
   HERE,
   isBackup,
+  isJSON,
   isLoose,
   lookOf,
   lostFrom,
@@ -56,7 +57,10 @@ export function openBoard(world: World, name: string): Opened {
   };
 }
 const written = ({ board, text, placed }: Opened) =>
-  fileText(board, text.trimStart().startsWith('{') ? 'a.json' : 'a.md', { layout: placed });
+  fileText(board, isJSON(text) ? 'a.json' : 'a.md', {
+    layout: placed,
+    pictures: board.blocks.some((b) => b.picture),
+  });
 /** The same, for a command that writes it back. */
 export function openToChange(world: World, name: string) {
   const file = openBoard(world, name);

@@ -82,7 +82,8 @@ describe('themes', () => {
     const id = store.create({ name: 'Vale', blocks: [{ id: 'm', title: 'Mill', kind: 'place' }] }),
       p = project(createProject('Saga', [id]))!;
     saveProject({ ...p, kinds: P.kinds });
-    const text = textOf(store.S.board, 'a.md');
+    const f = { handle: { name: 'a.md' } as FileSystemFileHandle },
+      text = textOf(store.S.board, f);
     expect(text).toContain('Fields of place');
     const all = withPatterns(store.S.board);
     store.change((b) => {
@@ -90,6 +91,6 @@ describe('themes', () => {
       leaveToProject(b);
     });
     expect(store.S.board.kinds).toEqual([{ name: 'ship', fields: ['crew'] }]);
-    expect(textOf(store.S.board, 'a.md')).toContain('Fields of ship');
+    expect(textOf(store.S.board, f)).toContain('Fields of ship');
   });
 });
