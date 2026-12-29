@@ -113,6 +113,20 @@ export const withPatterns = <T extends Theme & { id: string }>(board: T): T => {
   const { kinds, linkStyles } = patterns(board);
   return kinds || linkStyles ? { ...board, ...(kinds && { kinds }), ...(linkStyles && { linkStyles }) } : board;
 };
+/** Leaves to the project what a board says no differently: a board that comes from a file brings all of its theme along. */
+export function leaveToProject(b: Board) {
+  const home = projectOf(b.id),
+    said = <T>(mine: T[] | undefined, all: T[] = []) => {
+      const known = new Set(all.map((x) => JSON.stringify(x)));
+      return mine?.filter((x) => !known.has(JSON.stringify(x)));
+    },
+    kinds = said(b.kinds, home?.kinds),
+    linkStyles = said(b.linkStyles, home?.linkStyles);
+  if (kinds?.length) b.kinds = kinds;
+  else delete b.kinds;
+  if (linkStyles?.length) b.linkStyles = linkStyles;
+  else delete b.linkStyles;
+}
 /** A board leaving its project takes the theme along. */
 function takeAlong(id: string, from: Project) {
   if (from.kinds?.length || from.linkStyles?.length) edit(id, (b) => Object.assign(b, withPatterns(b)));

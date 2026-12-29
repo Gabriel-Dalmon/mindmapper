@@ -6,6 +6,7 @@ import {
   isBackup,
   isLoose,
   lookOf,
+  lostFrom,
   low,
   plainText,
   readBoard,
@@ -54,27 +55,13 @@ export function openBoard(world: World, name: string): Opened {
       content.links.some((l) => isLoose(l) || Object.keys(lookOf(l)).length),
   };
 }
-const isJSON = (text: string) => text.trimStart().startsWith('{'),
-  written = ({ board, text, placed }: Opened) => fileText(board, isJSON(text) ? 'a.json' : 'a.md', { layout: placed }),
-  wordsIn = (text: string) => text.toLowerCase().match(/\p{L}{2,}/gu) ?? [];
-/** Any text can be read as an outline, so this finds the first line that would not come back when it is written. */
-function lostFrom(file: Opened) {
-  if (isJSON(file.text)) return null;
-  const kept = new Set(wordsIn(written(file))),
-    // headings, defaults, and what is worked out again each time
-    own = /^\s*(#{2,} (blocks|links|relations|connections|inbox)\b|<!--.*-->\s*$|= |=> |(structure|detail): )/i;
-  return (
-    file.text
-      .split('\n')
-      .find((l) => !own.test(l) && wordsIn(l.replace('{plain}', '')).some((w) => !kept.has(w)))
-      ?.trim() ?? null
-  );
-}
+const written = ({ board, text, placed }: Opened) =>
+  fileText(board, text.trimStart().startsWith('{') ? 'a.json' : 'a.md', { layout: placed });
 /** The same, for a command that writes it back. */
 export function openToChange(world: World, name: string) {
   const file = openBoard(world, name);
   if (file.parsed.isPart) throw new Stop(`${name} holds only a part of a board, so it can be merged but not changed.`);
-  const lost = lostFrom(file);
+  const lost = lostFrom(file.text, written(file));
   if (lost) throw new Stop(`${name} was not changed, because it holds more than a board. This would be lost: ${lost}`);
   return file;
 }

@@ -20,6 +20,29 @@ export function readBoard(text: string): Parsed | null {
     return null;
   }
 }
+const isJSON = (text: string) => text.trimStart().startsWith('{'),
+  wordsIn = (text: string) => text.toLowerCase().match(/\p{L}{2,}/gu) ?? [];
+/**
+ * Any text can be read as an outline, so this finds the first line that would be gone from what is written in its place.
+ */
+export function lostFrom(text: string, written: string): string | null {
+  if (isJSON(text)) return null;
+  const kept = new Set(wordsIn(written)),
+    // headings, defaults, and what is worked out again each time
+    own = /^\s*(#{2,} (blocks|links|relations|connections|inbox)\b|<!--.*-->\s*$|= |=> |(structure|detail): )/i;
+  return (
+    text
+      .split('\n')
+      .find((l) => !own.test(l) && wordsIn(l.replace('{plain}', '')).some((w) => !kept.has(w)))
+      ?.trim() ?? null
+  );
+}
+/** The board in a file that is one, and nothing more: only such a file may be written over. */
+export function onlyBoard(text: string): Parsed | null {
+  const got = readBoard(text);
+  if (!got || got.isPart) return null;
+  return isJSON(text) || (/^\s*[-*] /m.test(text) && !lostFrom(text, fileText(got, '.md'))) ? got : null;
+}
 /**
  * All of a board, so that reading it back changes nothing. JSON when the file is called that, or else Markdown.
  * Leaving out the layout is for boards that never had one.

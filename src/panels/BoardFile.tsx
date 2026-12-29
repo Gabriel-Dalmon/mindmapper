@@ -1,10 +1,14 @@
-import { keepInFile, leaveFile, reviewFile, takeFile, wake, writeBoard, type Filed } from '../state/boardfile';
+import { keepInFile, leaveFile, reviewFile, takeFile, wake, writeBoard } from '../state/boardfile';
+import type { Standing } from '../state/filed';
+import { writeAgain } from '../state/folder';
+import { openPanel } from '../state/messages';
+import { S } from '../core/store';
 import { useUi } from '../state/ui';
 import { Button, Row } from '../ui/controls';
 import { Sheet } from './Sheet';
 
-const ABOUT: Record<Filed['state'], string> = {
-  same: 'The board and the file are the same. A change to one changes the other while the board is open.',
+const ABOUT: Record<Standing, string> = {
+  same: 'The board and the file are the same. A change to one changes the other.',
   asleep: 'The browser asks again before the file can be read and changed.',
   differs: 'The board and the file have both changed.',
   empty: 'There is no board in the file any more. The one here is unchanged.',
@@ -26,7 +30,7 @@ export function BoardFile() {
         </Row>
       </Sheet>
     );
-  const { name, state } = filed;
+  const { name, state, folder } = filed;
   return (
     <Sheet title={name}>
       <p role="status">{ABOUT[state]}</p>
@@ -55,11 +59,15 @@ export function BoardFile() {
       )}
       <Row>
         {state === 'lost' && (
-          <Button look="fill" onClick={keepInFile}>
-            Choose a file…
+          <Button look="fill" onClick={() => (folder ? writeAgain(S.board.id) : keepInFile())}>
+            {folder ? 'Write it again' : 'Choose a file…'}
           </Button>
         )}
-        <Button onClick={leaveFile}>Stop using this file</Button>
+        {folder ? (
+          <Button onClick={() => openPanel({ name: 'folder', id: folder })}>Project folder…</Button>
+        ) : (
+          <Button onClick={leaveFile}>Stop using this file</Button>
+        )}
       </Row>
     </Sheet>
   );

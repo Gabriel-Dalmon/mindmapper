@@ -5,6 +5,7 @@ export * from './clean.ts';
 export * from './csv.ts';
 export * from './dates.ts';
 export * from './file.ts';
+export * from './folder.ts';
 export * from './json.ts';
 export * from './kinds.ts';
 export * from './links.ts';

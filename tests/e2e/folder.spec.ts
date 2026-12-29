@@ -1,0 +1,178 @@
+// The browser's own private folder stands in for one a person picks: the same kind of handle, read and written the same way.
+import type { Page } from '@playwright/test';
+import { expect, test, type App } from './app';
+
+const block = (id: string, title: string, more = {}) => ({ id, title, x: 0, y: 0, ...more }),
+  VALE = { id: 'vale', updated: 2, name: 'Vale', blocks: [block('m', 'Mill', { kind: 'place', refs: [{ board: 'cast', block: 'k', title: 'Kay' }] })], links: [] }, // prettier-ignore
+  CAST = { id: 'cast', updated: 1, name: 'Cast', blocks: [block('k', 'Kay')], links: [] },
+  SAGA = {
+    'blockplan.project.saga': JSON.stringify({
+      name: 'Saga',
+      kinds: [{ name: 'place', fields: ['ruler'], color: 'coral', linked: true }],
+      boards: [
+        { id: 'vale', x: 0, y: 0 },
+        { id: 'cast', x: 400, y: 0 },
+      ],
+    }),
+  };
+const files = (page: Page) =>
+  page.evaluate(async () => {
+    const out: Record<string, string> = {};
+    for await (const f of (await navigator.storage.getDirectory()).values())
+      if (f.kind === 'file') out[f.name] = await (await f.getFile()).text();
+    return out;
+  });
+const names = async (page: Page) => Object.keys(await files(page)).sort();
+const put = (page: Page, name: string, text: string) =>
+  page.evaluate(
+    async ([name, text]) => {
+      const out = await (
+        await (await navigator.storage.getDirectory()).getFileHandle(name, { create: true })
+      ).createWritable();
+      await out.write(text);
+      await out.close();
+    },
+    [name, text],
+  );
+const drop = (page: Page, name: string) =>
+  page.evaluate(async (name) => (await navigator.storage.getDirectory()).removeEntry(name), name);
+const titles = async (app: App, name: string) =>
+  (await app.saved()).find((b) => b.name === name)?.blocks.map((b) => b.title);
+const project = (page: Page) =>
+  page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('blockplan.project.'))!;
+    return { id: key.slice(18), ...JSON.parse(localStorage.getItem(key)!) } as {
+      id: string;
+      name: string;
+      kinds?: { name: string; color?: string }[];
+      boards: { id: string; x?: number }[];
+    };
+  });
+const SLOW = { timeout: 8000 };
+const keep = async (app: App, page: Page) => {
+  await page.goto('/#/project/saga');
+  await page.locator('#atlas header .home').tap();
+  await app.press('Edit');
+  await app.press('Keep in a folder…');
+  await app.press('Choose a folder…');
+  await expect(page.locator('#sheet')).toContainText('2 boards, the same as in the folder');
+};
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { showDirectoryPicker: () => navigator.storage.getDirectory() });
+    const proto = FileSystemHandle.prototype as unknown as Record<string, unknown>;
+    proto.queryPermission = () => Promise.resolve(sessionStorage.getItem('shut') ? 'prompt' : 'granted');
+    proto.requestPermission = () => {
+      sessionStorage.removeItem('shut');
+      return Promise.resolve('granted');
+    };
+  });
+});
+
+test('every board of a project has a file, and both sides follow each other', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await put(page, 'Diary.md', '# Diary\n\n- Monday\n');
+  await keep(app, page);
+  expect(await names(page)).toEqual(['Cast.md', 'Diary.md', 'Vale.md', 'mindmapper.json']);
+  await expect(page.locator('#sheet')).toContainText('Diary.md'); // was there before, so it is left alone
+  expect((await files(page))['Diary.md']).toBe('# Diary\n\n- Monday\n');
+
+  // a board that is not open follows its file, and a new file becomes a board
+  await page.goto('/#/vale');
+  await put(page, 'Cast.md', (await files(page))['Cast.md'].replace('Kay', 'Kay the Old'));
+  await put(page, 'Isles.md', '# Isles\n\n- North\n- South\n');
+  await expect(page.locator('#toast')).toContainText('Cast updated from', SLOW);
+  await expect.poll(() => titles(app, 'Isles')).toEqual(['North', 'South']);
+  expect(await titles(app, 'Cast')).toEqual(['Kay the Old']);
+  expect((await project(page)).boards).toHaveLength(3);
+  await page.locator('#toast button').tap();
+  await expect.poll(() => titles(app, 'Cast')).toEqual(['Kay']);
+  await expect.poll(async () => (await files(page))['Cast.md'], SLOW).not.toContain('the Old');
+});
+test('what is done in the app reaches the folder, and no file is deleted', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/vale/block/m/edit');
+  await page.locator('#f-title').fill('Water mill');
+  await expect.poll(async () => (await files(page))['Vale.md'], SLOW).toContain('Water mill');
+  await page.locator('#boards').tap();
+  await app.press('Blank');
+  await page.locator('#f-board').fill('Skies');
+  await page.locator('#sheet li', { hasText: 'Cast' }).getByRole('button', { name: 'Delete' }).tap();
+  await page.waitForTimeout(1500);
+  expect(await names(page)).toEqual(['Cast.md', 'Vale.md', 'mindmapper.json']); // the new one is empty yet
+  expect(await titles(app, 'Cast')).toBeUndefined();
+  await page.locator('#toast button').tap(); // Undo
+  await page.locator('#sheet').getByRole('button', { name: 'Done' }).tap();
+  await app.tool('Add').tap();
+  await page.locator('#f-add').fill('Cloud');
+  await app.press('Add');
+  await expect.poll(() => names(page), SLOW).toEqual(['Cast.md', 'Skies.md', 'Vale.md', 'mindmapper.json']);
+});
+test('another device opens the folder as the same project, and takes on its theme', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  const saga = await project(page);
+  await page.goto('/icon.svg');
+  await page.evaluate(async () => {
+    localStorage.clear();
+    for (const d of await indexedDB.databases())
+      await new Promise((done) => (indexedDB.deleteDatabase(d.name!).onsuccess = done));
+  });
+  await page.goto('/');
+  await page.locator('#boards').tap();
+  await app.press('Open a folder…');
+  await expect(page.locator('#atlas header')).toContainText('Saga');
+  const got = await project(page);
+  expect({ ...got, updated: 0 }).toEqual({ ...saga, updated: 0 });
+  const vale = (await app.saved()).find((b) => b.id === 'vale')!;
+  expect(vale.blocks[0]).toMatchObject({ id: 'm', title: 'Mill', refs: [{ board: 'cast', block: 'k' }] });
+  expect(vale.kinds).toBeUndefined(); // the project's, so that a change to it holds
+
+  const map = (await files(page))['mindmapper.json'];
+  await put(page, 'mindmapper.json', map.replace('"coral"', '"lilac"').replace('"Saga"', '"Epic"'));
+  await put(page, 'Vale.md', (await files(page))['Vale.md'].replace('coral', 'lilac').replace('Mill', 'Old mill'));
+  await expect(page.locator('#atlas header')).toContainText('Epic', SLOW);
+  await expect.poll(() => titles(app, 'Vale'), SLOW).toEqual(['Old mill']);
+  expect((await project(page)).kinds![0].color).toBe('lilac');
+  expect((await app.saved()).find((b) => b.id === 'vale')!.kinds).toBeUndefined();
+});
+test('nothing is lost when both change, or when a file is renamed or deleted', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.evaluate(() => sessionStorage.setItem('shut', '1'));
+  await page.goto('/icon.svg');
+  await page.goto('/#/cast/block/k/edit');
+  await expect(page.locator('#toast')).toContainText('Allow changes to');
+  await page.locator('#f-title').fill('Kay II');
+  const all = await files(page);
+  await put(page, 'Cast.md', all['Cast.md'].replace('Kay', 'Kayla'));
+  await put(page, 'Valley.md', all['Vale.md']);
+  await drop(page, 'Vale.md');
+  await page.locator('#file').tap();
+  await app.press('Allow');
+  await expect(page.locator('#sheet')).toContainText('have both changed', SLOW);
+  expect(await titles(app, 'Cast')).toEqual(['Kay II']);
+  expect(await names(page)).toEqual(['Cast.md', 'Valley.md', 'mindmapper.json']);
+  expect(await app.saved()).toHaveLength(2);
+  await app.press('Project folder…');
+  await expect(page.locator('#sheet li')).toHaveCount(1);
+  await page.locator('#sheet li button', { hasText: 'Cast' }).tap();
+  await app.press('Use this board');
+  await expect.poll(async () => (await files(page))['Cast.md']).toContain('Kay II');
+
+  await drop(page, 'Valley.md');
+  await page.goto('/#/vale');
+  await expect(page.locator('#file')).toHaveAccessibleName('Valley.md, not up to date', SLOW);
+  await page.locator('#file').tap();
+  await app.press('Write it again');
+  await expect.poll(() => names(page), SLOW).toContain('Valley.md');
+  await expect(page.locator('#file')).toHaveAccessibleName('Valley.md', SLOW);
+
+  await page.locator('#file').tap();
+  await app.press('Project folder…');
+  await app.press('Stop using this folder');
+  await expect(page.locator('#file')).toHaveCount(0);
+  expect(await names(page)).toEqual(['Cast.md', 'Valley.md', 'mindmapper.json']);
+  expect(await app.saved()).toHaveLength(2);
+});

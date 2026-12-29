@@ -94,11 +94,16 @@ export function open(id: string) {
   tell();
   return true;
 }
-/** Saves a new board and opens it. When `data` is a board already here, refs to itself follow the copy. */
-export function create(data: Loose, id = makeId()) {
+/** Saves a new board. When `data` is a board already here, refs to itself follow the copy. */
+export function add(data: Loose, id = makeId()) {
   const b = prepare<Board>({ ...clean(data), id, updated: Date.now() });
   repoint(b, b.blocks, (r) => (r.board === HERE || r.board === data.id ? { ...r, board: id } : null));
   put(BOARD + id, JSON.stringify(b));
+  return id;
+}
+/** The same, and opens it. */
+export function create(data: Loose, as?: string) {
+  const id = add(data, as);
   open(id);
   return id;
 }

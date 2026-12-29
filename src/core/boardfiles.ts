@@ -1,30 +1,53 @@
-// Which boards are kept in a file on this device. The browser hands out a handle for a file someone picked, and only its
-// database can hold one, so these are apart from everything else that is stored and never leave this device.
+// Which boards are kept in a file on this device, and which projects in a folder. The browser hands out a handle for what
+// someone picked, and only its database can hold one, so these are apart from everything else that is stored and never
+// leave this device.
 import { fileText, type Board } from '@mindmapper/format';
 import { withPatterns } from './projects';
+import { BOARD, kept, PROJECT } from './storage';
 
 export interface BoardFile {
   board: string;
   handle: FileSystemFileHandle;
-  /** What was in the file, and when the board had last changed, when the two were last the same. */
+  /** The project in whose folder it is, when it was not picked by itself. */
+  folder?: string;
+  /** What was in the file, and what the board gave, when the two were last the same. */
   text: string;
-  updated: number;
+  made?: string;
+  /** In place of `made`, from before there was one: when the board had last changed. */
+  updated?: number;
+}
+export interface ProjectFolder {
+  project: string;
+  handle: FileSystemDirectoryHandle;
+  /** The same for the file that holds what belongs to the project. */
+  text: string;
+  made: string;
+  /** Files that are none of the project's boards, because they were there before it or their board has gone. */
+  left: string[];
 }
 const NAME = 'mindmapper-files',
-  STORE = 'files';
+  FILES = 'files',
+  FOLDERS = 'folders';
 const opened = () =>
   new Promise<IDBDatabase>((yes, no) => {
-    const r = indexedDB.open(NAME, 1);
-    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'board' });
+    const r = indexedDB.open(NAME, 2);
+    r.onupgradeneeded = (e) => {
+      if (e.oldVersion < 1) r.result.createObjectStore(FILES, { keyPath: 'board' });
+      r.result.createObjectStore(FOLDERS, { keyPath: 'project' });
+    };
     r.onsuccess = () => yes(r.result);
     r.onerror = r.onblocked = () => no(new Error('no database'));
   });
-async function using<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function using<T>(
+  store: string,
+  mode: IDBTransactionMode,
+  ask: (s: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await opened();
   try {
     return await new Promise<T>((yes, no) => {
-      const t = db.transaction(STORE, mode),
-        r = ask(t.objectStore(STORE));
+      const t = db.transaction(store, mode),
+        r = ask(t.objectStore(store));
       t.oncomplete = () => yes(r.result);
       t.onerror = t.onabort = () => no(new Error('not stored'));
     });
@@ -32,11 +55,23 @@ async function using<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => ID
     db.close();
   }
 }
-export const fileOf = (board: string) =>
-  using('readonly', (s) => s.get(board) as IDBRequest<BoardFile | undefined>).catch(() => undefined);
-export const allFiles = () => using('readonly', (s) => s.getAll() as IDBRequest<BoardFile[]>).catch(() => []);
-export const keepFile = (f: BoardFile) => using('readwrite', (s) => s.put(f));
-export const dropFile = (board: string) => using('readwrite', (s) => s.delete(board));
+const records = <T>(store: string) => ({
+  get: (id: string) => using(store, 'readonly', (s) => s.get(id) as IDBRequest<T | undefined>).catch(() => undefined),
+  all: () => using(store, 'readonly', (s) => s.getAll() as IDBRequest<T[]>).catch(() => []),
+  put: (x: T) => using(store, 'readwrite', (s) => s.put(x)),
+  drop: (id: string) => using(store, 'readwrite', (s) => s.delete(id)),
+});
+export const boardFiles = records<BoardFile>(FILES),
+  projectFolders = records<ProjectFolder>(FOLDERS);
 
+/** What boards give, until any board or project changes: live lists and themes reach over from one to another. */
+const texts = kept([BOARD, PROJECT], () => new WeakMap<Board, Map<string, string>>());
 /** What goes into the file of a board. The theme of its project goes along. */
-export const textOf = (board: Board, name: string) => fileText(withPatterns(board), name);
+export function textOf(board: Board, name: string) {
+  const all = texts(),
+    mine = all.get(board) ?? new Map<string, string>(),
+    end = /\.json$/i.test(name) ? '.json' : '.md',
+    text = mine.get(end) ?? fileText(withPatterns(board), end);
+  all.set(board, mine.set(end, text));
+  return text;
+}
