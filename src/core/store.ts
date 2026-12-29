@@ -131,6 +131,7 @@ export function change(fn: (board: Board) => void, key = '') {
   fn(copy);
   makeRoom(copy, lengths(was));
   const now = { ...copy, blocks: share(was.blocks, copy.blocks), links: share(was.links, copy.links) };
+  if (now.kinds && same(now.kinds, was.kinds)) now.kinds = was.kinds;
   if (same(now, was)) return;
   const at = Date.now();
   if (!key || key !== S.key || at - S.at > 2000) {

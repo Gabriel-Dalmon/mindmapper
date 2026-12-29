@@ -4,11 +4,11 @@ import type { Box } from '@mindmapper/format';
 const CELL = 256;
 export class Taken {
   /** Boxes by the squares of a grid they touch, so that only those nearby are looked at. */
-  private readonly cells = new Map<string, Box[]>();
+  private readonly cells = new Map<number, Box[]>();
   private near({ x, y, w, h }: Box) {
-    const keys: string[] = [];
+    const keys: number[] = [];
     for (let i = Math.floor(x / CELL); i <= Math.floor((x + w) / CELL); i++)
-      for (let j = Math.floor(y / CELL); j <= Math.floor((y + h) / CELL); j++) keys.push(i + ' ' + j);
+      for (let j = Math.floor(y / CELL); j <= Math.floor((y + h) / CELL); j++) keys.push(i * 1e6 + j);
     return keys;
   }
   add(b: Box) {

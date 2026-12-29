@@ -1,5 +1,6 @@
 // Pure geometry: turns a board into absolute rectangles.
 import {
+  isSum,
   type Block,
   type Box,
   type Drawable,
@@ -51,14 +52,27 @@ export function faceless(x: number, y: number, w: number, h: number) {
 /** The mark of a card with refs: an arrow leaving it, 9 px square. */
 export const REF_MARK = 'M1 8 8 1M3 1h5v5';
 // `root` is the subgraph being looked at. Without one, contents of subgraphs are measured but not visible.
-export function layout(board: Drawable, root: string | null = null): RectMap {
+// `was` is an earlier layout with the same theme and fonts. What is the same as in it is taken over, as the same object.
+// For that, blocks must never change in place between the two.
+export function layout(board: Drawable, root: string | null = null, was?: RectMap): RectMap {
   const kids = byParent(board.blocks),
     map: RectMap = new Map(),
     lookOfKind = kindLooks(board),
     tagged = kindTags(board);
+  /** Whether a card shows what other blocks say. */
+  const looksAround = (b: Block) => !!b.list || !!b.fields?.some((f) => isSum(f.value));
   const size = (b: Block): Rect => {
     const ks = kids.get(b.id) || [],
-      open = !!b.graph || !ks.length || b.open !== false,
+      inner = ks.map(size),
+      old = was?.get(b.id);
+    if (
+      old?.b === b &&
+      old.inner.length === inner.length &&
+      inner.every((k, i) => k === old.inner[i]) &&
+      !looksAround(b)
+    )
+      return old;
+    const open = !!b.graph || !ks.length || b.open !== false,
       box = open && !b.graph && ks.length > 0;
     const own = ownSize(b);
     // a drawn shape is its own look, and what holds blocks cannot be a bare name
@@ -78,7 +92,6 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
                   : WIDTH),
           ),
       low = 0;
-    const inner = ks.map(size);
     // a shape inside may be drawn further out than it stands; the contents then start further in
     const left = Math.min(0, ...inner.map((k) => (k.sx < 0 ? k.b.x + k.sx : 0))),
       top = Math.min(0, ...inner.map((k) => (k.sy < 0 ? k.b.y + k.sy : 0)));
@@ -284,11 +297,16 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       inner,
     };
   };
-  const place = (r: Rect, x: number, y: number, depth: number, visible: boolean) => {
-    Object.assign(r, { x, y, depth, visible });
-    map.set(r.b.id, r);
-    for (const k of r.inner)
-      place(k, x + r.ox + k.b.x + k.sx, y + r.oy + k.b.y + k.sy, depth + 1, visible && r.open && !r.b.graph);
+  /** Sizes stay as they were found; a rectangle of an earlier layout is copied before it says anything new. */
+  const place = (r: Rect, x: number, y: number, depth: number, visible: boolean): Rect => {
+    map.set(r.b.id, r); // before what is inside it, which is drawn on top
+    const inner = r.inner.map((k) =>
+        place(k, x + r.ox + k.b.x + k.sx, y + r.oy + k.b.y + k.sy, depth + 1, visible && r.open && !r.b.graph),
+      ),
+      stays = r.x === x && r.y === y && r.depth === depth && r.visible === visible,
+      it = stays && inner.every((k, i) => k === r.inner[i]) ? r : { ...r, x, y, depth, visible, inner };
+    if (it !== r) map.set(r.b.id, it);
+    return it;
   };
   for (const b of kids.get(root) || []) {
     const r = size(b);

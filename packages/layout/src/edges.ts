@@ -113,27 +113,58 @@ function part(line: Point[], f: number): Spot {
   return { x: line[0][0], y: line[0][1] };
 }
 
+/** What a line was made of, and the points it runs through. */
+interface Made {
+  a?: Rect;
+  b?: Rect;
+  /** How many links between the same two come before it. */
+  n: number;
+  holds: boolean;
+  held: boolean;
+  line: Point[];
+}
+const made = new WeakMap<Edge, Made>();
 /** The same as `within`, for blocks of a layout. */
 function lies(map: RectMap, id: string, ancestor: string) {
   for (let r = map.get(id); r; r = map.get(r.b.parent ?? '')) if (r.b.id === ancestor) return true;
   return false;
 }
+/** Slides the label along its line to a place where it covers no block, and takes that place. */
+function labelled({ label }: Link, line: Point[], taken: Taken): Spot {
+  if (!label) return part(line, 0.5);
+  const half = widthOf(label, FONT.k) / 2 + 11,
+    tag = ({ x, y }: Spot): Box => ({ x: x - half, y: y - 12, w: 2 * half, h: 24 });
+  let at: Spot | undefined;
+  for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9]) {
+    const spot = part(line, f);
+    if (taken.free(tag(spot))) {
+      at = spot;
+      break;
+    }
+  }
+  at ??= part(line, 0.5);
+  taken.add(tag(at));
+  return at;
+}
 /**
  * `root` is the canvas `map` was made for: links with a loose end show only on their own.
  * `wanted` leaves out the others, for when only some have moved.
+ * `was` is what this gave before, for the same canvas: a link whose ends stayed where they were keeps its line.
  */
 export function edges(
   board: Drawable,
   map: RectMap,
   root: string | null = null,
   wanted: (l: Link) => boolean = () => true,
+  was: Edge[] = [],
 ): Edge[] {
   const shown = (id: string) => {
     let r = map.get(id);
     while (r && !r.visible) r = map.get(r.b.parent ?? '');
     return r;
   };
-  const count = new Map<string, number>(),
+  const before = new Map(was.map((e) => [e.link, e])),
+    count = new Map<string, number>(),
     out: Edge[] = [],
     taken = new Taken(); // by blocks, and by the labels placed so far
   for (const r of map.values())
@@ -155,12 +186,23 @@ export function edges(
       count.set(key, n + 1);
     }
     if (!wanted(link)) continue;
+    const holds = !!a && !!b && lies(map, b.b.id, a.b.id),
+      held = !!a && !!b && lies(map, a.b.id, b.b.id);
+    // an end tied to nothing lies on one canvas only
+    if (!(a && b) && (!isLoose(link) || canvasOf(board, link) !== root)) continue;
+    const old = before.get(link),
+      by = old && made.get(old);
+    if (old && by && by.a === a && by.b === b && by.n === n && by.holds === holds && by.held === held) {
+      const at = labelled(link, by.line, taken),
+        e = at.x === old.x && at.y === old.y ? old : { ...old, ...at };
+      made.set(e, by);
+      out.push(e);
+      continue;
+    }
     if (a && b) {
       // a block and what it holds are joined at the left
       const start = (r: Rect): Point => (r.poly ? rim(r, ...aim(r), -1, 0) : [r.x, r.y + r.h / 2]),
-        wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]),
-        holds = lies(map, b.b.id, a.b.id),
-        held = lies(map, a.b.id, b.b.id);
+        wall = (r: Rect, [x, y]: Point): Point => (r.poly ? rim(r, x, y, -1, 0, false) : [r.x, y]);
       if (holds) {
         q = start(b);
         p = wall(a, q);
@@ -193,8 +235,6 @@ export function edges(
         }
       }
     } else {
-      // an end tied to nothing lies on one canvas only
-      if (!isLoose(link) || canvasOf(board, link) !== root) continue;
       const at = (r: Rect | undefined, free?: Spot): Point | null => (r ? aim(r) : free ? [free.x, free.y] : null),
         A = at(a, link.start),
         B = at(b, link.end);
@@ -218,16 +258,18 @@ export function edges(
     let tip = '';
     if (link.dir !== '--') tip += head(...q, turn(dots[last], dots[last - 1], dots[last - 1].out), w);
     if (link.dir === '<->') tip += head(...p, turn(dots[0], dots[1], dots[1].in), w);
-    // Slide the label along its line to a place where it covers no block.
-    const half = widthOf(link.label || '', FONT.k) / 2 + 11;
-    const spot = (f: number) => part(line, f);
-    const tag = ({ x, y }: Spot): Box => ({ x: x - half, y: y - 12, w: 2 * half, h: 24 }),
-      at =
-        (link.label &&
-          [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9].map(spot).find((s) => taken.free(tag(s)))) ||
-        spot(0.5);
-    if (link.label) taken.add(tag(at));
-    out.push({ link, d: pathThrough(dots, false), tip, ...at, a: a?.b.id ?? '', b: b?.b.id ?? '', dots, frame });
+    const e: Edge = {
+      link,
+      d: pathThrough(dots, false),
+      tip,
+      ...labelled(link, line, taken),
+      a: a?.b.id ?? '',
+      b: b?.b.id ?? '',
+      dots,
+      frame,
+    };
+    made.set(e, { a, b, n, holds, held, line });
+    out.push(e);
   }
   return out;
 }
