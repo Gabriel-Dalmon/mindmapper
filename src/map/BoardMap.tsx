@@ -17,6 +17,7 @@ import { shift } from '../core/links';
 import { startPicking } from '../state/several';
 import { BlockCard } from './BlockCard';
 import { scene, sceneLinks } from './scene';
+import { useSight } from './sight';
 import { attach, type Handlers } from './gestures';
 import { Legend } from './Legend';
 import { Bounds, ShapeEditor } from './ShapeEditor';
@@ -91,6 +92,7 @@ function World() {
     // the path on show in its panel
     way = panel?.name === 'path' && panel.to ? pathBetween(board, panel.id, panel.to, panel.arrows) : null;
   const map = scene(); // also depends on root, looks and tint, read above, as do the links
+  const sight = useSight(map.size);
   const at = lift
     ? new Map(
         [...lift.frozen].map(([id, r]) => [id, lift.set.has(id) ? { ...r, x: r.x + lift.dx, y: r.y + lift.dy } : r]),
@@ -102,7 +104,8 @@ function World() {
   const still = sceneLinks(),
     goes = (l: Link) => !!lift && (lift.set.has(l.from) || lift.set.has(l.to) || !!along?.has(l.id)),
     rerouted = new Map((lift ? edges(moved, at, root, goes) : []).map((e) => [e.link.id, e])),
-    lines = lift ? still.map((e) => rerouted.get(e.link.id) ?? e) : still;
+    lines = lift ? still.map((e) => rerouted.get(e.link.id) ?? e) : still,
+    drawn = lines.filter(sight.link);
   const near = way
     ? new Set(way.map((l) => l.id))
     : new Set(lines.filter((e) => sel && !shaping && (e.a === sel || e.b === sel)).flatMap((e) => [e.a, e.b]));
@@ -122,7 +125,7 @@ function World() {
       <div id="world" className={shaping ? 'world shaping' : 'world'}>
         <Bounds board={board} root={root} map={map} still={!!(sel || shaping || lift)} />
         <svg id="lines" className="lines" aria-hidden="true">
-          {lines
+          {drawn
             .filter((e) => e.link.id !== shaping?.link)
             .map((e) => (
               <LinkLine
@@ -141,7 +144,8 @@ function World() {
         {[...(lift?.frozen ?? map)].map(
           ([id, r]) =>
             r.visible &&
-            id !== shaping?.id && (
+            id !== shaping?.id &&
+            (id === sel || lift?.set.has(id) || sight.block(r)) && (
               <BlockCard
                 key={id}
                 r={r}
@@ -154,7 +158,7 @@ function World() {
               />
             ),
         )}
-        {lines.map(
+        {drawn.map(
           (e) =>
             e.link.label && (
               <LinkLabel key={e.link.id} id={e.link.id} tone={tone(e)} x={e.x} y={e.y} text={e.link.label} />

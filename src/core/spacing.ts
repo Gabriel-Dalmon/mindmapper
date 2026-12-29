@@ -77,6 +77,37 @@ export function reflowAll(board: Drawable, ids: string[]) {
     if (p) reflow(board, p);
   }
 }
+/** For several that were lined up: whatever else is there stays put, and they go together to the nearest place with room. */
+export function fitIn(board: Drawable, ids: string[]) {
+  for (const [p, bs] of byParent(ids.map((id) => must(board, id)))) {
+    const sibs = kidsOf(board, p),
+      map = layout(board),
+      box = (b: Block): Box => ({ x: b.x, y: b.y, w: map.get(b.id)!.w, h: map.get(b.id)!.h }),
+      mine = bs.filter((b) => !b.shape).map(box),
+      others = sibs.filter((b) => !b.shape && !bs.includes(b)).map(box),
+      by = nearest(GAP, (x, y) =>
+        mine.every((m) => !others.some((o) => hits(o, { ...m, x: m.x + x, y: m.y + y }, GAP - 1))),
+      );
+    if (by)
+      for (const b of bs) {
+        b.x += by.x;
+        b.y += by.y;
+      }
+    pullIn(find(board, p), sibs);
+    if (p) reflow(board, p);
+  }
+}
+/** The closest spot to 0,0 that is `ok`, looking around it in rings `step` apart and downwards first. */
+function nearest(step: number, ok: (x: number, y: number) => boolean): Spot | null {
+  for (let d = 0; d < 4000; d += step)
+    for (let i = 0; i < (d ? 16 : 1); i++) {
+      const a = Math.PI / 2 + (i * Math.PI) / 8,
+        x = Math.round(d * Math.cos(a)),
+        y = Math.round(d * Math.sin(a));
+      if (ok(x, y)) return { x, y };
+    }
+  return null;
+}
 // The same for a whole board whose cards changed size, innermost groups first.
 export function settle(board: Drawable) {
   const by = new Map(board.blocks.map((b) => [b.id, b])),
@@ -116,14 +147,8 @@ export function freeSpot(board: Drawable, parent: string | null, w: number, h: n
     x = Math.round(at.x - w / 2);
     y = Math.round(at.y - h / 2);
   }
-  for (let d = 0; d < 4000; d += 28)
-    for (let i = 0; i < (d ? 16 : 1); i++) {
-      const a = Math.PI / 2 + (i * Math.PI) / 8,
-        px = Math.round(x + d * Math.cos(a)),
-        py = Math.round(y + d * Math.sin(a));
-      if (ok(px, py)) return { x: px, y: py };
-    }
-  return { x, y };
+  const by = nearest(28, (dx, dy) => ok(x + dx, y + dy));
+  return { x: x + (by?.x ?? 0), y: y + (by?.y ?? 0) };
 }
 
 // Automatic arrangement, following board.structure (see arrange.js). A free board: linked siblings form rows that follow the arrows; unlinked ones form a grid.
