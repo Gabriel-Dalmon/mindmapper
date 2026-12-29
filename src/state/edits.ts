@@ -1,7 +1,7 @@
 // Changing the board, whichever button, key or gesture it came from.
 import { get } from '../core/storage';
 import { change, newId, S } from '../core/store';
-import { arrange, reflow, settle } from '../core/spacing';
+import { arrange, freeSpot, reflow, settle } from '../core/spacing';
 import { kidsOf, nameOf, rootOf } from '../core/tree';
 import { layout, WIDTH } from '../core/layout';
 import { randomColor } from '../core/palette';
@@ -42,6 +42,21 @@ export function createAt(p: Spot, from: string[] = []) {
     reflow(b, id);
   });
   select(id);
+  editBlock(id, true);
+}
+/** A new live list in a free place, near `p` or inside another block. */
+export function addList(p: Spot, parent: string | null) {
+  const id = newId(S.board);
+  change((b) => {
+    const it = blank(id, { color: randomColor(b.blocks), parent: parent ?? now().root, list: {} });
+    b.blocks.push(it);
+    const { w, h } = layout(b, rootOf(b, id)).get(id)!,
+      rest = { ...b, blocks: b.blocks.filter((k) => k !== it) },
+      at = parent ? { x: 0, y: 0 } : { x: Math.round(p.x - w / 2), y: Math.round(p.y - h / 2) };
+    Object.assign(it, freeSpot(rest, it.parent, w, h, at.x, at.y));
+    reflow(b, id);
+  });
+  go(id);
   editBlock(id, true);
 }
 

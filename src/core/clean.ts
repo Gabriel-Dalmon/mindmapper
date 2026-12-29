@@ -10,6 +10,7 @@ import { cleanRefs } from './refs';
 import { cleanShape } from './shape';
 import { ARROWS, cleanEnds } from './links';
 import { fieldName, one } from './words';
+import { cleanList } from './livelist';
 
 const num = (v: unknown) =>
   Number.isFinite(Number(v)) && v !== null && v !== ''
@@ -69,6 +70,9 @@ export function clean(raw: Loose): Content {
     const border = cleanBorder(r.border);
     if (border) b.border = border;
     if (isPictureId(r.picture)) b.picture = r.picture;
+    const list = cleanList(r.list);
+    if (list) b.list = list;
+    if (r.entrance === true) b.entrance = true;
     blocks.push(b);
   }
   const by = new Map(blocks.map((b) => [b.id, b]));

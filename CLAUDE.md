@@ -10,6 +10,8 @@ Read README.md first: it has the commands, the file map and the release steps.
 - Templates people save live under `blockplan.template.*`. They are never listed, searched or counted as boards.
 - Project templates live under `blockplan.starter.*`, each with its boards inside. Whatever is kept for people has to be in the backup too (`src/core/backup.ts`).
 - A field value of `=sum` is a rule, not text: show it with `shownFields()` or `textOf()` (`src/core/totals.ts`, `src/core/cells.ts`).
+- A live list keeps only its rule (`Block.list`): ask `listed()` (`src/core/livelist.ts`) for what is on it, never store that. A rule names kinds and fields, so whatever renames those renames them there too.
+- Big boards draw only the blocks and links in sight (`src/map/sight.ts`), so find a block through `scene()`, not on the page.
 - A block with a `shape` (`src/core/shape.ts`) is drawn as large as its contents need, but its own `w` and `h` never follow: a `Rect` says where it is drawn (`sx`, `sy`) and where its contents are measured from (`ox`, `oy`). Shapes push nothing aside and are never pushed.
 - An end of a link may be tied to nothing (`from` or `to` is `''`, `src/core/links.ts`). Use `joining()` where only links between blocks count, `goesWith()` to remove links with blocks, and `copied()` to copy them.
 - How a block or link looks is said by itself, else by the board's theme, else by the project's (`src/core/theme.ts`), by kind for blocks and by label for links. There is one kind of block: a look only changes how it is drawn.

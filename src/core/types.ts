@@ -63,8 +63,26 @@ export interface Block {
   look?: LookName;
   /** Only when it differs from that of its kind. */
   border?: Border;
+  /** It shows the blocks this rule finds. See livelist.ts. */
+  list?: LiveList;
+  /** While walking, one of the ways into the subgraph it is in. Without any, all of what is inside is shown. */
+  entrance?: true;
   /** The id of a picture, kept apart from boards. See pictures.ts. */
   picture?: string;
+}
+/** Where a list looks: in its own block, in the block around it, or on every board of the project. Left out for its board. */
+export type ListPlace = 'inside' | 'around' | 'project';
+export interface LiveList {
+  from?: ListPlace;
+  kind?: string;
+  /** The field it goes by. Without a `value`, any value will do. */
+  field?: string;
+  value?: string;
+  not?: true;
+  /** The field that is shown beside each name. */
+  show?: string;
+  /** As on the board when left out. */
+  sort?: 'name' | 'shown';
 }
 export interface Link {
   id: string;
@@ -142,6 +160,8 @@ export interface Part extends Content {
   id?: string;
   partOf?: string;
   outside?: OutsideLink[];
+  /** The board it is taken from. */
+  source?: Content & { id?: string };
 }
 /** What a text really spelled out about a block, so that silence never overwrites what a board already has. */
 export interface Given {
@@ -196,6 +216,8 @@ export interface Rect extends Box {
   rowsY: number;
   noteY: number;
   marksY: number;
+  /** What a live list shows, and where it starts. The last line may only say how many more there are. */
+  listed?: { y: number; lines: { text: string; ref?: Ref }[] };
   inner: Rect[];
   /** How far it is drawn from where the board has it, and where its contents are measured from. */
   sx: number;
@@ -209,7 +231,7 @@ export interface Rect extends Box {
 export type RectMap = Map<string, Rect>;
 /** All that `layout` needs to know of a board. */
 export type Drawable = Pick<Content, 'blocks' | 'links'> &
-  Partial<Pick<Board, 'id' | 'kinds' | 'linkStyles' | 'detail' | 'structure'>>;
+  Partial<Pick<Board, 'id' | 'name' | 'kinds' | 'linkStyles' | 'detail' | 'structure'>> & { source?: Drawable };
 export interface Edge extends Spot {
   link: Link;
   /** SVG paths: the line, and its arrowheads. */

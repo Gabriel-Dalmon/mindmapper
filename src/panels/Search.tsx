@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { marked, search, targets, wordsOf, type Found, type Hit } from '../core/search';
+import { S } from '../core/store';
 import type { Board } from '../core/types';
 import { centre } from '../map/camera';
 import { go } from '../state/moving';
@@ -12,8 +13,9 @@ import { Button } from '../ui/controls';
 import { useBoards } from '../state/stored';
 
 const FEW = 6;
-function show(board: Board, hit?: Hit) {
-  if (!showBoard(board.id)) return;
+/** With `stay`, the panel is left open for the next one. */
+function show(board: Board, hit?: Hit, stay = false) {
+  if (!(stay && board.id === S.board.id) && !showBoard(board.id)) return;
   if (!hit) return;
   if (hit.what === 'idea') return openPanel({ name: 'capture' });
   if (hit.what === 'link') return showLink(hit.id);
@@ -29,7 +31,7 @@ interface Pick {
   onPick: (board: Board, block?: string) => void;
 }
 /** `only`: the ids of the boards to look at, with spaces between them. All of them if left out. */
-export function Results({ query, pick, only }: { query: string; pick?: Pick; only?: string }) {
+export function Results({ query, pick, only, stay }: { query: string; pick?: Pick; only?: string; stay?: boolean }) {
   const boards = useBoards(),
     here = useBoard().id,
     words = wordsOf(query),
@@ -39,7 +41,9 @@ export function Results({ query, pick, only }: { query: string; pick?: Pick; onl
         all = search(near ? boards.filter((b) => near.includes(b.id)) : boards, query, here);
       return from ? targets(all, here, from) : all;
     }, [boards, query, here, from, only]),
-    go = pick ? (board: Board, hit?: Hit) => pick.onPick(board, hit?.id) : show,
+    go = pick
+      ? (board: Board, hit?: Hit) => pick.onPick(board, hit?.id)
+      : (board: Board, hit?: Hit) => show(board, hit, stay),
     n = found.reduce((sum, f) => sum + f.hits.length + +f.named, 0);
   return (
     <div className="found">

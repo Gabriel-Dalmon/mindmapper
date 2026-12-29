@@ -77,6 +77,22 @@ Several blocks are chosen with a box: the button beside the detail switch, a lon
 
 A board and a project each have a theme (`src/core/theme.ts`): the colour, look, border and starting fields of each kind of block, whether its cards show the kind, and the colour, thickness and line of links by their label. Blocks and links are drawn by it and keep nothing of it, so a change shows everywhere at once. A board goes before its project, and what a single block or link says goes before both. Exports take the theme along when asked, and a theme can be saved and used elsewhere on its own.
 
+### Lists, entrances and finding
+
+A block with a rule (`Block.list`, `src/core/livelist.ts`) shows the blocks that rule finds on its board, inside a block or in its project. Only the rule is stored. Exports add what it finds now as plain lines, which are left out when the text is read back:
+
+```
+- [b5] Open quests
+  =list kind "quest" where "status" is not "done" show "owner" sort name
+  = [b7] Find the ring: Sam
+```
+
+In a subgraph, blocks can be marked as entrances (`Block.entrance`, `[entrance]` in Markdown). Walking into the subgraph then shows only those; without any, all that is directly inside.
+
+**Find** (`src/panels/Find.tsx`, `src/core/replace.ts`) looks on the open board or in its project, and can replace what it finds in names, field values, notes, link labels and ideas. Names of kinds, fields and labels are renamed instead, from where they are used.
+
+On boards with more than 150 blocks the map draws only what is in sight and half a screen around it (`src/map/sight.ts`).
+
 Pictures are shrunk and kept apart from boards, in the browser's own database (IndexedDB, `src/core/shelf.ts`), so they do not use up the room boards have in local storage. Both stay on the device; there is no server. In a browser without IndexedDB, pictures go to local storage; backups carry them, text exports do not.
 
 Blocks with dates can be seen as a list or drawn on a timeline (`src/core/bars.ts`), for one board or a whole project. A start and an end field, or a stretch such as 1914–1918 in one field, make a bar; a single date makes a dot.

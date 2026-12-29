@@ -57,6 +57,12 @@ export function renameInTheme(t: Theme, what: Named, from: string, to: string) {
 /** Edits the board it is given. */
 export function renameOn(b: Board, what: Named, from: string, to: string) {
   if (what === 'label') for (const l of b.links) if (same(what, l.label, from)) l.label = to;
+  for (const { list } of b.blocks) {
+    if (!list) continue;
+    if (what === 'kind' && list.kind && same(what, list.kind, from)) list.kind = to;
+    if (what === 'field' && list.field && same(what, list.field, from)) list.field = to;
+    if (what === 'field' && list.show && same(what, list.show, from)) list.show = to;
+  }
   if (what === 'kind') for (const k of b.blocks) if (same(what, k.kind, from)) k.kind = to;
   if (what === 'field') for (const k of b.blocks) k.fields = join(k.fields, from, to);
   renameInTheme(b, what, from, to);

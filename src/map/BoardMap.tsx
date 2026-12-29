@@ -4,8 +4,8 @@ import { keyOf } from '../core/refs';
 import { edges } from '../core/edges';
 import { find, nameOf, rootOf } from '../core/tree';
 import { pathBetween } from '../core/path';
-import type { Board, Detail, Link } from '../core/types';
-import { closePanel, undoToast } from '../state/messages';
+import type { Board, Detail, Link, Ref } from '../core/types';
+import { closePanel, openPanel, undoToast } from '../state/messages';
 import { createAt, linkBlocks, setDetail } from '../state/edits';
 import { editBlock, endTask, enter, select, tapLink, visit } from '../state/moving';
 import { placeIdea } from '../state/inbox';
@@ -44,9 +44,15 @@ const handlers: Handlers = {
     if (sel === id || panel) editBlock(id);
   },
   tapRef(id, key) {
-    const ref = find(S.board, id)?.refs?.find((r) => keyOf(r) === key);
-    if (sorting() !== null || !ref) return handlers.tap(id);
-    visit(ref);
+    if (sorting() !== null) return handlers.tap(id);
+    const is = (r?: Ref) => !!r && keyOf(r) === key,
+      ref = find(S.board, id)?.refs?.find(is),
+      entry = scene()
+        .get(id)
+        ?.listed?.lines.find((l) => is(l.ref))?.ref;
+    if (ref) visit(ref);
+    else if (entry) visit(entry, false);
+    else handlers.tap(id);
   },
   tapLink(id) {
     if (sorting() === null) tapLink(id);
@@ -230,6 +236,9 @@ function DetailSwitch() {
     off = useUi(busy) || !board.blocks.some((b) => b.parent === root);
   return (
     <div id="detail" hidden={off}>
+      <Button className="ic" aria-label="Find" onClick={() => openPanel({ name: 'find' })}>
+        <Icon name="find" />
+      </Button>
       <Button className="ic" aria-label="Select several" onClick={() => startPicking()}>
         <Icon name="select" />
       </Button>

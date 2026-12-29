@@ -1,7 +1,7 @@
 // A board as a picture.
 import type { Box, Content, Rect } from './types';
 import { hexOf, inkOn } from './palette';
-import { faceless, layout, REF_MARK } from './layout';
+import { ENTRY, faceless, layout, REF_MARK } from './layout';
 import { edges, extent } from './edges';
 import { FONT } from './text';
 import { borderDash } from './border';
@@ -97,6 +97,14 @@ export async function toPNG(board: Content & { id?: string }, root: string | nul
     text(r, r.kind, r.kindY, 18, FONT.k);
     text(r, r.rows, r.rowsY, 19, FONT.f);
     text(r, r.note, r.noteY, 19, FONT.n);
+    if (r.listed)
+      text(
+        r,
+        r.listed.lines.map((l) => l.text),
+        r.listed.y,
+        ENTRY,
+        FONT.n,
+      );
     {
       let x = fx + 14;
       const y = fy + r.marksY + 3;

@@ -178,6 +178,13 @@
   text-underline-offset: 3px;
   padding-block: 8px; /* room for a finger; it does not move the lines */
 }
+.b .list {
+  line-height: 26px;
+}
+.b .list span {
+  display: block;
+  padding-block: 0;
+}
 .b.press {
   filter: brightness(0.88);
 }

@@ -5,6 +5,7 @@ import { layout } from './layout';
 import { reflow, arrange } from './spacing';
 import { kidsOf } from './tree';
 import { HERE, repoint } from './refs';
+import { listed } from './livelist';
 import { BOARD, dump, frozen, get, kept, makeId, put, TEMPLATE } from './storage';
 
 interface State {
@@ -93,8 +94,23 @@ export function prepare<T extends Content>(b: T): T {
   for (const x of b.blocks) if (!b.blocks.some((k) => k.parent === x.id)) reflow(b, x.id);
   return b;
 }
+/** How much each live list holds, for lists on `board` that may have changed since. */
+const lengths = (board: Board) =>
+  new Map(board.blocks.filter((b) => b.list).map((b) => [b.id, listed(board, b).length]));
+/** Gives lists that hold more or less than they did the room they need. */
+function makeRoom(board: Board, were: Map<string, number>) {
+  for (const [id, n] of lengths(board)) if (were.get(id) !== n) reflow(board, id);
+}
+/** What a list finds on other boards may have changed since its own was last open. */
+function upToDate(board: Board) {
+  if (!board.blocks.some((b) => b.list?.from === 'project')) return board;
+  const b = structuredClone(board);
+  makeRoom(b, new Map());
+  return frozen(b);
+}
 export function open(id: string) {
-  const b = load(id);
+  const known = load(id),
+    b = known && upToDate(known);
   if (!b) return false;
   Object.assign(S, { board: b, undo: [], redo: [], key: '' });
   put('blockplan.open', id);
@@ -145,6 +161,7 @@ export function change(fn: (board: Board) => void, key = '') {
   const was = S.board,
     copy = structuredClone(was);
   fn(copy);
+  makeRoom(copy, lengths(was));
   const now = { ...copy, blocks: share(was.blocks, copy.blocks), links: share(was.links, copy.links) };
   if (same(now, was)) return;
   const at = Date.now();

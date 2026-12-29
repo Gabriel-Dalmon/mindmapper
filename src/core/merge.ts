@@ -2,6 +2,7 @@
 import { low } from './words';
 import type { Block, Board, Content, Field, KindPattern, Link, LinkStyle, Loose, Parsed, Ref } from './types';
 import { sameBorder } from './border';
+import { writeList } from './livelist';
 import { covers, patternOf, setPattern, styleLink, styleOf, styles } from './kinds';
 import { follows, linkLook, rulesOf } from './theme';
 import { find, must, within } from './tree';
@@ -194,6 +195,14 @@ export function compare(board: Board, inc: Parsed): Plan {
     if (n.graph && !a.graph) {
       set.graph = true;
       says.push('becomes a subgraph');
+    }
+    if (n.entrance && !a.entrance) {
+      set.entrance = true;
+      says.push('becomes an entrance');
+    }
+    if (n.list && writeList(n.list) !== writeList(a.list ?? {})) {
+      set.list = n.list;
+      says.push('live list');
     }
     if (g?.color && n.color !== (follows(rules, a) ? rules.color(a.kind) : a.color)) {
       set.color = n.color;

@@ -95,6 +95,15 @@ function Card({ r, selected, picked, near, lift, drop }: Props) {
       <Text kind="k" lines={r.kind} top={r.kindY} />
       <Text kind="f" lines={r.rows} top={r.rowsY} />
       <Text kind="n" lines={r.note} top={r.noteY} refs={b.refs} />
+      {r.listed && (
+        <pre className="n list" style={{ top: r.listed.y }}>
+          {r.listed.lines.map(({ text, ref }, i) => (
+            <span key={ref ? keyOf(ref) : i} data-ref={ref && keyOf(ref)}>
+              {text}
+            </span>
+          ))}
+        </pre>
+      )}
       {r.marks.length > 0 && (
         <div className={'marks ' + r.marks.join(' ')} style={{ top: r.marksY }}>
           {r.marks.includes('refs') && (
@@ -184,6 +193,7 @@ const seen = (r: Rect) =>
     r.kind,
     r.rows,
     r.note,
+    r.listed,
     r.marks,
     r.marksY,
     r.face,

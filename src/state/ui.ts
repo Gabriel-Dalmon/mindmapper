@@ -19,6 +19,7 @@ export type Panel =
   | { name: 'next'; start: string }
   /** The blocks chosen together. */
   | { name: 'several' }
+  | { name: 'find'; replace?: boolean }
   | { name: 'point'; id: string }
   | { name: 'moveOut'; ids: string[] }
   | { name: 'path'; id: string; to?: string; arrows?: boolean }
@@ -112,6 +113,8 @@ export interface Ui {
   /** The block that the end of a link in hand would be tied to. */
   aim: string | null;
   panel: Panel | null;
+  /** What was last looked for, so that it is still there after a look at what was found. */
+  finding: string;
   /** What a sorted idea becomes. */
   filing: 'block' | 'note';
   /** The places walked through, oldest first, or null when not walking. */
@@ -150,6 +153,7 @@ export const useUi = create<Ui>()(() => ({
   lift: null,
   aim: null,
   panel: null,
+  finding: '',
   filing: 'block',
   walk: null,
   over: [],

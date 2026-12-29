@@ -20,6 +20,7 @@ import {
 } from '../../src/core/several';
 import { compare } from '../../src/core/merge';
 import { carry, howFor } from '../../src/core/move';
+import { fitIn } from '../../src/core/spacing';
 import { snap } from '../../src/core/snap';
 import * as store from '../../src/core/store';
 import type { Block, Board, Box, Loose } from '../../src/core/types';
@@ -177,6 +178,17 @@ describe('Several blocks', () => {
     const b = town();
     align(b, layout(b), ['a', 'c', 'in'], 'right');
     expect(must(b, 'in')).toMatchObject({ x: 0, y: 0, parent: 'box' });
+  });
+  test('go to the nearest free place together, and push nothing away', () => {
+    const b = make([at('p', 0, 0), at('q', 400, 200), at('stays', 0, 80)]),
+      ids = ['p', 'q'];
+    align(b, layout(b), ids, 'left');
+    const by = gap(b, 'p', 'q');
+    fitIn(b, ids);
+    expect(place(b, 'stays')).toEqual([0, 80]);
+    expect(gap(b, 'p', 'q')).toEqual(by);
+    const map = layout(b);
+    for (const id of ids) expect(overlaps(map.get(id)!, map.get('stays')!)).toBe(false);
   });
   test('are tidied where they stand, and the rest stays', () => {
     const b = town(),

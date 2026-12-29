@@ -2,6 +2,8 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { find, kidsOf } from '../core/tree';
 import { hexOf, inkOn } from '../core/palette';
 import { shownFields } from '../core/totals';
+import { listed } from '../core/livelist';
+import { keyOf } from '../core/refs';
 import { endShow, stepShow } from '../state/walking';
 import { untitled } from '../state/messages';
 import { useThemed, useUi } from '../state/ui';
@@ -30,6 +32,7 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   if (!b) return null;
   const fields = shownFields(board, b).filter((f) => f.value),
+    list = listed(board, b).slice(0, 60),
     kids = kidsOf(board, id);
   return (
     <div className="slide" style={{ '--c': hexOf(b.color), '--t': inkOn(b.color) } as CSSProperties}>
@@ -53,6 +56,13 @@ function Slide({ id, at, of }: { id: string; at: number; of: number }) {
           <p>
             <Tagged text={b.note} refs={b.refs} />
           </p>
+        )}
+        {list.length > 0 && (
+          <ul className="holds">
+            {list.map(({ ref, value }) => (
+              <li key={keyOf(ref)}>{ref.title + (value && `: ${value}`)}</li>
+            ))}
+          </ul>
         )}
         {kids.length > 0 && (
           <ul className="holds">

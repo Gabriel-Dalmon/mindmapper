@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { find, kidsOf, nameOf, pathOf } from '../core/tree';
+import { find, nameOf, pathOf, waysInto } from '../core/tree';
+import { listed } from '../core/livelist';
 import { hexOf, inkOn } from '../core/palette';
 import { keyOf, targetOf } from '../core/refs';
 import { themed } from '../core/theme';
@@ -170,8 +171,22 @@ function Here({ board, b }: { board: Board; b: Block }) {
         </div>
         <Doors title="Go to">{mine.filter((l) => !into(l)).map(via)}</Doors>
         <Doors title="Comes from">{mine.filter(into).map(via)}</Doors>
+        <Doors title="On the list">
+          {listed(board, b)
+            .slice(0, 60)
+            .map(({ board: on, b: to, ref, value }) =>
+              on === board ? (
+                <Door key={keyOf(ref)} to={to} how={value} />
+              ) : (
+                <Button key={keyOf(ref)} className="door" style={colours(to)} onClick={() => walkOver(ref)}>
+                  <small>{[value, on.name].filter(Boolean).join(', ')}</small>
+                  <b>{untitled(to)}</b>
+                </Button>
+              ),
+            )}
+        </Doors>
         <Doors title="Inside">
-          {kidsOf(board, id).map((k) => (
+          {waysInto(board, b).map((k) => (
             <Door key={k.id} to={k} how={k.kind} />
           ))}
         </Doors>

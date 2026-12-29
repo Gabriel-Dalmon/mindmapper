@@ -8,6 +8,7 @@ import { writeShape } from './shape';
 import { ARROWS, DIRS, isLoose, joining, lookOf } from './links';
 import type { Want } from './part';
 import { clean } from './clean';
+import { listed } from './livelist';
 
 /* JSON: content first, for other programs; everything about looks sits apart in `layout`. */
 export function toJSON(whole: Part, { layout = true, hidden = true, theme = layout }: Want = {}) {
@@ -35,7 +36,11 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
       (layout ? ' layout: only how the board looks, keyed by block id; x and y are pixels from the parent.' : '') +
       (board.blocks.some((b) => b.refs)
         ? ` refs: other boards, or blocks on them, that a block points to; board "${HERE}" is this one.`
-        : ''),
+        : '') +
+      (board.blocks.some((b) => b.list)
+        ? ' list: the rule of a list that updates itself, and listed: the blocks it finds now.'
+        : '') +
+      (board.blocks.some((b) => b.entrance) ? ' entrance: where to start in the subgraph around it.' : ''),
     name: board.name,
     ...(board.partOf ? { partOf: board.partOf } : {}),
     structure: board.structure || 'free',
@@ -66,6 +71,15 @@ export function toJSON(whole: Part, { layout = true, hidden = true, theme = layo
       if (hidden && b.detail) o.hiddenNote = b.detail;
       if (b.graph) o.subgraph = true;
       if (b.refs) o.refs = refsOut(board, b);
+      if (b.entrance) o.entrance = true;
+      if (b.list) {
+        o.list = b.list;
+        o.listed = listed(board, b).map(({ board: on, ref, value }) => ({
+          ...(on === (board.source ?? board) ? { id: ref.block } : { board: on.name }),
+          title: ref.title,
+          ...(value ? { [b.list!.show!]: value } : {}),
+        }));
+      }
       return o;
     }),
     links: links.map(link),

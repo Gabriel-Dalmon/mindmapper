@@ -2,6 +2,7 @@
 import type { Block, Box, Drawable, Rect, RectMap, Size } from './types';
 import { fitShape, outline, stretch, UNIT } from './shape';
 import { shownFields } from './totals';
+import { listed } from './livelist';
 import { untold } from './tags';
 import { isLife, kindLooks, kindTags, lifeOf } from './looks';
 import { byParent } from './tree';
@@ -10,7 +11,12 @@ import { widest, FONT, cut, wrap } from './text';
 export const PAD = 14,
   GAP = 14,
   WIDTH = 168,
-  PORTRAIT = 136;
+  PORTRAIT = 136,
+  /** The height of a line on a live list: enough for a finger. */
+  ENTRY = 26;
+/** How much of a live list shows before its card is opened. */
+const FEW = 6,
+  MOST = 200;
 
 /** Whether contents are placed anywhere in a drawn shape, rather than from the top of a card. */
 export const isRegion = (b: Block | undefined): b is Block & { shape: NonNullable<Block['shape']> } =>
@@ -79,7 +85,8 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       fields = framed && level !== 'full' ? whole.filter((f) => !isLife(f)) : whole,
       set = fields.filter((f) => f.value),
       empty = fields.filter((f) => !f.value).map((f) => f.name);
-    const said = tagged(b.kind) ? b.kind : '';
+    const said = tagged(b.kind) ? b.kind : '',
+      found = listed(board, b);
     const long = set.length
         ? set.length > 1
           ? set.map((f) => f.value).join(' · ')
@@ -88,18 +95,27 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       line = usual === 'summary' && long ? cut(long, set.length ? FONT.f : FONT.n, max) : '';
     const more =
       usual === 'names'
-        ? !!(said || b.note || fields.length)
+        ? !!(said || b.note || fields.length || b.list)
         : usual === 'summary' &&
           (line !== long ||
             set.length > 1 ||
             (b.full && empty.length > 0) || // nothing to open them for, but a way to close them
-            (set.length ? !!b.note : (b.note || '').trim() !== long.trim()));
+            (set.length ? !!b.note : (b.note || '').trim() !== long.trim()) ||
+            found.length > FEW);
     const corner = b.graph ? 'enter' : ks.length ? (open ? 'open' : 'shut') : more ? (b.full ? 'open' : 'shut') : '';
     const pictured = framed || (!b.shape && !!b.picture && look === 'card'),
       title = wrap(b.title || 'Untitled', look === 'label' ? FONT.l : FONT.t, max - (corner && !pictured ? 24 : 0));
     const count = b.graph ? (ks.length ? ks.length + ' inside' : 'empty subgraph') : open ? '' : ks.length + ' inside';
     const info = (
-      level === 'names' ? [count] : [said, framed && level !== 'full' ? life : '', count, b.detail ? 'hidden note' : '']
+      level === 'names'
+        ? [count, b.list ? `${found.length} listed` : '']
+        : [
+            said,
+            framed && level !== 'full' ? life : '',
+            count,
+            b.detail ? 'hidden note' : '',
+            b.entrance ? 'entrance' : '',
+          ]
     )
       .filter(Boolean)
       .join(', ');
@@ -120,6 +136,16 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
         : level === 'summary' && !set.length && line
           ? [line]
           : [];
+    const cap = level === 'full' ? MOST : FEW,
+      over = found.length - cap,
+      lines: NonNullable<Rect['listed']>['lines'] =
+        !b.list || level === 'names'
+          ? []
+          : found
+              .slice(0, cap)
+              .map(({ ref, value }) => ({ text: cut(ref.title + (value ? ` · ${value}` : ''), FONT.n, max), ref }));
+    if (over > 0 && lines.length) lines.push({ text: `and ${over} more` });
+    if (b.list && level !== 'names' && !lines.length) lines.push({ text: 'Nothing found' });
     const frameAt = framed ? 10 : 0,
       picW = w - 2 * frameAt,
       natural = Math.round(picW * (framed ? 1.12 : 0.56));
@@ -129,12 +155,23 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
         kindY = titleY + title.length * lh,
         rowsY = kindY + kind.length * 18 + 5,
         noteY = rowsY + (rows.length ? rows.length * 19 + (note.length ? 5 : 0) : 0);
-      const end = note.length
-        ? noteY + note.length * 19
-        : rows.length
-          ? rowsY + rows.length * 19
-          : kindY + kind.length * 18;
-      return { picH, titleY, kindY, rowsY, noteY, head: end + (away ? 20 : marks.length ? 16 : 12), marksY: end + 4 };
+      const says = note.length
+          ? noteY + note.length * 19
+          : rows.length
+            ? rowsY + rows.length * 19
+            : kindY + kind.length * 18,
+        listY = says + 4,
+        end = lines.length ? listY + lines.length * ENTRY : says;
+      return {
+        picH,
+        titleY,
+        kindY,
+        rowsY,
+        noteY,
+        listY,
+        head: end + (away ? 20 : marks.length ? 16 : 12),
+        marksY: end + 4,
+      };
     };
     const names = level === 'names',
       away = untold(b).length > 0,
@@ -143,7 +180,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
     // a card sized by hand gives its picture the room its words leave
     if (pictured && b.h && !ks.length)
       at = stack(Math.round(Math.max(natural * 0.5, natural + b.h - Math.max(48, at.head))));
-    const { picH, titleY, kindY, rowsY, noteY, head, marksY } = at;
+    const { picH, titleY, kindY, rowsY, noteY, listY, head, marksY } = at;
     let mini: Rect['mini'] = null;
     if (b.graph && inner.length) {
       // a small picture of the graph inside
@@ -174,6 +211,10 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
         widest(kind, FONT.k),
         widest(rows, FONT.f),
         widest(note, FONT.n),
+        widest(
+          lines.map((l) => l.text),
+          FONT.n,
+        ),
         ...(mini?.rects.map((m) => m.x + m.w) ?? []),
       );
       const face = { w: Math.ceil(text) + 2 * PAD, h: head + (mini ? mini.h + PAD : 0) },
@@ -216,6 +257,7 @@ export function layout(board: Drawable, root: string | null = null): RectMap {
       open,
       look,
       ...(pictured ? { pic: { x: frameAt, y: frameAt, w: picW, h: picH } } : {}),
+      ...(lines.length ? { listed: { y: listY, lines } } : {}),
       title,
       titleY,
       lh,
