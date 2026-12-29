@@ -1,5 +1,6 @@
 // Keeps a project and a folder the same: each board and its file, and what belongs to the project as a whole. Whichever
-// of a board and its file goes, the other stays. Files are deleted only when a person asks for it.
+// of a board and its file goes, the other stays. Files are deleted only when a person asks for it,
+// or renames a board whose file the app named.
 import {
   FOLDER_FILE,
   folderOf,
@@ -8,6 +9,7 @@ import {
   mergeFolder,
   onlyBoard,
   plainText,
+  readBoard,
   readFolder,
   type Clash,
   type Folder,
@@ -91,13 +93,41 @@ async function look({ project: id, handle }: ProjectFolder) {
   return files;
 }
 const boardNames = (files: Files) => [...files.keys()].filter((n) => n !== FOLDER_FILE);
-const freeName = (name: string, files: Files) => {
-  const taken = new Set([...files.keys()].map((n) => n.toLowerCase()));
+/** `own`: the file that is to be renamed, whose name is free for it. */
+const freeName = (name: string, files: Files, own?: string) => {
+  const taken = new Set([...files.keys()].filter((n) => n !== own).map((n) => n.toLowerCase()));
   for (let i = 1; ; i++) {
     const file = `${named(name)}${i > 1 ? '-' + i : ''}.md`;
     if (!taken.has(file.toLowerCase())) return file;
   }
 };
+
+/** Whether someone is at this moment typing the name of the board. */
+const isNaming = (board: string) => board === S.board.id && ui.getState().panel?.name === 'boards';
+/**
+ * Has a file that the app named follow a board that was renamed here. The folder can only be asked for a new file, so
+ * the old one is still there after this. Gives its name, or null when nothing was to be done.
+ */
+async function follow(folder: ProjectFolder, f: BoardFile, files: Files) {
+  const { name: old } = f.handle,
+    file = files.get(old),
+    { name } = boardOf(f.board)!;
+  if (!f.named || f.named === name || !file?.calm || isNaming(f.board)) return null;
+  const to = freeName(name, files, old);
+  // the same in capitals and small letters is one file on many devices
+  if (to.toLowerCase() === old.toLowerCase()) return null;
+  // when it was renamed in the file as well, that comes first
+  if (file.text !== f.text && readBoard(file.text)?.name !== readBoard(f.text)?.name) return null;
+  const handle = await folder.handle.getFileHandle(to, { create: true });
+  if ((await handle.getFile()).size) return null; // it has just come
+  await writeText(handle, file.text);
+  files.set(to, { ...file, handle, at: 0 });
+  f.once = [...new Set([...(f.once ?? []), old])];
+  f.handle = handle;
+  f.named = name;
+  await boardFiles.put(f);
+  return old;
+}
 
 /** What the project's own file says, taken into the project. Boards do not count as changed by a theme that came along. */
 async function takeProject(folder: ProjectFolder, p: Project, now: Folder, recs: BoardFile[]) {
@@ -184,18 +214,22 @@ async function settle(
     return { state: 'lost' };
   }
 }
-/** The board that a new file is only another version of: called after its file, with mostly the same blocks. */
+/**
+ * The board that a new file is only another version of: called after its file, with mostly the same blocks. Or with nearly
+ * all the same ones, whatever it is called: then it may be a file renamed on another device, before the project's file says so.
+ */
 function copyOf(name: string, says: string, recs: BoardFile[]) {
   const inc = onlyBoard(says),
     low = name.toLowerCase();
   if (!inc) return null;
   return recs
-    .filter((f) => low.startsWith(f.handle.name.toLowerCase().replace(/\.\w+$/, '')))
     .sort((a, b) => b.handle.name.length - a.handle.name.length)
     .find((f) => {
       const { blocks } = boardOf(f.board)!,
+        alike = [f.handle.name, ...(f.once ?? [])].some((n) => low.startsWith(n.toLowerCase().replace(/\.\w+$/, ''))),
         shared = inc.blocks.filter((x) => blocks.some((b) => b.id === x.id && (b.title || 'Untitled') === x.title));
-      return shared.length > 0 && shared.length * 2 >= Math.min(blocks.length, inc.blocks.length);
+      if (alike) return shared.length > 0 && shared.length * 2 >= Math.min(blocks.length, inc.blocks.length);
+      return shared.length > 0 && shared.length * 4 >= Math.max(blocks.length, inc.blocks.length) * 3;
     })?.board;
 }
 /** Files someone wants as boards of their own, though they look like copies. */
@@ -209,13 +243,19 @@ export const lookClosely = () => looked.clear();
 async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen): Promise<Found> {
   const { id } = p,
     files = await look(folder),
+    replaced: string[] = [],
     mapFile = files.get(FOLDER_FILE),
     map = mapFile ? readFolder(mapFile.text) : null,
     left = new Set(folder.left.filter((n) => files.has(n)));
   let over: string[] = [],
     recs = (await boardFiles.all()).filter((f) => f.folder === id);
 
-  const mine = () => folderOf(project(id)!, new Map(recs.map((f) => [f.board, f.handle.name])));
+  const mine = () =>
+    folderOf(
+      project(id)!,
+      new Map(recs.map((f) => [f.board, f.handle.name])),
+      new Set(recs.filter((f) => f.named).map((f) => f.board)),
+    );
   if (mapFile?.calm && map && mapFile.text !== folder.text) {
     const newer = folderText(mine()) !== folder.made;
     over = await takeProject(folder, p, map, recs);
@@ -230,8 +270,10 @@ async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen)
   }
   recs = recs.filter((f) => inside.has(f.board));
   const used = new Set(recs.map((f) => f.handle.name)),
+    entryOf = (board: string) => map?.boards.find((b) => b.id === board),
     link = async (board: string, name: string) => {
       const f: BoardFile = { board, folder: id, handle: files.get(name)!.handle, text: '', made: '' };
+      if (entryOf(board)?.file === name && entryOf(board)?.named) f.named = boardOf(board)!.name;
       left.delete(name);
       used.add(name);
       await boardFiles.put(f);
@@ -240,12 +282,27 @@ async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen)
     },
     unused = () => boardNames(files).filter((n) => !used.has(n));
 
-  // renamed by another program
+  // renamed on another device, which says so in the project's file; it may have been changed as well
+  for (const f of recs) {
+    const { name: old } = f.handle,
+      entry = entryOf(f.board);
+    if (!mapFile?.calm || !entry || entry.file === old || !unused().includes(entry.file)) continue;
+    used.delete(old);
+    used.add(entry.file);
+    left.delete(entry.file);
+    f.once = [...new Set([...(f.once ?? []), old])];
+    f.handle = files.get(entry.file)!.handle;
+    if (entry.named) f.named ??= boardOf(f.board)!.name;
+    else delete f.named;
+    await boardFiles.put(f);
+  }
+  // renamed by another program, so by someone who wants it called that
   for (const f of recs.filter((f) => !files.has(f.handle.name))) {
     const name = unused().find((n) => files.get(n)!.text === f.text);
     if (!name) continue;
     used.add(name);
     f.handle = files.get(name)!.handle;
+    delete f.named;
     await boardFiles.put(f);
   }
   // boards without a file yet
@@ -259,8 +316,16 @@ async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen)
       const name = freeName(title, files),
         handle = await folder.handle.getFileHandle(name, { create: true });
       files.set(name, { handle, at: 0, size: 0, text: '', calm: true });
-      await link(board, name);
+      const f = await link(board, name);
+      f.named = title;
+      await boardFiles.put(f);
     }
+  }
+  for (const f of recs) {
+    const old = await follow(folder, f, files);
+    if (!old) continue;
+    used.add(f.handle.name);
+    replaced.push(old);
   }
   // files without a board yet, in the order of the project
   const order = new Map(map?.boards.map((b, i) => [b.file, i])),
@@ -294,6 +359,13 @@ async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen)
       text = folderText({ ...now, boards: [...now.boards, ...others] });
     if (text !== mapFile?.text) await writeText(await folder.handle.getFileHandle(FOLDER_FILE, { create: true }), text);
     Object.assign(folder, { text, made });
+  }
+  // only now, so that at no time the board is in no file; one that was changed in the meantime stays, as another version
+  for (const name of replaced) {
+    const { handle, text } = files.get(name)!;
+    if ((await readFile(handle).catch(() => null)) !== text) continue;
+    await folder.handle.removeEntry(name);
+    files.delete(name);
   }
   await projectFolders.put({ ...folder, left: [...left] });
   const boards = () => recs.map((f) => boardOf(f.board)!),

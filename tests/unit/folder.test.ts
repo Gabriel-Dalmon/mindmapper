@@ -31,6 +31,9 @@ const P: Project = {
 describe('the file of a project', () => {
   test('comes back as it was written', () => {
     expect(file()).toEqual(folderOf(P, FILES));
+    const marked = folderOf(P, FILES, new Set(['a']));
+    expect(marked.boards.map((b) => b.named)).toEqual([true, undefined]);
+    expect(readFolder(folderText(marked))).toEqual(marked);
     expect(mergeFolder(P, null, file())).toEqual({ project: P, over: [] });
   });
   test('anything else is none', () => {

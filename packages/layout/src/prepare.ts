@@ -1,7 +1,7 @@
 // A board that comes from a text, ready to be shown.
 import { kidsOf, type Content } from '@mindmapper/format';
 import { layout } from './layout.ts';
-import { arrange, reflow } from './spacing.ts';
+import { arrange, settle } from './spacing.ts';
 
 /** Blocks that arrive without positions are arranged, group by group. */
 export function prepare<T extends Content>(b: T): T {
@@ -28,6 +28,6 @@ export function prepare<T extends Content>(b: T): T {
       for (const k of fresh) k.y += y;
     }
   }
-  for (const x of b.blocks) if (!b.blocks.some((k) => k.parent === x.id)) reflow(b, x.id);
+  settle(b);
   return b;
 }

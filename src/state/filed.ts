@@ -90,19 +90,25 @@ export const say = (board: string, filed: Filed | null) => {
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export const readFile = async (handle: FileSystemFileHandle) => plainText(await (await handle.getFile()).text());
-export async function writeText(handle: FileSystemFileHandle, text: string) {
+/**
+ * `was`: what has to be in the file still. The browser writes a copy and only puts it in place at the end, so that is
+ * when it is looked at. False when it has changed; then it is left as it is.
+ */
+export async function writeText(handle: FileSystemFileHandle, text: string, was?: string) {
   const out = await handle.createWritable();
   await out.write(text);
-  await out.close(); // only now does the file change, all at once
+  if (was !== undefined && (await readFile(handle)) !== was) {
+    await out.abort();
+    return false;
+  }
+  await out.close();
+  return true;
 }
 const { put } = boardFiles;
 /** False when the file has changed since it was read: then it has to be looked at first. */
 export async function write(f: BoardFile) {
   const text = textOf(boardOf(f.board)!, f);
-  if (text !== f.text) {
-    if ((await readFile(f.handle)) !== f.text) return false;
-    await writeText(f.handle, text);
-  }
+  if (text !== f.text && !(await writeText(f.handle, text, f.text))) return false;
   await put({ ...f, text, made: text });
   return true;
 }
@@ -137,10 +143,10 @@ export function whatFileSays(text: string, from: Board, folder: boolean, gone = 
   return b;
 }
 /** Puts what was merged in the board, and has what points to it follow. */
-export function putMerged(id: string, { board: now, added, renamed }: Omit<Both, 'clashes'>) {
+export function putMerged(id: string, { board: now, moved, renamed }: Omit<Both, 'clashes'>) {
   const fits = edit(id, (b) => {
     putIn(b, structuredClone(now));
-    for (const x of added) reflow(b, x);
+    for (const x of moved) reflow(b, x);
     leaveToProject(b);
   });
   if (!fits) throw new Error('out of storage');
@@ -177,7 +183,7 @@ export async function meet(f: BoardFile, text: string, says = text, choice?: Cho
   const here = whatFileSays(gives, board, !!f.folder), // as its own text gives it, so that all say things in the same way
     was = f.made ? whatFileSays(f.made, here, !!f.folder) : null,
     there = whatFileSays(says, was ?? here, !!f.folder, !!was || !differs);
-  let both: Omit<Both, 'clashes'> = { board: there, added: [], renamed: new Map() };
+  let both: Omit<Both, 'clashes'> = { board: there, moved: [], renamed: new Map() };
   if (differs) {
     const got = mergeBoards(was, here, there, new Set(choice?.theirs));
     if (got.clashes.some((c) => !choice?.asked.includes(c.key))) return { state: 'differs', clashes: got.clashes };
@@ -186,6 +192,8 @@ export async function meet(f: BoardFile, text: string, says = text, choice?: Cho
   const { lift, task } = ui.getState();
   if (f.board === S.board.id && (lift || task)) return null;
   putMerged(f.board, both);
+  const { name } = boardOf(f.board)!;
+  if (f.named && name !== board.name) f = { ...f, named: name }; // renamed there, so the file is called as they want
   const made = textOf(boardOf(f.board)!, f),
     taken = own(made) !== own(gives);
   if (!differs && says === text) await put({ ...f, text, made });
