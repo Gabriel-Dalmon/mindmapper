@@ -78,14 +78,8 @@ test('nothing is lost when both changed, or when the file is emptied', async ({ 
   await rewrite(page, (await file(page)).replace('Mill', 'Windmill'));
   await page.locator('#file').tap();
   await app.press('Allow');
-  await expect(page.locator('#sheet')).toContainText('have both changed');
-  expect((await app.board()).blocks.map((x) => x.title)).toEqual(['Mill', 'High keep']);
-  await app.press('Review changes…');
-  await page.locator('#sheet').getByText('Keep', { exact: false }).last().tap(); // not the old name
-  await page
-    .locator('#sheet')
-    .getByRole('button', { name: /^Accept 1 / })
-    .tap();
+  await expect(page.locator('#sheet')).toContainText('are the same');
+  expect((await app.board()).blocks.map((x) => x.title)).toEqual(['Windmill', 'High keep']); // both changes hold
   await expect.poll(() => file(page)).toMatch(/Windmill[^]*High keep/);
 
   await rewrite(page, '');
@@ -96,6 +90,28 @@ test('nothing is lost when both changed, or when the file is emptied', async ({ 
   await expect.poll(() => file(page)).toContain('Windmill');
   await app.press('Stop using this file');
   await expect(page.locator('#file')).toHaveCount(0);
+});
+test('only what both sides changed is asked about', async ({ app, page }) => {
+  await app.start([VALE]);
+  await page.locator('#boards').tap();
+  await app.press('Keep in a file…');
+  await app.press('Choose a file…');
+  await expect(page.locator('#file')).toHaveAccessibleName('Vale.md');
+  await page.evaluate(() => sessionStorage.setItem('shut', '1'));
+  await page.goto('/#/v/block/m/edit');
+  await page.reload();
+  await page.locator('#f-title').fill('Water mill');
+  await rewrite(page, (await file(page)).replace('Mill', 'Windmill').replace('] Keep', '] High keep'));
+  await page.locator('#file').tap();
+  await app.press('Allow');
+  const clash = page.locator('.clash');
+  await expect(clash).toHaveCount(1);
+  await expect(clash.getByRole('button').first()).toHaveText(/This board\s*Water mill/);
+  await clash.getByRole('button', { name: 'Windmill' }).tap();
+  await app.press('Merge');
+  await expect.poll(async () => (await app.board()).blocks.map((x) => x.title)).toEqual(['Windmill', 'High keep']);
+  await expect.poll(() => file(page)).toMatch(/Windmill[^]*High keep/);
+  await expect(page.locator('#file')).toHaveAccessibleName('Vale.md');
 });
 test('a file is opened as a board, once', async ({ app, page }) => {
   await app.start([VALE]);

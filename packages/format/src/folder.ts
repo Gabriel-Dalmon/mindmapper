@@ -61,17 +61,23 @@ export function readFolder(text: string): Folder | null {
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-/** What changed only in the file comes from there; what changed here stays. */
-const pick = <T>(here: T, was: T, now: T) => (same(here, was) ? now : here);
-function pickEach<T>(key: (x: T) => string, here: T[] = [], was: T[] = [], now: T[] = []): T[] {
-  const by = [here, was, now].map((all) => new Map(all.map((x) => [key(x), x])));
-  return [...new Set([...by[0].keys(), ...by[2].keys()])]
-    .map((k) => pick(by[0].get(k), by[1].get(k), by[2].get(k)))
-    .filter((x) => x !== undefined);
-}
 /** Takes into a project what was changed in its file since `was`. Which boards it has is seen from the files. */
-export function mergeFolder(p: Project, was: Folder | null, now: Folder): Project {
+export function mergeFolder(p: Project, was: Folder | null, now: Folder): { project: Project; over: string[] } {
+  const over: string[] = [];
+  // Where both changed the same thing the file goes first: it is what all devices share, so they end up the same.
+  const pick = <T>(here: T, was: T, now: T, what?: string): T => {
+    if (same(here, now) || same(now, was)) return here;
+    if (what && !same(here, was)) over.push(what);
+    return now;
+  };
+  function pickEach<T extends { name: string }>(key: (x: T) => string, here: T[] = [], was: T[] = [], now: T[] = []) {
+    const by = [here, was, now].map((all) => new Map(all.map((x) => [key(x), x])));
+    return [...new Set([...by[0].keys(), ...by[2].keys()])]
+      .map((k) => pick(by[0].get(k), by[1].get(k), by[2].get(k), (by[0].get(k) ?? by[2].get(k))!.name))
+      .filter((x) => x !== undefined);
+  }
   const { kinds: _, linkStyles: __, ...rest } = p,
+    name = pick(p.name, was?.name ?? p.name, now.name, 'name'),
     kinds = pickEach((k) => kindKey(k.name), p.kinds, was?.kinds, now.kinds),
     linkStyles = pickEach((s) => low(s.name), p.linkStyles, was?.linkStyles, now.linkStyles),
     place = (f: Folder | null, id: string) => {
@@ -79,13 +85,16 @@ export function mergeFolder(p: Project, was: Folder | null, now: Folder): Projec
       return { x, y };
     };
   return {
-    ...rest,
-    name: pick(p.name, was?.name ?? p.name, now.name),
-    ...(kinds.length && { kinds }),
-    ...(linkStyles.length && { linkStyles }),
-    boards: p.boards.map(({ id, x, y }) => {
-      const at = now.boards.some((b) => b.id === id) ? pick({ x, y }, place(was, id), place(now, id)) : { x, y };
-      return { id, ...(at.x !== undefined && at) };
-    }),
+    over,
+    project: {
+      ...rest,
+      name,
+      ...(kinds.length && { kinds }),
+      ...(linkStyles.length && { linkStyles }),
+      boards: p.boards.map(({ id, x, y }) => {
+        const at = now.boards.some((b) => b.id === id) ? pick({ x, y }, place(was, id), place(now, id)) : { x, y };
+        return { id, ...(at.x !== undefined && at) };
+      }),
+    },
   };
 }

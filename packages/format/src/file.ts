@@ -62,13 +62,20 @@ export const isWhole = ({ given, blocks, isPart }: Parsed) =>
 export function become(board: Board, whole: Parsed, pictures: boolean) {
   const { given: _, hasStructure: __, isPart: ___, ...content } = whole,
     old = new Map(board.blocks.map((b) => [b.id, b.picture]));
-  delete board.kinds;
-  delete board.linkStyles;
-  Object.assign(board, content);
   if (!pictures)
-    for (const b of board.blocks) {
+    for (const b of content.blocks) {
       const id = old.get(b.id);
       if (id) b.picture ??= id;
     }
+  putIn(board, content);
   repoint(board, board.blocks, (r) => (r.board === HERE ? { ...r, board: board.id } : null));
+}
+/** Gives a board other contents. It stays the same board. */
+export function putIn(board: Board, { name, structure, detail, blocks, links, inbox, kinds, linkStyles }: Content) {
+  const nameless = new Set(board.blocks.filter((b) => !b.title).map((b) => b.id));
+  delete board.kinds;
+  delete board.linkStyles;
+  Object.assign(board, { name, structure, detail, links, inbox }, kinds && { kinds }, linkStyles && { linkStyles });
+  // a text has to call a block something
+  board.blocks = blocks.map((b) => (b.title === 'Untitled' && nameless.has(b.id) ? { ...b, title: '' } : b));
 }

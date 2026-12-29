@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Filed, Kept } from './filed';
 import type { Found, Made } from '../core/backup';
 import {
+  type Clash,
   type Named,
   type ProjectText,
   themed,
@@ -43,10 +44,12 @@ export type Panel =
   | { name: 'templates'; id?: string }
   | { name: 'export' }
   | { name: 'import' }
-  /** `from`: the project it is part of. `file`: it is what the board's own file says. */
-  | { name: 'review'; inc: Parsed; from?: ProjectText; file?: boolean }
+  /** `from`: the project it is part of. */
+  | { name: 'review'; inc: Parsed; from?: ProjectText }
   | { name: 'file' }
   | { name: 'folder'; id: string }
+  /** `file`: another version of a board's file, in the folder of the project `id`. */
+  | { name: 'copy'; id: string; file: string; board: string; clashes: Clash[] }
   | { name: 'project'; id: string; focus?: boolean }
   | { name: 'exportProject'; id: string }
   | { name: 'exportBlocks'; id: string }

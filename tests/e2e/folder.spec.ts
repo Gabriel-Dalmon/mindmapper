@@ -169,6 +169,86 @@ test('pictures go along, and what is taken off on one device goes on the other',
   await expect(page.locator('.b img.pic')).toHaveCount(1);
   await expect.poll(async () => (await files(page))['Cast.md'], SLOW).toBe(text);
 });
+const sub = (page: Page) =>
+  page.evaluate(async () => {
+    const out: string[] = [],
+      dir = await navigator.storage.getDirectory();
+    for await (const f of (await dir.getDirectoryHandle('pictures', { create: true })).values()) out.push(f.name);
+    return out;
+  });
+/** Draws a picture in one colour, as another program would. */
+const paint = (page: Page, name: string, color: string, dir?: string) =>
+  page.evaluate(
+    async ([name, color, dir]) => {
+      const c = new OffscreenCanvas(400, 400),
+        g = c.getContext('2d')!;
+      g.fillStyle = color;
+      g.fillRect(0, 0, 400, 400);
+      const root = await navigator.storage.getDirectory(),
+        at = dir ? await root.getDirectoryHandle(dir, { create: true }) : root,
+        out = await (await at.getFileHandle(name, { create: true })).createWritable();
+      await out.write(await c.convertToBlob({ type: /png$/.test(name) ? 'image/png' : 'image/jpeg' }));
+      await out.close();
+    },
+    [name, color, dir ?? ''] as const,
+  );
+test('pictures changed or named by other programs are taken, and unused ones removed when asked', async ({
+  app,
+  page,
+}) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/cast');
+  // named by hand, beside the boards
+  await paint(page, 'my kay.png', 'red');
+  await put(page, 'Cast.md', '# Cast\n\n- [k] Kay\n  ![Kay](my%20kay.png)\n');
+  await expect(page.locator('.b img.pic')).toHaveCount(1, SLOW);
+  const first = (await app.board()).blocks[0].picture!;
+  await expect.poll(async () => (await files(page))['Cast.md'], SLOW).toContain(`![](pictures/${first}.jpg)`);
+  await expect.poll(() => sub(page), SLOW).toEqual([first + '.jpg']);
+
+  // edited in place, seen on coming back
+  await paint(page, first + '.jpg', 'blue', 'pictures');
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await expect.poll(async () => (await app.board()).blocks[0].picture, SLOW).not.toBe(first);
+  const second = (await app.board()).blocks[0].picture!;
+  await expect.poll(async () => (await sub(page)).sort(), SLOW).toEqual([first + '.jpg', second + '.jpg'].sort());
+
+  await page.goto('/#/project/saga');
+  await page.evaluate(() => dispatchEvent(new Event('focus')));
+  await page.locator('#atlas header .ic').tap();
+  await app.press('Remove 1 unused picture');
+  await expect.poll(() => sub(page)).toEqual([second + '.jpg']);
+});
+test('a picture that is not there yet is waited for', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  await page.goto('/#/cast');
+  await put(page, 'Cast.md', '# Cast\n\n- [k] Kay the Old\n  ![](kay.jpg)\n');
+  await expect(page.locator('#file')).toHaveAccessibleName('Cast.md, not up to date', SLOW);
+  await page.locator('#file').tap();
+  await expect(page.locator('#sheet')).toContainText('not in the folder: kay.jpg');
+  await paint(page, 'kay.jpg', 'red');
+  await expect(page.locator('.b img.pic')).toHaveCount(1, SLOW);
+  expect(await titles(app, 'Cast')).toEqual(['Kay the Old']);
+});
+test('another version of a file is merged into its board, or kept apart', async ({ app, page }) => {
+  await app.start([VALE, CAST], SAGA);
+  await keep(app, page);
+  const text = (await files(page))['Cast.md'];
+  await put(page, 'Cast (1).md', text.replace('Kay', 'Kay\n  age: 90') + '');
+  await put(page, 'Cast-PC.md', text.replace(/(- \[k\].*)/, '$1\n  > From the PC\n- [z] Zoe @0,300'));
+  await page.locator('#atlas header .ic').tap();
+  await expect(page.locator('#sheet li')).toHaveCount(2, SLOW);
+  expect(await app.saved()).toHaveLength(2);
+  await page.locator('#sheet li', { hasText: 'Cast-PC.md' }).getByRole('button').first().tap();
+  await app.press('Merge');
+  await expect.poll(() => titles(app, 'Cast')).toEqual(['Kay', 'Zoe']);
+  await expect.poll(async () => (await files(page))['Cast.md'], SLOW).toContain('From the PC');
+  expect(await names(page)).not.toContain('Cast-PC.md');
+  await page.locator('#sheet li').getByRole('button', { name: 'Keep apart' }).tap();
+  await expect.poll(async () => (await app.saved()).length, SLOW).toBe(3);
+});
 test('nothing is lost when both change, or when a file is renamed or deleted', async ({ app, page }) => {
   await app.start([VALE, CAST], SAGA);
   await keep(app, page);
@@ -183,14 +263,16 @@ test('nothing is lost when both change, or when a file is renamed or deleted', a
   await drop(page, 'Vale.md');
   await page.locator('#file').tap();
   await app.press('Allow');
-  await expect(page.locator('#sheet')).toContainText('have both changed', SLOW);
+  await expect(page.locator('#sheet')).toContainText('both changed the same things', SLOW);
   expect(await titles(app, 'Cast')).toEqual(['Kay II']);
   expect(await names(page)).toEqual(['Cast.md', 'Valley.md', 'mindmapper.json']);
   expect(await app.saved()).toHaveLength(2);
   await app.press('Project folder…');
   await expect(page.locator('#sheet li')).toHaveCount(1);
   await page.locator('#sheet li button', { hasText: 'Cast' }).tap();
-  await app.press('Use this board');
+  await expect(page.locator('.clash')).toHaveCount(1);
+  await expect(page.locator('.clash')).toContainText('Kayla');
+  await app.press('Merge');
   await expect.poll(async () => (await files(page))['Cast.md']).toContain('Kay II');
 
   await drop(page, 'Valley.md');

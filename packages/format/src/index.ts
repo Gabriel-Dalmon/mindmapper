@@ -1,5 +1,6 @@
 export * from './blank.ts';
 export * from './border.ts';
+export * from './both.ts';
 export * from './cells.ts';
 export * from './clean.ts';
 export * from './csv.ts';

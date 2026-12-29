@@ -1,13 +1,15 @@
-// Keeps a project and a folder the same: each board and its file, and what belongs to the project as a whole. No file is
-// ever deleted, and no board either: whichever of the two goes, the other stays.
+// Keeps a project and a folder the same: each board and its file, and what belongs to the project as a whole. Whichever
+// of a board and its file goes, the other stays. Files are deleted only when a person asks for it.
 import {
   FOLDER_FILE,
   folderOf,
   folderText,
+  mergeBoards,
   mergeFolder,
   onlyBoard,
   plainText,
   readFolder,
+  type Clash,
   type Folder,
   type Project,
 } from '@mindmapper/format';
@@ -16,11 +18,35 @@ import { boardsIn, cleanProject, leaveToProject, moveBoard, project, projectOf, 
 import { makeId } from '../core/storage';
 import { add, boardOf, edit, list, S } from '../core/store';
 import { wayBack } from './changing';
-import { askFor, inTurn, isAllowed, isNewer, meet, pause, picked, pickers, REMEMBER, writeText } from './filed';
-import type { Filed, Kept } from './filed';
+import {
+  askFor,
+  inTurn,
+  isAllowed,
+  isNewer,
+  meet,
+  pause,
+  picked,
+  pickers,
+  putMerged,
+  readFile,
+  REMEMBER,
+  whatFileSays,
+  writeText,
+  type Choice,
+  type Filed,
+  type Kept,
+  type Met,
+} from './filed';
 import { named } from './files';
-import { readPictures, writePictures } from './folderpictures';
-import { closePanel, plural, toast } from './messages';
+import {
+  changedPictures,
+  readPictures,
+  removePictures,
+  unusedPictures,
+  withPictures,
+  writePictures,
+} from './folderpictures';
+import { closePanel, openPanel, plural, toast } from './messages';
 import { currentProject, openAtlas } from './projects';
 import { ui } from './ui';
 
@@ -31,6 +57,8 @@ interface Seen {
   size: number;
   text: string;
   calm: boolean;
+  /** The text with every picture under its id, once all it names were found. */
+  says?: string;
 }
 type Files = Map<string, Seen>;
 /** What was last seen in each folder, so that only files that changed are read again. */
@@ -74,8 +102,8 @@ const freeName = (name: string, files: Files) => {
 /** What the project's own file says, taken into the project. Boards do not count as changed by a theme that came along. */
 async function takeProject(folder: ProjectFolder, p: Project, now: Folder, recs: BoardFile[]) {
   const old = recs.filter((f) => boardOf(f.board) && !isNewer(f)),
-    merged = mergeFolder(p, readFolder(folder.text), now);
-  if (JSON.stringify(merged) === JSON.stringify(p)) return;
+    { project: merged, over } = mergeFolder(p, readFolder(folder.text), now);
+  if (JSON.stringify(merged) === JSON.stringify(p)) return [];
   saveProject(merged);
   for (const { id } of boardsIn(merged, list())) {
     const b = boardOf(id)!;
@@ -85,10 +113,11 @@ async function takeProject(folder: ProjectFolder, p: Project, now: Folder, recs:
     f.made = textOf(boardOf(f.board)!, f);
     await boardFiles.put(f);
   }
+  return over;
 }
 /** Makes a board of a file that has none yet. */
-function adopt(name: string, text: string, p: Project, map: Folder | null) {
-  const inc = onlyBoard(text),
+function adopt(name: string, says: string, p: Project, map: Folder | null) {
+  const inc = onlyBoard(says),
     entry = map?.boards.find((b) => b.file === name),
     here = entry && boardOf(entry.id);
   if (here && !projectOf(here.id)) {
@@ -109,40 +138,87 @@ function adopt(name: string, text: string, p: Project, map: Folder | null) {
 const show = (id: string, kept: Kept | null) => {
   if (currentProject()?.id === id) ui.setState({ folder: kept });
 };
-export const syncFolder = (id: string) =>
+type Found = Pick<Kept, 'files' | 'left' | 'copies' | 'unused'>;
+const NOTHING: Found = { files: new Map(), left: [], copies: [], unused: [] };
+/** What a person chose for one board. */
+interface Chosen {
+  board: string;
+  choice: Choice;
+}
+export const chooseIn = (id: string, board: string, choice: Choice) => syncFolder(id, { board, choice });
+export const syncFolder = (id: string, chosen?: Chosen) =>
   inTurn(async () => {
     const folder = await projectFolders.get(id),
       p = project(id);
     if (!folder || !p) return show(id, null);
-    const stands = (state: Kept['state'], files = new Map<string, Filed>(), left: Kept['left'] = []) =>
-      show(id, { project: id, name: folder.handle.name, state, files, left });
+    const stands = (state: Kept['state'], found = NOTHING) =>
+      show(id, { project: id, name: folder.handle.name, state, ...found });
     try {
       if (!(await isAllowed(folder.handle))) return stands('asleep');
-      await bringTogether(folder, p, stands);
+      stands('same', await bringTogether(folder, p, chosen));
     } catch {
       stands('lost');
     }
   });
-async function settle(f: BoardFile, file: Seen | undefined): ReturnType<typeof meet> {
-  if (!file) return { state: 'lost' };
-  return file.calm ? meet(f, file.text).catch(() => ({ state: 'lost' })) : null;
+/** A file's text with the images it names brought in. */
+async function saysOf(folder: ProjectFolder, file: Seen) {
+  if (file.says !== undefined) return { says: file.says, missing: [] };
+  const got = await withPictures(folder.handle, file.text);
+  if (!got.missing.length) file.says = got.says;
+  return got;
 }
-async function bringTogether(
+async function settle(
   folder: ProjectFolder,
-  p: Project,
-  stands: (state: Kept['state'], files: Map<string, Filed>, left: Kept['left']) => void,
-) {
+  f: BoardFile,
+  file: Seen | undefined,
+  choice?: Choice,
+): Promise<Met | null> {
+  if (!file) return { state: 'lost' };
+  if (!file.calm) return null;
+  try {
+    if (file.text === f.text) return await meet(f, file.text);
+    const { says, missing } = await saysOf(folder, file);
+    if (missing.length && !choice?.without) return { state: 'picture', wants: missing[0] };
+    return await meet(f, file.text, says, choice);
+  } catch {
+    return { state: 'lost' };
+  }
+}
+/** The board that a new file is only another version of: called after its file, with mostly the same blocks. */
+function copyOf(name: string, says: string, recs: BoardFile[]) {
+  const inc = onlyBoard(says),
+    low = name.toLowerCase();
+  if (!inc) return null;
+  return recs
+    .filter((f) => low.startsWith(f.handle.name.toLowerCase().replace(/\.\w+$/, '')))
+    .sort((a, b) => b.handle.name.length - a.handle.name.length)
+    .find((f) => {
+      const { blocks } = boardOf(f.board)!,
+        shared = inc.blocks.filter((x) => blocks.some((b) => b.id === x.id && (b.title || 'Untitled') === x.title));
+      return shared.length > 0 && shared.length * 2 >= Math.min(blocks.length, inc.blocks.length);
+    })?.board;
+}
+/** Files someone wants as boards of their own, though they look like copies. */
+const asOwn = new Set<string>();
+/** Picture files are looked at less often than boards, because there may be many. */
+const PICTURES_EVERY = 15000,
+  looked = new Map<string, { at: number; unused: string[] }>();
+/** Has the next look take in pictures too: the person was away, maybe to change one. */
+export const lookClosely = () => looked.clear();
+
+async function bringTogether(folder: ProjectFolder, p: Project, chosen?: Chosen): Promise<Found> {
   const { id } = p,
     files = await look(folder),
     mapFile = files.get(FOLDER_FILE),
     map = mapFile ? readFolder(mapFile.text) : null,
     left = new Set(folder.left.filter((n) => files.has(n)));
-  let recs = (await boardFiles.all()).filter((f) => f.folder === id);
+  let over: string[] = [],
+    recs = (await boardFiles.all()).filter((f) => f.folder === id);
 
   const mine = () => folderOf(project(id)!, new Map(recs.map((f) => [f.board, f.handle.name])));
   if (mapFile?.calm && map && mapFile.text !== folder.text) {
     const newer = folderText(mine()) !== folder.made;
-    await takeProject(folder, p, map, recs);
+    over = await takeProject(folder, p, map, recs);
     folder.text = mapFile.text;
     if (!newer) folder.made = folderText(mine());
   }
@@ -189,16 +265,24 @@ async function bringTogether(
   // files without a board yet, in the order of the project
   const order = new Map(map?.boards.map((b, i) => [b.file, i])),
     place = (n: string) => order.get(n) ?? order.size,
-    added: string[] = [];
+    added: string[] = [],
+    copies: Kept['copies'] = [];
   for (const name of unused().sort((a, b) => place(a) - place(b) || a.localeCompare(b))) {
-    const { text, calm } = files.get(name)!;
-    if (left.has(name) || !calm) continue;
-    const got = adopt(name, text, p, map);
+    const file = files.get(name)!;
+    if (left.has(name) || !file.calm) continue;
+    const { says } = await saysOf(folder, file),
+      copy = !order.has(name) && !asOwn.has(id + name) && copyOf(name, says, recs);
+    if (copy) {
+      copies.push({ name, board: copy });
+      continue;
+    }
+    const got = adopt(name, says, p, map);
     if (!got) continue;
     const f = await link(got.id, name);
     if (got.known) continue;
     added.push(boardOf(got.id)!.name);
-    Object.assign(f, { text, made: textOf(boardOf(got.id)!, f) });
+    // written once more when it names pictures in another way
+    Object.assign(f, { text: file.text, made: says === file.text ? textOf(boardOf(got.id)!, f) : '' });
     await boardFiles.put(f);
   }
 
@@ -212,31 +296,62 @@ async function bringTogether(
     Object.assign(folder, { text, made });
   }
   await projectFolders.put({ ...folder, left: [...left] });
-  const boards = () => recs.map((f) => boardOf(f.board)!);
-  await writePictures(folder.handle, boards()); // before the boards that name them
-
-  const all = new Map<string, Filed>(),
+  const boards = () => recs.map((f) => boardOf(f.board)!),
+    were = new Map(boards().map((b) => [b.id, b])),
+    all = new Map<string, Filed>(),
     was = ui.getState().folder?.files,
-    taken: string[] = [],
-    were = new Map(boards().map((b) => [b.id, b]));
+    taken = new Set<string>(),
+    known = JSON.stringify(folder.pictures),
+    due = Date.now() - (looked.get(id)?.at ?? 0) > PICTURES_EVERY;
+  if (due && !ui.getState().lift && !ui.getState().task) {
+    const now = await changedPictures(folder, boards());
+    for (const b of now.size ? boards() : [])
+      if (b.blocks.some((x) => now.has(x.picture ?? ''))) {
+        edit(b.id, (b) => {
+          for (const x of b.blocks) if (x.picture) x.picture = now.get(x.picture) ?? x.picture;
+        });
+        taken.add(b.id);
+      }
+  }
+  await writePictures(folder, boards()); // before the boards that name them
   for (const f of recs) {
     const { name } = f.handle,
-      file = files.get(name),
-      got = await settle(f, file);
-    if (got?.taken) taken.push(f.board);
-    all.set(f.board, { name, folder: id, state: got?.state ?? was?.get(f.board)?.state ?? 'same' });
+      got = await settle(folder, f, files.get(name), chosen?.board === f.board ? chosen.choice : undefined);
+    if (got?.taken) taken.add(f.board);
+    all.set(f.board, {
+      name,
+      folder: id,
+      ...(got
+        ? { state: got.state, clashes: got.clashes, wants: got.wants }
+        : { ...(was?.get(f.board) ?? { state: 'same' }) }),
+    });
   }
-  await readPictures(folder.handle, boards());
-  if (taken.length) {
-    const what = taken.length > 1 ? plural(taken.length, 'board') : boardOf(taken[0])!.name;
-    toast(`${what} updated from ${folder.handle.name}`, 'Undo', wayBack(taken.map((b) => were.get(b)!)));
+  await readPictures(folder, boards());
+  if (due) {
+    const texts = [...files.values()].map((f) => f.text);
+    looked.set(id, { at: Date.now(), unused: await unusedPictures(folder, boards(), texts) });
+  }
+  if (JSON.stringify(folder.pictures) !== known) await projectFolders.put({ ...folder, left: [...left] });
+
+  if (over.length)
+    toast(`Both sides changed ${over.join(', ')}. The folder’s is used.`, 'Undo', () => {
+      const now = project(id);
+      if (now) saveProject({ ...p, boards: now.boards.map((b) => p.boards.find((x) => x.id === b.id) ?? b) });
+    });
+  else if (taken.size) {
+    const [first] = taken,
+      what = taken.size > 1 ? plural(taken.size, 'board') : boardOf(first)!.name;
+    toast(`${what} updated from ${folder.handle.name}`, 'Undo', wayBack([...taken].map((b) => were.get(b)!)));
   } else if (added.length && currentProject()?.id === id)
     toast(`${added.length > 1 ? plural(added.length, 'board') : added[0]} added from ${folder.handle.name}`);
-  stands(
-    'same',
-    all,
-    unused().map((name) => ({ name, board: !!onlyBoard(files.get(name)!.text) })),
-  );
+  return {
+    files: all,
+    left: unused()
+      .filter((n) => !copies.some((c) => c.name === n))
+      .map((name) => ({ name, board: !!onlyBoard(files.get(name)!.says ?? files.get(name)!.text) })),
+    copies,
+    unused: looked.get(id)?.unused ?? [],
+  };
 }
 
 /* What a person can do about it */
@@ -316,6 +431,7 @@ export async function leaveFolder(id: string) {
 }
 /** Makes a file a board of the project after all. */
 export async function takeIn(id: string, name: string) {
+  asOwn.add(id + name);
   await inTurn(async () => {
     const f = await projectFolders.get(id);
     if (f) await projectFolders.put({ ...f, left: f.left.filter((n) => n !== name) });
@@ -333,4 +449,60 @@ export async function writeAgain(board: string) {
   }).catch(() => {});
   const home = projectOf(board);
   if (home) await syncFolder(home.id);
+}
+/** The board and another version of its file. Nobody knows what both came from, so nothing counts as deleted. */
+async function withCopy(folder: ProjectFolder, name: string, board: string, choice?: Choice) {
+  const handle = await folder.handle.getFileHandle(name),
+    text = await readFile(handle),
+    { says } = await withPictures(folder.handle, text),
+    now = boardOf(board)!,
+    here = whatFileSays(textOf(now, { handle, folder: folder.project }), now, true),
+    copy = whatFileSays(says, here, true, false),
+    asked = mergeBoards(null, copy, here).clashes.map((c) => c.key),
+    // the board counts as the other side, so that its blocks stay where they are
+    both = mergeBoards(null, copy, here, new Set(asked.filter((k) => !choice?.theirs.includes(k))));
+  return { text, both, clashes: both.clashes.map((c): Clash => ({ ...c, here: c.there, there: c.here })) };
+}
+const GONE = 'This file cannot be read any more.';
+export async function openCopy(id: string, name: string, board: string) {
+  const folder = await projectFolders.get(id),
+    got = folder && (await withCopy(folder, name, board).catch(() => null));
+  if (!got) return toast(GONE);
+  openPanel({ name: 'copy', id, file: name, board, clashes: got.clashes });
+}
+/** Merges it and removes the file, which can both be undone. */
+export async function mergeCopy(id: string, name: string, board: string, choice: Choice) {
+  const back = wayBack([boardOf(board)!]),
+    text = await inTurn(async () => {
+      const folder = (await projectFolders.get(id))!,
+        got = await withCopy(folder, name, board, choice);
+      if (got.clashes.some((c) => !choice.asked.includes(c.key))) return null;
+      putMerged(board, got.both);
+      await folder.handle.removeEntry(name);
+      return got.text;
+    }).catch(() => null);
+  if (text === null) toast(GONE);
+  else
+    toast(`${name} merged`, 'Undo', async () => {
+      back();
+      const folder = await projectFolders.get(id);
+      if (folder) await writeText(await folder.handle.getFileHandle(name, { create: true }), text);
+    });
+  openPanel({ name: 'folder', id });
+  await syncFolder(id);
+}
+export async function removeUnused(id: string) {
+  const n = await inTurn(async () => {
+    const folder = await projectFolders.get(id),
+      p = project(id);
+    if (!folder || !p) return 0;
+    const texts = [...(await lookIn(folder.handle)).values()].map((f) => f.text),
+      names = await unusedPictures(folder, boardsIn(p, list()), texts);
+    await removePictures(folder, names);
+    await projectFolders.put(folder);
+    return names.length;
+  }).catch(() => 0);
+  lookClosely();
+  await syncFolder(id);
+  toast(n ? `${plural(n, 'picture')} removed` : 'Nothing was removed');
 }
