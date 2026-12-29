@@ -1,6 +1,10 @@
 // Uses the built packages the way another program would: in plain Node, without a browser, the app or its sources.
 // Run after `npm run build:packages`.
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { parse, toJSON, toMarkdown } from '@mindmapper/format';
 import { apply, compare, edges, layout, measureWith, prepare } from '@mindmapper/layout';
 import { Looking, snap } from '@mindmapper/surface';
@@ -39,4 +43,22 @@ assert.equal(board.links.length, 2);
 
 assert.equal(typeof Looking, 'function');
 assert.equal(snap({ x: 3, y: 50, w: 10, h: 10 }, [{ x: 0, y: 0, w: 100, h: 10 }], 5).dx, -3);
+// the command line, on a real file
+const dir = mkdtempSync(join(tmpdir(), 'mindmapper-')),
+  file = join(dir, 'plan.md'),
+  bin = join('node_modules', '.bin', 'mindmapper');
+try {
+  writeFileSync(file, PLAN);
+  assert.match(execFileSync(bin, ['set', file, 'Hall', 'status=open'], { encoding: 'utf8' }), /Changed \[b\] Hall/);
+  assert.match(readFileSync(file, 'utf8'), /= \[b\] Hall/); // the live list in it follows
+  assert.match(execFileSync(bin, ['show', '-'], { encoding: 'utf8', input: PLAN }), /Kitchen/);
+  const piped = spawnSync(bin, ['add', '-', 'Attic'], { encoding: 'utf8', input: PLAN });
+  assert.match(piped.stdout, /Attic/);
+  assert.doesNotMatch(piped.stdout, /Added/);
+  const gone = spawnSync(bin, ['show', join(dir, 'none.md')], { encoding: 'utf8' });
+  assert.equal(gone.status, 1);
+  assert.match(gone.stderr, /is not there/);
+} finally {
+  rmSync(dir, { recursive: true });
+}
 console.log('packages work on their own');

@@ -18,10 +18,11 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "check": "npm run format:check && npm run lint && npm run build && npm test && npm run test:packages && npm run e2e",
-    "build:packages": "npm run build -w @mindmapper/format -w @mindmapper/layout -w @mindmapper/surface",
+    "build:packages": "npm run build -w @mindmapper/format -w @mindmapper/layout -w @mindmapper/surface -w @mindmapper/cli",
     "test:packages": "npm run build:packages && node tests/packages/use.mjs"
   },
   "devDependencies": {
+    "@mindmapper/cli": "1.0.0",
     "@fontsource-variable/figtree": "6.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.8",

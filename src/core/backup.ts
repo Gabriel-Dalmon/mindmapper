@@ -1,6 +1,7 @@
 // Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
 import { makeId, BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
 import {
+  isBackup,
   type Board,
   type Content,
   type Loose,
@@ -82,9 +83,6 @@ export function status() {
   const overdue = (!!changed && isTime(st.first) && now - st.first > WEEK) || (!st.at && boards.length >= SEVERAL);
   return { ...st, changed, due: overdue && !((st.quiet ?? 0) > now) };
 }
-
-// A copied or half-copied backup is still recognised, so it can be explained rather than read as an outline.
-export const isBackup = (text: string) => /^\s*\{\s*"format"\s*:\s*"mindmapper-backup"/.test(text);
 
 /** All there is, or one project with its boards. */
 export function makeBackup(only?: Project): Made {

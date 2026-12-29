@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from 'react';
-import { isBackup, readBackup } from '../core/backup';
+import { readBackup } from '../core/backup';
 import {
+  isBackup,
   GUIDE,
   parse,
   setPattern,

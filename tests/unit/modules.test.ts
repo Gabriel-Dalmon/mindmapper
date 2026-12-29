@@ -42,7 +42,10 @@ test('a package uses only what it says it does, and never the app', () => {
       mine = [...wants].filter(([f]) => f.startsWith(`packages/${p}/`)).flatMap(([, to]) => to);
     expect(mine.length, p).toBeGreaterThan(2);
     expect(
-      mine.filter((to) => !/^\.\/[\w-]+\.ts$/.test(to) && !Object.hasOwn(dependencies, to)),
+      mine.filter(
+        (to) =>
+          !/^\.\/[\w-]+\.ts$/.test(to) && !Object.hasOwn(dependencies, to) && !(p === 'cli' && to.startsWith('node:')),
+      ),
       p,
     ).toEqual([]);
   }

@@ -1,7 +1,6 @@
 // Which boards are kept in a file on this device. The browser hands out a handle for a file someone picked, and only its
 // database can hold one, so these are apart from everything else that is stored and never leave this device.
-import { parse, part, toJSON, toMarkdown, type Board, type Parsed } from '@mindmapper/format';
-import { isBackup } from './backup';
+import { fileText, type Board } from '@mindmapper/format';
 import { withPatterns } from './projects';
 
 export interface BoardFile {
@@ -39,21 +38,5 @@ export const allFiles = () => using('readonly', (s) => s.getAll() as IDBRequest<
 export const keepFile = (f: BoardFile) => using('readwrite', (s) => s.put(f));
 export const dropFile = (board: string) => using('readwrite', (s) => s.delete(board));
 
-/** All of a board, so that reading it back changes nothing. JSON when the file is called that, or else Markdown. */
-export function fileText(board: Board, name: string) {
-  const all = { layout: true, hidden: true, theme: true },
-    whole = part(withPatterns(board), null);
-  return /\.json$/i.test(name) ? toJSON(whole, all) : toMarkdown(whole, all);
-}
-/** Without what some editors change on their own. */
-export const plainText = (text: string) => text.replace(/^\ufeff/, '').replace(/\r\n/g, '\n');
-/** The board in a file, or null when there is none in it. */
-export function readBoard(text: string): Parsed | null {
-  if (!text.trim() || isBackup(text)) return null;
-  try {
-    const got = parse(text);
-    return got.blocks.length || got.inbox.length ? got : null;
-  } catch {
-    return null;
-  }
-}
+/** What goes into the file of a board. The theme of its project goes along. */
+export const textOf = (board: Board, name: string) => fileText(withPatterns(board), name);
