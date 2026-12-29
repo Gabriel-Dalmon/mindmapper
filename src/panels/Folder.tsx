@@ -1,17 +1,20 @@
 import { boardOf } from '../core/store';
 import type { Standing } from '../state/filed';
-import { keepInFolder, leaveFolder, takeIn, wakeFolder } from '../state/folder';
+import { keepInFolder, leaveFolder, mergeCopy, openCopy, removeUnused, takeIn, wakeFolder } from '../state/folder';
 import { openPanel, plural } from '../state/messages';
 import { showBoard } from '../state/projects';
 import { useProjectOf } from '../state/stored';
 import { useUi } from '../state/ui';
 import { Button, ListRow, Row } from '../ui/controls';
+import { Clashes } from './Clashes';
 import { Sheet } from './Sheet';
+import type { Clash } from '@mindmapper/format';
 
 const WAITS: Record<Standing, string> = {
   same: '',
   asleep: '',
-  differs: 'The board and the file have both changed',
+  differs: 'The board and the file both changed the same things',
+  picture: 'The file names a picture that is not in the folder',
   empty: 'There is no board in the file any more',
   lost: 'The file is missing',
 };
@@ -35,7 +38,7 @@ export function FolderPanel({ id }: { id: string }) {
         </Row>
       </Sheet>
     );
-  const { name, state, files, left } = folder,
+  const { name, state, files, left, copies, unused } = folder,
     waits = [...files].filter(([, f]) => f.state !== 'same');
   return (
     <Sheet title={name}>
@@ -70,6 +73,25 @@ export function FolderPanel({ id }: { id: string }) {
           ))}
         </ul>
       )}
+      {copies.length > 0 && (
+        <>
+          <h3>Other versions</h3>
+          <ul>
+            {copies.map((c) => (
+              <ListRow
+                key={c.name}
+                title={c.name}
+                sub={`Merge into ${boardOf(c.board)?.name}…`}
+                onPick={() => openCopy(id, c.name, c.board)}
+              >
+                <Button look="act" onClick={() => takeIn(id, c.name)}>
+                  Keep apart
+                </Button>
+              </ListRow>
+            ))}
+          </ul>
+        </>
+      )}
       {left.length > 0 && (
         <>
           <h3>Not in the project</h3>
@@ -92,7 +114,25 @@ export function FolderPanel({ id }: { id: string }) {
             Choose a folder…
           </Button>
         )}
+        {unused.length > 0 && (
+          <Button onClick={() => removeUnused(id)}>Remove {plural(unused.length, 'unused picture')}</Button>
+        )}
         <Button onClick={() => leaveFolder(id)}>Stop using this folder</Button>
+      </Row>
+    </Sheet>
+  );
+}
+/** Another version of a board's file, before it is merged. */
+export function CopyPanel({ id, file, board, clashes }: { id: string; file: string; board: string; clashes: Clash[] }) {
+  return (
+    <Sheet title={file}>
+      <p>
+        This looks like another version of {boardOf(board)?.name}. What is only in one of them is kept
+        {clashes.length ? ', and where they differ you choose' : ''}. The file is then removed.
+      </p>
+      <Clashes clashes={clashes} other="The copy" onMerge={(choice) => mergeCopy(id, file, board, choice)} />
+      <Row>
+        <Button onClick={() => openPanel({ name: 'folder', id })}>Back</Button>
       </Row>
     </Sheet>
   );

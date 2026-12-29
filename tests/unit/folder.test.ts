@@ -31,7 +31,7 @@ const P: Project = {
 describe('the file of a project', () => {
   test('comes back as it was written', () => {
     expect(file()).toEqual(folderOf(P, FILES));
-    expect(mergeFolder(P, null, file())).toEqual(P);
+    expect(mergeFolder(P, null, file())).toEqual({ project: P, over: [] });
   });
   test('anything else is none', () => {
     for (const t of ['', '{', '[]', 'null', '{"format":"mindmapper"}', '{"format":"mindmapper-folder","id":"a/b"}'])
@@ -39,7 +39,7 @@ describe('the file of a project', () => {
     const odd = readFolder('{"format":"mindmapper-folder","id":"p","boards":[null,{"id":"a"},{"id":"a","file":"A.md","x":"1"},{"id":"a","file":"B.md"}]}'); // prettier-ignore
     expect(odd).toMatchObject({ name: 'Untitled project', boards: [{ id: 'a', file: 'A.md' }] });
   });
-  test('changes from both sides meet, and here goes first where they are about the same', () => {
+  test('changes from both sides meet, and the file goes first where they are about the same', () => {
     const was = file(),
       here: Project = { ...P, name: 'Epic', boards: [{ id: 'a', x: 9, y: 9 }, { id: 'b' }] },
       there: Folder = file({
@@ -52,14 +52,17 @@ describe('the file of a project', () => {
           { id: 'b', x: 7, y: 7 },
         ],
       }),
-      got = mergeFolder(here, was, there);
+      { project: got, over } = mergeFolder(here, was, there);
+    expect(over).toEqual(['name']);
+    // seen from the other device, which has it from its own file, nothing is left to do
+    expect(mergeFolder(got, there, there).project).toEqual(got);
     expect(got).toEqual({
       ...P,
-      name: 'Epic',
+      name: 'Tale',
       kinds: [{ name: 'place', fields: ['ruler', 'size'], color: 'coral', linked: true }],
       linkStyles: [{ name: 'road', width: 4 }],
       boards: [
-        { id: 'a', x: 9, y: 9 },
+        { id: 'a', x: 5, y: 5 },
         { id: 'b', x: 7, y: 7 },
       ],
     });

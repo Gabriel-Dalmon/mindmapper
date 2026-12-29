@@ -105,7 +105,7 @@ export function toMarkdown(
   if (layout && links.some((l) => writeLook(l) || isLoose(l)))
     help.push('~ under a link is how it looks, and @x,y in place of a block is a loose end: keep these as they are');
   if (layout && has((b) => b.shape)) help.push('~ is the outline of a drawn block: keep these lines as they are');
-  if (pictures && has((b) => b.picture)) help.push('![]() is the picture of a block: keep these lines as they are');
+  if (pictures) help.push('![]() is the picture of a block: keep these lines as they are');
   const out = [`# ${one(board.name)}`];
   if (board.structure && board.structure !== 'free') out.push(`Structure: ${board.structure}`);
   if (layout && board.detail && board.detail !== 'summary') out.push(`Detail: ${board.detail}`);

@@ -108,7 +108,9 @@ function Open({ id }: { id: string }) {
     if (!p) closeAtlas(); // deleted in another tab
   }, [p]);
   if (!p || !content) return null;
-  const waits = folder && (folder.state !== 'same' || [...folder.files.values()].some((f) => f.state !== 'same'));
+  const waits =
+    folder &&
+    (folder.state !== 'same' || folder.copies.length > 0 || [...folder.files.values()].some((f) => f.state !== 'same'));
   if (list === 'dates') return <ProjectTimeline p={p} />;
   if (list) return <BlockList p={p} />;
   return (

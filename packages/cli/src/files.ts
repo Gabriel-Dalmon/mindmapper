@@ -6,6 +6,7 @@ import {
   isBackup,
   isJSON,
   isLoose,
+  knowsPictures,
   lookOf,
   lostFrom,
   low,
@@ -59,7 +60,7 @@ export function openBoard(world: World, name: string): Opened {
 const written = ({ board, text, placed }: Opened) =>
   fileText(board, isJSON(text) ? 'a.json' : 'a.md', {
     layout: placed,
-    pictures: board.blocks.some((b) => b.picture),
+    pictures: knowsPictures(text) || board.blocks.some((b) => b.picture),
   });
 /** The same, for a command that writes it back. */
 export function openToChange(world: World, name: string) {

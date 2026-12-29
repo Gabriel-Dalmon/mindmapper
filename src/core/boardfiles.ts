@@ -24,6 +24,15 @@ export interface ProjectFolder {
   made: string;
   /** Files that are none of the project's boards, because they were there before it or their board has gone. */
   left: string[];
+  /** The picture files as they were last seen, by id. */
+  pictures?: Record<string, PictureFile>;
+}
+export interface PictureFile {
+  at: number;
+  size: number;
+  hash: string;
+  /** Another program has changed it, so it is no longer the picture with this id. */
+  other?: boolean;
 }
 const NAME = 'mindmapper-files',
   FILES = 'files',

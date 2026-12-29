@@ -649,3 +649,27 @@ svg.sampled {
   min-width: 0;
   padding: 0 0 14px;
 }
+
+/* Two versions of the same thing, one of them chosen. */
+.clash button {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 12px;
+  text-align: left;
+  border: 2px solid transparent;
+}
+.clash button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.clash small {
+  display: block;
+}
+.clash span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

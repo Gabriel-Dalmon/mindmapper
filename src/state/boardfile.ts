@@ -16,30 +16,30 @@ import {
   readFile,
   REMEMBER,
   say,
-  take,
   write,
-  type Standing,
+  type Choice,
+  type Met,
 } from './filed';
 import { named } from './files';
-import { syncFolder, wakeFolder } from './folder';
-import { closePanel, openPanel, toast, undoToast } from './messages';
+import { chooseIn, lookClosely, syncFolder, wakeFolder } from './folder';
+import { closePanel, toast, undoToast } from './messages';
 import { currentProject, startBoard } from './projects';
 import { ui } from './ui';
 
 const MARKDOWN = { description: 'Markdown', accept: { 'text/markdown': ['.md'] } },
   JSON_FILE = { description: 'JSON', accept: { 'application/json': ['.json'] } };
 
-const withFile = (board: string, fn: (f: BoardFile, say: (state: Standing) => void) => Promise<void>) =>
+const withFile = (board: string, fn: (f: BoardFile, say: (how: Met) => void) => Promise<void>) =>
   inTurn(async () => {
     const f = await boardFiles.get(board);
     // a file in a folder counts only while the board is in that project
     if (!f || (f.folder && projectOf(board)?.id !== f.folder)) return say(board, null);
-    const tell = (state: Standing) => say(board, { name: f.handle.name, state, ...(f.folder && { folder: f.folder }) });
+    const tell = ({ state, clashes }: Met) => say(board, { name: f.handle.name, state, clashes, folder: f.folder });
     try {
-      if (!(await isAllowed(f.handle))) return tell('asleep');
+      if (!(await isAllowed(f.handle))) return tell({ state: 'asleep' });
       await fn(f, tell);
     } catch {
-      tell('lost');
+      tell({ state: 'lost' });
     }
   });
 const syncFile = (id: string) =>
@@ -54,7 +54,7 @@ const syncFile = (id: string) =>
       if ((await readFile(f.handle)) !== text || boardOf(id) !== board || id !== S.board.id) return;
     }
     const got = await meet(f, text);
-    if (got) tell(got.state);
+    if (got) tell(got);
     if (got?.taken) undoToast(`Updated from ${f.handle.name}`);
   });
 /** What is looked after: the project on screen when it has a folder, and the open board. */
@@ -150,31 +150,26 @@ export async function leaveFile() {
   await sync();
   if (f) toast(`${f.handle.name} stays as it is`);
 }
-/** Of two that differ: the file, or the board. */
-export async function takeFile() {
-  await withFile(S.board.id, async (f, tell) => {
-    const text = await readFile(f.handle),
-      inc = readBoard(text);
-    if (!inc) return tell('empty');
-    if (await take(f, text, inc)) undoToast(`Updated from ${f.handle.name}`);
-    tell('same');
-  });
-  await sync();
-}
+/** Writes the board into a file that has none any more. */
 export async function writeBoard() {
   await withFile(S.board.id, async (f, tell) => {
-    await write({ ...f, text: await readFile(f.handle) });
-    tell('same');
+    if (await write({ ...f, text: await readFile(f.handle) })) tell({ state: 'same' });
   });
   await sync();
 }
-/** Goes through the differences. The file is written once they are accepted. */
-export const reviewFile = () =>
-  withFile(S.board.id, async (f, tell) => {
-    const inc = readBoard(await readFile(f.handle));
-    if (inc) openPanel({ name: 'review', inc, file: true });
-    else tell('empty');
-  });
+/** Merges the two after a person has chosen. */
+export async function mergeFile(choice: Choice) {
+  const home = ui.getState().filed?.folder;
+  if (home) await chooseIn(home, S.board.id, choice);
+  else
+    await withFile(S.board.id, async (f, tell) => {
+      const text = await readFile(f.handle),
+        got = await meet(f, text, text, choice);
+      if (got) tell(got);
+    });
+  await sync();
+  if (ui.getState().filed?.state === 'same') toast('Merged');
+}
 
 /** Call once, when the board is on the screen. */
 export function startFiles() {
@@ -220,8 +215,13 @@ export function startFiles() {
     if (s.atlas !== was.atlas) follow();
   });
   void arrive();
-  document.addEventListener('visibilitychange', () => void now()); // written before leaving, read after coming back
-  addEventListener('focus', () => void now());
+  // written before leaving, read after coming back
+  const back = () => {
+    lookClosely();
+    void now();
+  };
+  document.addEventListener('visibilitychange', back);
+  addEventListener('focus', back);
   setInterval(() => {
     const { filed, folder } = ui.getState(),
       awake = [filed, folder].some((x) => x && x.state !== 'asleep');
