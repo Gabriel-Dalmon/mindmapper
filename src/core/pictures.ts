@@ -1,8 +1,7 @@
 // Pictures on blocks. Each is kept once, small; a block only names it, so edits and undo stay light.
 // They are in the browser's database, which has far more room than local storage. That is left to boards.
-import { BOARD, STARTER, TEMPLATE, dump, get, put, remove } from './storage';
+import { makeId, BOARD, STARTER, TEMPLATE, dump, get, put, remove } from './storage';
 import { fromShelf, hasShelf, lookAgain, offShelf, onShelf, openShelf, toShelf } from './shelf';
-import { makeId } from './store';
 import type { Block, Loose } from './types';
 
 const PICTURE = 'blockplan.picture.',

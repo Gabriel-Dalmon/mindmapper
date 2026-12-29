@@ -15,6 +15,7 @@ import { isPicked, pick, pickIn, startPicking, togglePick, tops } from '../state
 import { area, holdAt, moveHold, scaleArea, takeHold, tapHold, type Corner, type Hold } from '../state/shape';
 import { doing, ui, type Lift } from '../state/ui';
 import { $ } from '../dom';
+import { between, noClick, noLateClicks, onLeave } from './fingers';
 import { camera, toWorld } from './camera';
 import { scene } from './scene';
 
@@ -250,10 +251,6 @@ function drop(was: Drag, { id, into, dx, dy, tops }: Move) {
   }
   ui.setState({ lift: null });
 }
-const startPinch = () => {
-  const [a, b] = [...pts.values()];
-  return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-};
 function down(e: PointerEvent) {
   const at = e.target as Element;
   if (at.closest('#toast,#detail,#legend') || e.button > 1) return;
@@ -261,6 +258,7 @@ function down(e: PointerEvent) {
   try {
     stage.setPointerCapture(e.pointerId);
   } catch {}
+  // on what was touched as well, because a redraw may take it off the page before the finger is lifted
   if (e.pointerType === 'touch') at.addEventListener('touchend', noClick, { once: true, passive: false });
   camera.forgetFrame();
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -273,7 +271,7 @@ function down(e: PointerEvent) {
     const was = drag;
     drag = null;
     letGo(was);
-    pinch = startPinch();
+    pinch = between(pts);
     return;
   }
   if (pts.size > 2) return;
@@ -361,7 +359,7 @@ function move(e: PointerEvent) {
   pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch) {
     if (pts.size < 2) return;
-    const n = startPinch();
+    const n = between(pts);
     camera.x += n.x - pinch.x;
     camera.y += n.y - pinch.y;
     camera.zoom(n.d / pinch.d, n.x, n.y);
@@ -476,7 +474,7 @@ function up(e: PointerEvent) {
   if (pinch) {
     // lifting one of two fingers carries on as a pan
     if (pts.size >= 2) {
-      pinch = startPinch();
+      pinch = between(pts);
       return;
     }
     pinch = null;
@@ -558,11 +556,6 @@ function up(e: PointerEvent) {
   if (twice) on.create(p);
   else on.clear(p);
 }
-// Cancel the late click a touch produces, or it lands on a panel that just opened. The listener sits on the touched element
-// because a redraw may detach it before touchend. Do not cancel touchstart: browsers then deliver every move a frame late.
-const noClick = (e: Event) => {
-  if (e.cancelable) e.preventDefault();
-};
 function wheel(e: WheelEvent) {
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) return camera.zoom(Math.exp(-e.deltaY / 200), e.clientX, e.clientY);
@@ -573,23 +566,14 @@ export function attach(el: HTMLElement, handlers: Handlers) {
   stage = el;
   on = handlers;
   const end = new AbortController(),
-    { signal } = end,
-    active = { signal, passive: false };
+    { signal } = end;
   el.addEventListener('pointerdown', down, { signal });
   el.addEventListener('pointermove', move, { signal });
   el.addEventListener('pointerup', up, { signal });
   el.addEventListener('pointercancel', up, { signal });
-  el.addEventListener(
-    'touchend',
-    (e) => !(e.target as Element).closest('#toast,#detail,#legend') && noClick(e),
-    active,
-  );
-  // Without this the browser thinks a flick is still scrolling and swallows the next tap, wherever it lands.
-  el.addEventListener('touchmove', noClick, active);
-  el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
-  el.addEventListener('wheel', wheel, active);
-  addEventListener('blur', reset, { signal });
-  document.addEventListener('visibilitychange', () => document.hidden && reset(), { signal });
+  noLateClicks(el, '#toast,#detail,#legend', signal);
+  el.addEventListener('wheel', wheel, { signal, passive: false });
+  onLeave(reset, signal);
   return () => {
     end.abort();
     reset();

@@ -5,9 +5,8 @@ import { styles } from './kinds';
 import { flat, follows, rulesOf } from './theme';
 import { HERE, refsOut } from './refs';
 import { writeShape } from './shape';
-import { isLoose, joining, lookOf } from './links';
+import { ARROWS, DIRS, isLoose, joining, lookOf } from './links';
 import type { Want } from './part';
-import { DIRS, ARROWS } from './markdown';
 import { clean } from './clean';
 
 /* JSON: content first, for other programs; everything about looks sits apart in `layout`. */

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { report } from '../core/guard';
+import { report } from '../guard';
 import { S } from '../core/store';
 import { copyText } from '../state/files';
 import { Button, Code, Row } from '../ui/controls';

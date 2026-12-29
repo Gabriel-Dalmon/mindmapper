@@ -1,9 +1,10 @@
+import { makeId } from '../core/storage';
 import { useState } from 'react';
 import { find, nameOf } from '../core/tree';
 import { carry, howFor } from '../core/move';
 import { insideOf } from '../core/several';
 import { boardsIn } from '../core/projects';
-import { makeId, S } from '../core/store';
+import { S } from '../core/store';
 import type { Board } from '../core/types';
 import { openPanel, plural } from '../state/messages';
 import { sendBlocks, useProject } from '../state/projects';

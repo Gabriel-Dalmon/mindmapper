@@ -5,7 +5,7 @@ import { layout } from './layout';
 import { reflow, arrange } from './spacing';
 import { kidsOf } from './tree';
 import { HERE, repoint } from './refs';
-import { BOARD, dump, frozen, get, kept, put, TEMPLATE } from './storage';
+import { BOARD, dump, frozen, get, kept, makeId, put, TEMPLATE } from './storage';
 
 interface State {
   /** The open board. Never changed in place: `change` replaces it, so whoever holds one may compare it by identity. */
@@ -101,7 +101,6 @@ export function open(id: string) {
   tell();
   return true;
 }
-export const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Saves a new board and opens it. When `data` is a board already here, refs to itself follow the copy. */
 export function create(data: Loose, id = makeId()) {
   const b = prepare<Board>({ ...clean(data), id, updated: Date.now() });

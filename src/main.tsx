@@ -1,4 +1,4 @@
-import * as guard from './core/guard'; // first, so it sees whatever goes wrong below
+import * as guard from './guard'; // first, so it sees whatever goes wrong below
 import './styles/app.css';
 import { get } from './core/storage';
 import { flushSync } from 'react-dom';

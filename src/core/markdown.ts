@@ -1,5 +1,5 @@
 // The Markdown a board is written in, and reading any text back.
-import type { Block, Content, Direction, Given, Loose, Parsed, Part } from './types';
+import type { Block, Content, Given, Loose, Parsed, Part } from './types';
 import { COLORS } from './palette';
 import { sumOut } from './totals';
 import { readBorder, writeBorder } from './border';
@@ -7,14 +7,12 @@ import { cleanKinds, patternOf, readLinkStyle, readPattern, writeLinkStyle, writ
 import { flat, follows, rulesOf } from './theme';
 import { HERE, refsOut } from './refs';
 import { writeShape } from './shape';
-import { isLoose, joining, readLook, readSpot, writeLook, writeSpot } from './links';
+import { ARROWS, DIRS, isLoose, joining, readLook, readSpot, writeLook, writeSpot } from './links';
 import type { Want } from './part';
 import { one } from './words';
 import { fromJSON } from './json';
 import { clean } from './clean';
 
-export const DIRS: Record<Direction, string> = { '->': 'one-way', '<->': 'two-way', '--': 'plain' },
-  ARROWS: Direction[] = ['->', '<->', '--'];
 const TAIL =
   /^(.*?)(?: \(([^()]*)\))?(?: \{(#?\w+)\})?(?: @(-?\d+),(-?\d+))?(?: =(\d+)x(\d+))?( \[closed\])?( \[full\])?( \[subgraph\])?$/;
 

@@ -57,6 +57,8 @@ export function put(k: string, v: string) {
   changed(k);
   return ok;
 }
+/** An id nothing else has. It starts with the time, so the later one sorts last. */
+export const makeId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** Returns a way back. */
 export function remove(k: string) {
   const raw = get(k);

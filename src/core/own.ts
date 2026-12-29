@@ -1,7 +1,7 @@
 // Templates people made themselves: whole boards, kept under a key of their own so nothing takes them for boards.
-import { kept, TEMPLATE, put, remove } from './storage';
+import { makeId, kept, TEMPLATE, put, remove } from './storage';
 import { HERE, repoint, setRefs } from './refs';
-import { listTemplates, makeId } from './store';
+import { listTemplates } from './store';
 import type { Block, Board, Content } from './types';
 
 export const templates = kept([TEMPLATE], (): Board[] =>

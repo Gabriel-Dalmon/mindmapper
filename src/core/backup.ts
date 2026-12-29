@@ -1,5 +1,5 @@
 // Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
-import { BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
+import { makeId, BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
 import type { Board, Content, Loose, Project } from './types';
 import { clean } from './clean';
 import { templates } from './own';
@@ -280,7 +280,7 @@ export function restoreBoards(
       used = all[what];
     const fresh = () => {
       let id: string;
-      do id = store.makeId();
+      do id = makeId();
       while (used.has(id));
       return id;
     };
@@ -316,7 +316,7 @@ export function restoreBoards(
     };
   });
   const sets = kits.map(({ starter, taken }) => {
-    const t = taken ? { ...starter, id: store.makeId(), name: starter.name + ' (restored)' } : starter;
+    const t = taken ? { ...starter, id: makeId(), name: starter.name + ' (restored)' } : starter;
     return { key: STARTER + t.id, raw: JSON.stringify(t) };
   });
   // Only the pictures these need, and none that is here already.

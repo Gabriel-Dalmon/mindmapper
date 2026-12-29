@@ -2,10 +2,9 @@
 import type { Block, Part } from './types';
 import { shownValue } from './totals';
 import { refsOut } from './refs';
-import { joining } from './links';
+import { DIRS, joining } from './links';
 import type { Want } from './part';
 import { one } from './words';
-import { DIRS } from './markdown';
 
 /* Tables for spreadsheets */
 const cell = (v: unknown) => {

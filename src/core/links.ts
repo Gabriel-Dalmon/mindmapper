@@ -2,7 +2,7 @@
 import { isColor } from './palette';
 import { rootOf } from './tree';
 import { soften } from './shape';
-import type { Bend, Content, Dot, Link, LinkStyle, Loose, Point, Spot } from './types';
+import type { Bend, Content, Direction, Dot, Link, LinkStyle, Loose, Point, Spot } from './types';
 
 /** Thicknesses to choose from. Any number between is fine too. */
 export const WIDTHS = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 18, 24, 32] as const,
@@ -10,6 +10,9 @@ export const WIDTHS = [1, 1.5, 2, 3, 4, 5, 7, 10, 14, 18, 24, 32] as const,
   LINES = ['solid', 'dashed', 'dotted'] as const,
   /** What a theme can say of a link. */
   STYLE_KEYS = ['color', 'width', 'line'] as const;
+/** The directions a link can have, and how JSON spells them. */
+export const DIRS: Record<Direction, string> = { '->': 'one-way', '<->': 'two-way', '--': 'plain' },
+  ARROWS: Direction[] = ['->', '<->', '--'];
 export type Look = Pick<Link, 'color' | 'width' | 'line' | 'via' | 'angled'>;
 const STYLE = ['color', 'width', 'line', 'via', 'angled'] as const,
   MOST = 60;

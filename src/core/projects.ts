@@ -1,6 +1,6 @@
 // Projects: a name for a set of boards, and where each stands on the project's own map. Each has a key of its own,
 // so boards say nothing about it. A board is in one project at most.
-import { dump, frozen, kept, PROJECT, put, remove } from './storage';
+import { makeId, dump, frozen, kept, PROJECT, put, remove } from './storage';
 import {
   bringPatterns,
   cleanKinds,
@@ -15,7 +15,7 @@ import { firstPattern, kindKey, readProjectThemes } from './looks';
 import { themed } from './theme';
 import { find } from './tree';
 import { keyOf } from './refs';
-import { boardOf, edit, makeId, prepare } from './store';
+import { boardOf, edit, prepare } from './store';
 import type { Block, Board, Content, Loose, Project, Theme } from './types';
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : undefined);

@@ -1,5 +1,5 @@
 // Choosing several blocks, by drawing a box or by taps, and what is done with all of them. What can also be done with one
-// block is in actions.ts.
+// block is in edits.ts.
 import { low } from '../core/words';
 import { cleanFields } from '../core/clean';
 import { must } from '../core/tree';

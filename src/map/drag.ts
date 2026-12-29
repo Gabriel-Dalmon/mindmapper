@@ -1,4 +1,6 @@
 // Fingers and the mouse on a surface of its own: a project's map, or a timeline. The board's map has gestures.ts.
+import { between, noLateClicks, onLeave } from './fingers';
+
 export interface Lift {
   id: string;
   dx: number;
@@ -39,10 +41,6 @@ export function attach(el: HTMLElement, view: Looking, on: Handlers) {
     apart = down = null;
     if (lift) on.lift?.((lift = null));
   };
-  const two = () => {
-    const [a, b] = [...pts.values()];
-    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  };
   const pick = () => {
     if (!down?.id || !on.lift) return;
     navigator.vibrate?.(12);
@@ -61,7 +59,7 @@ export function attach(el: HTMLElement, view: Looking, on: Handlers) {
         clearTimeout(hold);
         if (lift) on.lift?.((lift = null));
         if (down) down.moved = true;
-        apart = two();
+        apart = between(pts);
       } else if (pts.size === 1) {
         const id = (e.target as Element).closest<HTMLElement>('[data-id]')?.dataset.id ?? null,
           mouse = e.pointerType === 'mouse';
@@ -78,7 +76,7 @@ export function attach(el: HTMLElement, view: Looking, on: Handlers) {
       if (!p || !down) return;
       Object.assign(p, { x: e.clientX, y: e.clientY });
       if (apart && pts.size === 2) {
-        const now = two();
+        const now = between(pts);
         view.x += now.x - apart.x;
         view.y += now.y - apart.y;
         view.zoom(now.d / apart.d, now.x, now.y);
@@ -117,13 +115,7 @@ export function attach(el: HTMLElement, view: Looking, on: Handlers) {
   };
   el.addEventListener('pointerup', up, { signal });
   el.addEventListener('pointercancel', up, { signal });
-  // As on the map: without these a flick swallows the next tap, and a tap clicks whatever appears under it.
-  const noClick = (e: Event) => {
-    if (e.cancelable && !(e.target as Element).closest('#toast')) e.preventDefault();
-  };
-  el.addEventListener('touchend', noClick, { signal, passive: false });
-  el.addEventListener('touchmove', noClick, { signal, passive: false });
-  el.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+  noLateClicks(el, '#toast', signal);
   el.addEventListener(
     'wheel',
     (e) => {
@@ -137,8 +129,7 @@ export function attach(el: HTMLElement, view: Looking, on: Handlers) {
     },
     { signal, passive: false },
   );
-  addEventListener('blur', reset, { signal });
-  document.addEventListener('visibilitychange', () => document.hidden && reset(), { signal });
+  onLeave(reset, signal);
   return () => {
     end.abort();
     clearTimeout(still);

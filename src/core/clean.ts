@@ -8,9 +8,8 @@ import { isLook } from './looks';
 import { isPictureId } from './pictures';
 import { cleanRefs } from './refs';
 import { cleanShape } from './shape';
-import { cleanEnds } from './links';
+import { ARROWS, cleanEnds } from './links';
 import { fieldName, one } from './words';
-import { ARROWS } from './markdown';
 
 const num = (v: unknown) =>
   Number.isFinite(Number(v)) && v !== null && v !== ''
