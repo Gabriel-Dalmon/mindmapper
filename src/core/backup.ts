@@ -1,14 +1,21 @@
 // Backing up and restoring every board, template, project and project template, with a quiet reminder. Boards live in one browser, so this is the way back.
 import { makeId, BACKUP, onStored, BOARD, PROJECT, STARTER, TEMPLATE, dump, get, put, writeAll } from './storage';
-import type { Board, Content, Loose, Project } from './types';
-import { clean } from './clean';
+import {
+  type Board,
+  type Content,
+  type Loose,
+  type Project,
+  clean,
+  isPicture,
+  isPictureId,
+  repoint,
+} from '@mindmapper/format';
 import { templates } from './own';
-import { isPicture, isPictureId, keepAll, pictureOf, picturesIn } from './pictures';
+import { keepAll, pictureOf, picturesIn } from './pictures';
 import { cleanProject, project, projects } from './projects';
-import { repoint } from './refs';
 import { cleanStarter, starters, type Starter } from './starters';
-import * as store from './store';
 import { list, listTemplates } from './store';
+import * as store from './store';
 export const WEEK = 7 * 864e5;
 const FORMAT = 'mindmapper-backup',
   SEVERAL = 3,

@@ -1,9 +1,8 @@
 import { dump, remove } from '../../src/core/storage';
-import { beforeEach, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { toBlocksCSV } from '../../src/core/csv';
+import { clean, toBlocksCSV } from '@mindmapper/format';
 import { linesToBlocks, readAnything, shiftLine, type Line } from '../../src/core/paste';
 import { addParts } from '../../src/core/quickadd';
+import { beforeEach, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
 
 beforeEach(() => {

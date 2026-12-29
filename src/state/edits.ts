@@ -1,17 +1,37 @@
 // Changing the board, whichever button, key or gesture it came from.
 import { get } from '../core/storage';
-import { change, newId, S } from '../core/store';
-import { arrange, freeSpot, reflow, settle } from '../core/spacing';
-import { kidsOf, nameOf, rootOf } from '../core/tree';
-import { layout, WIDTH } from '../core/layout';
-import { randomColor } from '../core/palette';
-import { nextLinkId } from '../core/links';
-import type { Board, Content, Detail, Direction, Link, Spot, Structure } from '../core/types';
+import { change, S } from '../core/store';
+import {
+  newId,
+  kidsOf,
+  nameOf,
+  rootOf,
+  randomColor,
+  nextLinkId,
+  type Board,
+  type Content,
+  type Detail,
+  type Direction,
+  type Link,
+  type Spot,
+  type Structure,
+  blank,
+} from '@mindmapper/format';
+import {
+  arrange,
+  freeSpot,
+  reflow,
+  settle,
+  layout,
+  WIDTH,
+  copyAll,
+  dropAll,
+  placeAll,
+  removeAll,
+} from '@mindmapper/layout';
 import { STRUCTURE_HINTS } from '../core/structures';
-import { copyAll, dropAll, placeAll, removeAll } from '../core/several';
 import { centre, fit, middle, reveal } from '../map/camera';
 import { scene } from '../map/scene';
-import { blank } from '../core/blank';
 import { fromSubgraph, insert, toSubgraph } from '../core/subgraph';
 import { ui } from './ui';
 import { select, editBlock, jump, go, tapLink, enter } from './moving';

@@ -3,13 +3,9 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { withPatterns } from '../core/projects';
 import { deleteDraft, readDraft, split, suggestNames, suggestValues, writeDraft } from '../core/fields';
-import { cleanFields } from '../core/clean';
-import { fieldName, low } from '../core/words';
-import { find, must } from '../core/tree';
-import { reflow } from '../core/spacing';
-import { uses } from '../core/rename';
+import { cleanFields, fieldName, low, find, must, uses, type Field } from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { change } from '../core/store';
-import type { Field } from '../core/types';
 import { isEnter } from '../dom';
 import { openPanel, toast } from '../state/messages';
 import { useBoard } from '../state/ui';

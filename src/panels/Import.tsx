@@ -1,13 +1,19 @@
 import { useState, type ChangeEvent } from 'react';
 import { isBackup, readBackup } from '../core/backup';
-import { GUIDE, parse } from '../core/markdown';
-import { apply, compare, type Difference } from '../core/merge';
-import { setPattern, styleLink } from '../core/kinds';
-import { isEmpty, readTheme } from '../core/theme';
+import {
+  GUIDE,
+  parse,
+  setPattern,
+  styleLink,
+  isEmpty,
+  readTheme,
+  readProject,
+  type ProjectText,
+  type Parsed,
+} from '@mindmapper/format';
+import { apply, compare, type Difference } from '@mindmapper/layout';
 import { withPatterns } from '../core/projects';
-import { readProject, type ProjectText } from '../core/projecttext';
 import { change } from '../core/store';
-import type { Parsed } from '../core/types';
 import { closePanel, openPanel, toast, undoToast } from '../state/messages';
 import { copyText } from '../state/files';
 import { currentProject, saveProject, startBoard } from '../state/projects';

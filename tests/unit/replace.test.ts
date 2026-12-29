@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { replaceOn, spotted, type Wanted } from '../../src/core/replace';
-import { tagged } from '../../src/core/tags';
-import type { Board } from '../../src/core/types';
+import { clean, replaceOn, spotted, type Wanted, tagged, type Board } from '@mindmapper/format';
 
 const want = (find: string, to = '', whole = false): Wanted => ({ find, to, whole });
 const make = (): Board => ({

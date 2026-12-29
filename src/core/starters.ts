@@ -1,11 +1,9 @@
 // Project templates: whole sets of boards to start a project from. Each has one key of its own, so nothing takes its boards for boards.
 import { makeId, frozen, kept, BOARD, PROJECT, STARTER, dump, put, remove, writeAll } from './storage';
-import { clean } from './clean';
+import { clean, repoint, setRefs, type Board, type Content, type Loose, type Project } from '@mindmapper/format';
 import { bare } from './own';
 import { boardsIn, cleanProject, nameFor } from './projects';
-import { repoint, setRefs } from './refs';
-import { prepare } from './store';
-import type { Board, Content, Loose, Project } from './types';
+import { prepare } from '@mindmapper/layout';
 
 export interface Starter extends Project {
   /** The boards themselves, under the ids that `boards` and refs between them use. */

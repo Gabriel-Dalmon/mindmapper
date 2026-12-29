@@ -1,15 +1,13 @@
 // Pictures on blocks. Each is kept once, small; a block only names it, so edits and undo stay light.
 // They are in the browser's database, which has far more room than local storage. That is left to boards.
+import { isPictureId } from '@mindmapper/format';
 import { makeId, BOARD, STARTER, TEMPLATE, dump, get, put, remove } from './storage';
 import { fromShelf, hasShelf, lookAgain, offShelf, onShelf, openShelf, toShelf } from './shelf';
-import type { Block, Loose } from './types';
+import type { Block, Loose } from '@mindmapper/format';
 
 const PICTURE = 'blockplan.picture.',
   SIDE = 360,
-  DATA = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/,
   DAY = 864e5;
-export const isPictureId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9]{8,40}$/.test(v);
-export const isPicture = (v: unknown): v is string => typeof v === 'string' && v.length < 6e5 && DATA.test(v);
 /** The picture as an address an image can show, or undefined when it is not in this browser. */
 export function pictureOf(id: string | undefined) {
   if (!id) return;

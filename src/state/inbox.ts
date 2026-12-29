@@ -1,14 +1,10 @@
 // Giving ideas from the inbox a place.
-import { change, newId, S } from '../core/store';
-import { freeSpot, reflow } from '../core/spacing';
-import { must, nameOf } from '../core/tree';
-import { layout } from '../core/layout';
-import { randomColor } from '../core/palette';
-import type { Board, Spot } from '../core/types';
+import { change, S } from '../core/store';
+import { newId, must, nameOf, randomColor, type Board, type Spot, blank } from '@mindmapper/format';
+import { freeSpot, reflow, layout } from '@mindmapper/layout';
 import { fit } from '../map/camera';
 import { ui } from './ui';
 import { toast, openPanel, closePanel, undoToast } from './messages';
-import { blank } from '../core/blank';
 import { select } from './moving';
 
 const now = ui.getState;

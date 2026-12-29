@@ -1,7 +1,6 @@
 // Quick capture: ideas go into the board's inbox now and get a place later.
 import { get, put } from '../core/storage';
-import { useMemo, useRef, useState } from 'react';
-import { find, kidsOf, nameOf } from '../core/tree';
+import { find, kidsOf, nameOf } from '@mindmapper/format';
 import { change, giveIdea, list, S, undo } from '../core/store';
 import { isEnter } from '../dom';
 import { closePanel, openPanel, plural, toast, undoToast } from '../state/messages';
@@ -9,6 +8,7 @@ import { nextIdea, placeIdea, sortIdeas } from '../state/inbox';
 import { ui, useBoard, useUi } from '../state/ui';
 import { Button, ListRow, Row, Segmented, TextInput } from '../ui/controls';
 import { Sheet } from './Sheet';
+import { useMemo, useRef, useState } from 'react';
 
 const DRAFT = 'blockplan.idea';
 const drop = (at: number) => change((b) => void b.inbox.splice(at, 1));

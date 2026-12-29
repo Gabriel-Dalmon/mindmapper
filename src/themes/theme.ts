@@ -1,4 +1,4 @@
-import type { Palette } from '../core/palette';
+import type { Palette } from '@mindmapper/format';
 
 /** One value for both modes, or one for light and one for dark. */
 export type Shade = string | [light: string, dark: string];

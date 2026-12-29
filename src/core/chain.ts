@@ -1,11 +1,8 @@
 // Typing a chain: a new block related to the last one, in a clear place next to it.
-import { change, newId, S } from './store';
+import { change, S } from './store';
+import { newId, find, kidsOf, must, randomColor, type Block, type Content, type Link } from '@mindmapper/format';
 import { giveKind } from './projects';
-import { find, kidsOf, must } from './tree';
-import { freeSpot, reflow } from './spacing';
-import { GAP, isRegion, layout, WIDTH } from './layout';
-import { randomColor } from './palette';
-import type { Block, Content, Link } from './types';
+import { freeSpot, reflow, GAP, isRegion, layout, WIDTH } from '@mindmapper/layout';
 
 /** Link names on this board, most used first. */
 export function linkNames(board: Content) {

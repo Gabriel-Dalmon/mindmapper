@@ -1,8 +1,5 @@
-import { low } from '../core/words';
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { low, textOf, type Column, type Project } from '@mindmapper/format';
 import { allRows, kindsOf, listColumns, type Row } from '../core/blocklist';
-import { textOf, type Column } from '../core/cells';
-import type { Project } from '../core/types';
 import { ToastBar } from '../map/Tools';
 import { useBoards } from '../state/stored';
 import { openPanel, plural, untitled } from '../state/messages';
@@ -25,6 +22,7 @@ import {
 import { NewColumn } from './NewColumn';
 import { ProjectPages } from './ProjectPages';
 import { PAGE } from './state';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 
 /** Every block of a project: one row each, whichever board it is on, and one column per field. */
 export function BlockList({ p }: { p: Project }) {

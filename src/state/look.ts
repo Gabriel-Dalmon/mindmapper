@@ -1,6 +1,6 @@
 // How the app itself looks and behaves, as chosen in Boards.
 import { get, put } from '../core/storage';
-import { forgetText } from '../core/text';
+import { forgetText } from '@mindmapper/layout';
 import { applyTheme } from '../themes/apply';
 import type { Mode } from '../themes/theme';
 import { THEMES, type ThemeId } from '../themes/themes';

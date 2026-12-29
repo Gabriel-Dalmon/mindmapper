@@ -1,16 +1,28 @@
 // Adding a typed list of blocks and links to the open board.
-import { parse } from './markdown';
-import { bringPatterns, followKind, patternOf, setPattern } from './kinds';
-import { firstPattern, kindKey } from './looks';
-import { find, kidsOf, must } from './tree';
-import { freeSpot, reflow } from './spacing';
-import { layout } from './layout';
-import { randomColor } from './palette';
-import { canvasOf, isLoose, shift } from './links';
+import {
+  parse,
+  bringPatterns,
+  followKind,
+  patternOf,
+  setPattern,
+  firstPattern,
+  kindKey,
+  find,
+  kidsOf,
+  must,
+  randomColor,
+  canvasOf,
+  isLoose,
+  shift,
+  HERE,
+  repoint,
+  type Block,
+  type Parsed,
+  type Spot,
+} from '@mindmapper/format';
+import { freeSpot, reflow, layout, prepare } from '@mindmapper/layout';
 import { patterns } from './projects';
-import { HERE, repoint } from './refs';
-import { change, prepare, S } from './store';
-import type { Block, Parsed, Spot } from './types';
+import { change, S } from './store';
 
 interface Where {
   root: string | null;

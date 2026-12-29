@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { apply, compare } from '../../src/core/merge';
-import { prepare } from '../../src/core/store';
-import type { Board } from '../../src/core/types';
+import { parse, toMarkdown, type Board } from '@mindmapper/format';
+import { apply, compare, prepare } from '@mindmapper/layout';
 
 const board = (): Board => ({
   ...prepare(

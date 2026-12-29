@@ -1,11 +1,8 @@
 import { useState } from 'react';
-import { fieldColumns } from '../core/cells';
-import { find, must, pathOf } from '../core/tree';
-import { kindKey } from '../core/looks';
+import { fieldColumns, find, must, pathOf, kindKey, rulesOf, type Block } from '@mindmapper/format';
 import { patterns } from '../core/projects';
-import { insideOf, topsOf, type Side } from '../core/several';
+import { insideOf, topsOf, type Side } from '@mindmapper/layout';
 import { kindHints } from '../core/structures';
-import { rulesOf } from '../core/theme';
 import { isEnter } from '../dom';
 import { openPanel, plural, toast, untitled } from '../state/messages';
 import { startLink } from '../state/moving';
@@ -23,7 +20,6 @@ import { useBoard, useDoing } from '../state/ui';
 import { Button, Chips, Field, Row, TextInput } from '../ui/controls';
 import { Icon, type IconName } from '../ui/Icon';
 import { undo } from '../core/store';
-import type { Block } from '../core/types';
 import { Sheet } from './Sheet';
 import { Swatches } from './Swatches';
 

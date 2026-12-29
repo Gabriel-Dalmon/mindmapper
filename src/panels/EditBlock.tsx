@@ -1,8 +1,7 @@
-import { arrange, reflow } from '../core/spacing';
-import { find, kidsOf, nameOf, pathOf, rootOf, within, must } from '../core/tree';
+import { arrange, reflow } from '@mindmapper/layout';
+import { find, kidsOf, nameOf, pathOf, rootOf, within, must, type Link } from '@mindmapper/format';
 import { change } from '../core/store';
 import { $ } from '../dom';
-import type { Link } from '../core/types';
 import { closePanel, openPanel, untitled } from '../state/messages';
 import { duplicate, flatten, makeSubgraph, moveInto, removeBlocks } from '../state/edits';
 import { enter, jump, startLink, tapLink } from '../state/moving';

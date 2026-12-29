@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { matches } from '../core/cells';
+import { matches } from '@mindmapper/format';
 import { dateFields, timeline, type Moment } from '../core/timeline';
 import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';

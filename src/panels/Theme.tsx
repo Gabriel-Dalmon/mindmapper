@@ -1,12 +1,19 @@
 // The theme of a board or a project: how each kind of block and each label of a link looks, on one page.
 import { useRef, useState, type ChangeEvent, type CSSProperties, type ReactNode } from 'react';
-import { fieldName } from '../core/words';
-import { dropPattern, patternOf, styleKind, styleLink, styleOf, styles } from '../core/kinds';
-import { hexOf } from '../core/palette';
-import { dashOf, USUAL, WIDTHS } from '../core/links';
-import { kindKey, LOOKS } from '../core/looks';
-import { project, projects } from '../core/projects';
 import {
+  fieldName,
+  dropPattern,
+  patternOf,
+  styleKind,
+  styleLink,
+  styleOf,
+  styles,
+  hexOf,
+  dashOf,
+  USUAL,
+  WIDTHS,
+  kindKey,
+  LOOKS,
   addTheme,
   cleanTheme,
   countKind,
@@ -19,9 +26,12 @@ import {
   themeOf,
   themeText,
   type NamedTheme,
-} from '../core/theme';
+  type Board,
+  type LinkStyle,
+  type Theme,
+} from '@mindmapper/format';
+import { project, projects } from '../core/projects';
 import { change, edit, keepStep, S } from '../core/store';
-import type { Board, LinkStyle, Theme } from '../core/types';
 import { copyText, download } from '../state/files';
 import { openPanel, plural, toast } from '../state/messages';
 import { useProject } from '../state/projects';

@@ -1,13 +1,22 @@
 // Blocks with a map of their own: making one, undoing it, and copying a whole board in as one.
-import { bringPatterns } from './kinds';
-import { layout } from './layout';
-import { canvasOf, copied, isLoose, nextLinkId, shift } from './links';
+import {
+  bringPatterns,
+  canvasOf,
+  copied,
+  isLoose,
+  nextLinkId,
+  shift,
+  repoint,
+  newId,
+  kidsOf,
+  must,
+  rootOf,
+  within,
+  type Board,
+  type Link,
+} from '@mindmapper/format';
+import { layout, reflow, seat } from '@mindmapper/layout';
 import { patterns } from './projects';
-import { repoint } from './refs';
-import { reflow, seat } from './spacing';
-import { newId } from './store';
-import { kidsOf, must, rootOf, within } from './tree';
-import type { Board, Link } from './types';
 
 /** Moves the loose ends on a canvas along when the blocks on it move. Fully loose arrows can change canvas with it. */
 function carryLoose(links: Link[], dx: number, dy: number, on?: string | null) {

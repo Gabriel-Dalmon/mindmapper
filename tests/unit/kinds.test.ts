@@ -1,21 +1,28 @@
 import { describe, expect, test } from 'vitest';
 import { addRelated } from '../../src/core/chain';
 import { suggestNames } from '../../src/core/fields';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { part } from '../../src/core/part';
-import { toBlocksCSV } from '../../src/core/csv';
-import { toJSON } from '../../src/core/json';
-import { bringPatterns, dropPattern, followKind, patternOf, setPattern } from '../../src/core/kinds';
-import { layout } from '../../src/core/layout';
-import { apply, compare } from '../../src/core/merge';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  part,
+  toBlocksCSV,
+  toJSON,
+  bringPatterns,
+  dropPattern,
+  followKind,
+  patternOf,
+  setPattern,
+  type Board,
+  type Loose,
+} from '@mindmapper/format';
+import { prepare, layout, apply, compare } from '@mindmapper/layout';
 import { quickAdd } from '../../src/core/quickadd';
 import * as store from '../../src/core/store';
-import type { Board, Loose } from '../../src/core/types';
 
 const CHARACTER = { name: 'character', fields: ['age', 'role'], color: 'lilac' },
   make = (data: Loose = {}): Board => ({
-    ...store.prepare(
+    ...prepare(
       clean({ name: 'Cast', blocks: [{ id: 'a', title: 'Mira', kind: 'character' }], kinds: [CHARACTER], ...data }),
     ),
     id: 'cast',

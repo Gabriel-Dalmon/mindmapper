@@ -1,5 +1,4 @@
 import { BOARD, get } from '../core/storage';
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   counted,
   damagedNote,
@@ -19,13 +18,14 @@ import {
   WEEK,
   lasting,
 } from '../core/backup';
-import * as store from '../core/store';
-import type { Project } from '../core/types';
+import type { Project } from '@mindmapper/format';
 import { copyText, download, openAny } from '../state/files';
 import { openPanel, toast } from '../state/messages';
 import { useStatus } from '../state/stored';
 import { Button, Code, Field, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import * as store from '../core/store';
 
 /** One project in a file of its own, to keep or hand over. It does not count as a backup of everything. */
 export async function saveProjectFile(p: Project) {

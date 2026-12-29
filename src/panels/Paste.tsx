@@ -1,7 +1,6 @@
 import { get, put } from '../core/storage';
-import { useRef, useState, type CSSProperties } from 'react';
 import { linesToBlocks, readAnything, settleDepth, shiftLine, type Line } from '../core/paste';
-import { nameOf } from '../core/tree';
+import { nameOf } from '@mindmapper/format';
 import { addParts } from '../core/quickadd';
 import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
@@ -10,6 +9,7 @@ import { select } from '../state/moving';
 import { ui } from '../state/ui';
 import { Button, Check, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
+import { useRef, useState, type CSSProperties } from 'react';
 
 const DRAFT = 'blockplan.pasted';
 /** Any list, table or notes: read as well as it can be, then put right by hand before it is added. */

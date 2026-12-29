@@ -1,7 +1,7 @@
 import { BOARD, put, dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { done, makeBackup, readBackup, restoreBoards, status, touched, type Found } from '../../src/core/backup';
 import { bare, removeTemplate, saveTemplate, templates } from '../../src/core/own';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import * as store from '../../src/core/store';
 
 const PLAN = {

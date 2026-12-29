@@ -1,7 +1,6 @@
 import { BOARD, PROJECT, put, dump, remove } from '../../src/core/storage';
-import { beforeEach, describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { parse } from '../../src/core/markdown';
+import { parse, projectJSON, projectMarkdown, readProject } from '@mindmapper/format';
 import {
   atlas,
   boardsIn,
@@ -15,7 +14,7 @@ import {
   removeProject,
   saveProject,
 } from '../../src/core/projects';
-import { projectJSON, projectMarkdown, readProject } from '../../src/core/projecttext';
+import { beforeEach, describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
 
 const make = (id: string, more: object) =>

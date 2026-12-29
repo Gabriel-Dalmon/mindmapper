@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { bare, removeTemplate, saveTemplate, templates } from '../core/own';
 import { withPatterns } from '../core/projects';
 import { S } from '../core/store';
-import type { Board, Content } from '../core/types';
+import type { Board, Content } from '@mindmapper/format';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
 import { startBoard } from '../state/projects';
 import { useBoard } from '../state/ui';

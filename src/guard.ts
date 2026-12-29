@@ -1,6 +1,6 @@
 // Notices when the app stops answering, repairs what it can, and keeps a short report that can be copied after a reload.
 // The report holds which kind of control was used and technical details, never what is written on a board.
-import type { Board } from './core/types';
+import type { Board } from '@mindmapper/format';
 import { $ } from './dom';
 const KEY = 'blockplan.log',
   BUSY = 'blockplan.busy',

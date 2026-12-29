@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { kidsOf } from '../core/tree';
+import { kidsOf } from '@mindmapper/format';
 import { S } from '../core/store';
 import { foldAll, tidy } from '../state/edits';
 import { openPanel } from '../state/messages';

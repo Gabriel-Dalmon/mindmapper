@@ -1,14 +1,13 @@
+import { prepare } from '@mindmapper/layout';
 import { BOARD, put, dump, remove } from '../../src/core/storage';
-import { beforeEach, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { clean } from '../../src/core/clean';
+import { clean, type Loose } from '@mindmapper/format';
 import { project } from '../../src/core/projects';
 import { removeStarter, saveStarter, starters, startFrom } from '../../src/core/starters';
+import { beforeEach, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import type { Loose } from '../../src/core/types';
 
-const save = (id: string, data: Loose) =>
-  put(BOARD + id, JSON.stringify(store.prepare({ ...clean(data), id, updated: 1 })));
+const save = (id: string, data: Loose) => put(BOARD + id, JSON.stringify(prepare({ ...clean(data), id, updated: 1 })));
 beforeEach(() => {
   for (const { id } of dump('')) remove(id);
   save('world', {

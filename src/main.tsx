@@ -1,13 +1,10 @@
 import * as guard from './guard'; // first, so it sees whatever goes wrong below
 import './styles/app.css';
 import { get } from './core/storage';
-import { flushSync } from 'react-dom';
-import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { startBackup } from './core/backup';
-import { parse } from './core/markdown';
+import { parse } from '@mindmapper/format';
 import { startPictures, sweep } from './core/pictures';
-import * as store from './core/store';
 import { S } from './core/store';
 import { TEMPLATES } from './core/templates';
 import { $ } from './dom';
@@ -20,6 +17,9 @@ import { startReminding } from './state/stored';
 import { startKeys } from './state/keys';
 import { apply, isHere, parse as parseAddress, startRoutes } from './state/route';
 import { closeViews, openViews } from './views/state';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import * as store from './core/store';
 
 const asked = guard.unsafe ? null : parseAddress(location.hash),
   last = asked && isHere(asked.board) ? asked.board : get('blockplan.open');

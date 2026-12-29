@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import type { Loose } from '../../src/core/types';
+import type { Loose } from '@mindmapper/format';
 import { expect, HOUSE, test } from './app';
 
 const TOWN: Loose = {

@@ -2,9 +2,8 @@
 import * as store from '../core/store';
 import { put } from '../core/storage';
 import { change, S } from '../core/store';
-import { reflow } from '../core/spacing';
-import { find, must, rootOf } from '../core/tree';
-import type { Ref } from '../core/types';
+import { reflow } from '@mindmapper/layout';
+import { find, must, rootOf, type Ref } from '@mindmapper/format';
 import { centre, fit, restore } from '../map/camera';
 import { doing, ui, type Task } from './ui';
 import { openPanel, toast, closePanel } from './messages';

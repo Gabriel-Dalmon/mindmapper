@@ -1,4 +1,4 @@
-import type { Block } from '../core/types';
+import type { Block } from '@mindmapper/format';
 import { freeArea, setOutline, startAdjust, startDraw } from '../state/shape';
 import { Button, Row } from '../ui/controls';
 

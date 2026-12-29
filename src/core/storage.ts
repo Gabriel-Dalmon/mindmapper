@@ -105,3 +105,5 @@ export function frozen<T extends object>(o: T): T {
   }
   return o;
 }
+/** One key, for whoever is to keep something there without knowing of storage. */
+export const slot = (key: string) => ({ get: () => get(key), put: (v: string) => void put(key, v) });

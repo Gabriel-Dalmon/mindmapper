@@ -1,9 +1,8 @@
 // What the map shows now: where every block is and how every link runs. Worked out once per state of the board.
-import { edges } from '../core/edges';
-import { layout } from '../core/layout';
+import { edges, layout, type Edge, type RectMap } from '@mindmapper/layout';
 import { S } from '../core/store';
 import { tinted } from '../core/tint';
-import type { Board, Edge, RectMap } from '../core/types';
+import type { Board } from '@mindmapper/format';
 import { ui } from '../state/ui';
 
 interface Scene {

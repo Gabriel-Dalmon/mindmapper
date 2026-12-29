@@ -1,6 +1,5 @@
-import { low } from '../core/words';
+import { low, renameInTheme, renameOn, type Named } from '@mindmapper/format';
 import { project } from '../core/projects';
-import { renameInTheme, renameOn, type Named } from '../core/rename';
 import { useView } from '../views/state';
 import { editAll } from './changing';
 import { setTint } from './moving';

@@ -1,7 +1,5 @@
 // A project's list of blocks: what it shows, and typing in place. What is typed is kept when the cell is left.
 import { get, put } from '../core/storage';
-import { flushSync } from 'react-dom';
-import { create } from 'zustand';
 import {
   addRow,
   allRows,
@@ -13,9 +11,7 @@ import {
   type Row,
   type Step,
 } from '../core/blocklist';
-import { valueOf, type Column } from '../core/cells';
-import { fieldName, low } from '../core/words';
-import { find } from '../core/tree';
+import { valueOf, type Column, fieldName, low, find } from '@mindmapper/format';
 import { project } from '../core/projects';
 import { boardOf, list } from '../core/store';
 import { $ } from '../dom';
@@ -24,6 +20,8 @@ import { toast } from '../state/messages';
 import { openAtlas, saved, showBoard } from '../state/projects';
 import { ui, type ProjectPage } from '../state/ui';
 import { PAGE } from './state';
+import { flushSync } from 'react-dom';
+import { create } from 'zustand';
 
 export interface Editing {
   key: string;

@@ -1,6 +1,5 @@
 import { get, put } from '../core/storage';
-import { useRef, useState } from 'react';
-import { nameOf } from '../core/tree';
+import { nameOf } from '@mindmapper/format';
 import { quickAdd } from '../core/quickadd';
 import { S } from '../core/store';
 import { centre, fit, middle } from '../map/camera';
@@ -12,6 +11,7 @@ import { startDraw } from '../state/shape';
 import { ui } from '../state/ui';
 import { Button, Row, TextArea } from '../ui/controls';
 import { Sheet } from './Sheet';
+import { useRef, useState } from 'react';
 
 const DRAFT = 'blockplan.draft';
 export function AddBlocks({ parent }: { parent: string | null }) {

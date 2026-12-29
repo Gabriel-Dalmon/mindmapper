@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { hexOf } from '../core/palette';
+import { hexOf } from '@mindmapper/format';
 import { tones } from '../core/tint';
 import { setTint } from '../state/moving';
 import { useBoard, useUi } from '../state/ui';

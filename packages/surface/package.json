@@ -1,0 +1,25 @@
+{
+  "name": "@mindmapper/surface",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A surface that pans and zooms by touch or mouse, with cards to tap, move and line up.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  }
+}

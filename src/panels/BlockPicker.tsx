@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { matches } from '../core/cells';
-import { pathOf } from '../core/tree';
-import type { Block } from '../core/types';
+import { matches, pathOf, type Block } from '@mindmapper/format';
 import { untitled } from '../state/messages';
 import { useBoard } from '../state/ui';
 import { ListRow, TextInput } from '../ui/controls';

@@ -1,17 +1,16 @@
 import { makeId } from '../core/storage';
-import { useState } from 'react';
-import { find, nameOf } from '../core/tree';
+import { find, nameOf, type Board } from '@mindmapper/format';
 import { carry, howFor } from '../core/move';
-import { insideOf } from '../core/several';
+import { insideOf } from '@mindmapper/layout';
 import { boardsIn } from '../core/projects';
 import { S } from '../core/store';
-import type { Board } from '../core/types';
 import { openPanel, plural } from '../state/messages';
 import { sendBlocks, useProject } from '../state/projects';
 import { useBoard } from '../state/ui';
 import { Button, Check, ListRow, Row } from '../ui/controls';
 import { useBoards } from '../state/stored';
 import { Sheet } from './Sheet';
+import { useState } from 'react';
 
 const named = (ids: string[], from: Board): Board => ({
   id: makeId(),

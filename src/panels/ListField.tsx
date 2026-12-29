@@ -1,15 +1,21 @@
 // The rule of a live list: where it looks, what it takes and how it shows that.
-import { fieldColumns } from '../core/cells';
-import { listed, poolOf } from '../core/livelist';
-import { kindKey } from '../core/looks';
+import {
+  fieldColumns,
+  listed,
+  poolOf,
+  kindKey,
+  keyOf,
+  shownValue,
+  find,
+  must,
+  low,
+  type Block,
+  type ListPlace,
+  type LiveList,
+} from '@mindmapper/format';
 import { projectOf } from '../core/projects';
-import { keyOf } from '../core/refs';
-import { reflow } from '../core/spacing';
+import { reflow } from '@mindmapper/layout';
 import { change } from '../core/store';
-import { shownValue } from '../core/totals';
-import { find, must } from '../core/tree';
-import { low } from '../core/words';
-import type { Block, ListPlace, LiveList } from '../core/types';
 import { isEnter } from '../dom';
 import { plural, undoToast, untitled } from '../state/messages';
 import { visit } from '../state/moving';

@@ -1,8 +1,8 @@
 // Changing the theme of the open board, or of a project.
-import { settle } from '../core/spacing';
+import { settle } from '@mindmapper/layout';
 import { boardsIn, project } from '../core/projects';
 import { change, edit, list, S } from '../core/store';
-import type { Board, Project, Theme } from '../core/types';
+import type { Board, Project, Theme } from '@mindmapper/format';
 import { toast, undoToast } from './messages';
 import { saveProject } from './projects';
 

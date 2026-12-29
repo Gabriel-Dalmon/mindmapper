@@ -1,15 +1,13 @@
 import { sideBySide } from '../core/compare';
-import { find } from '../core/tree';
-import { hexOf, inkOn } from '../core/palette';
-import type { Block } from '../core/types';
+import { find, hexOf, inkOn, type Block } from '@mindmapper/format';
 import { copyText } from '../state/files';
 import { jump } from '../state/moving';
 import { openPanel, untitled } from '../state/messages';
 import { useThemed } from '../state/ui';
 import { Button, Row } from '../ui/controls';
-import type { CSSProperties } from 'react';
 import { BlockPicker } from './BlockPicker';
 import { Sheet } from './Sheet';
+import type { CSSProperties } from 'react';
 
 const MOST = 3; // more do not fit beside each other on a phone
 /** Two or three blocks side by side, with their fields lined up. */

@@ -1,7 +1,7 @@
 // One edit on several boards at once, undone as one.
-import { settle } from '../core/spacing';
+import { settle } from '@mindmapper/layout';
 import { edit } from '../core/store';
-import type { Board } from '../core/types';
+import type { Board } from '@mindmapper/format';
 
 /** Edits each of them, and makes room for cards that grew. Returns a way back. */
 export function editAll(boards: Board[], fn: (b: Board) => void) {

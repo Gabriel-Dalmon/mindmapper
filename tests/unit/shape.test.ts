@@ -1,12 +1,23 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { toJSON } from '../../src/core/json';
-import { areaOf, arrange, freeSpot, reflow } from '../../src/core/spacing';
-import { edges } from '../../src/core/edges';
-import { layout } from '../../src/core/layout';
-import { bend, cleanShape, contains, framed, middleOf, oval, sharpen, soften, split } from '../../src/core/shape';
-import type { Board, Dot, Loose } from '../../src/core/types';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  toJSON,
+  bend,
+  cleanShape,
+  contains,
+  framed,
+  middleOf,
+  oval,
+  sharpen,
+  soften,
+  split,
+  type Board,
+  type Dot,
+  type Loose,
+} from '@mindmapper/format';
+import { areaOf, arrange, freeSpot, reflow, edges, layout } from '@mindmapper/layout';
 
 const L: Dot[] = [
   [0, 0],

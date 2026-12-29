@@ -1,16 +1,23 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { toJSON } from '../../src/core/json';
-import { ENTRY, layout } from '../../src/core/layout';
-import { listed, readList, writeList } from '../../src/core/livelist';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { compare } from '../../src/core/merge';
-import { part } from '../../src/core/part';
+import {
+  clean,
+  toJSON,
+  listed,
+  readList,
+  writeList,
+  parse,
+  toMarkdown,
+  part,
+  renameOn,
+  must,
+  waysInto,
+  type Board,
+  type LiveList,
+  type Loose,
+} from '@mindmapper/format';
+import { prepare, ENTRY, layout, compare } from '@mindmapper/layout';
 import { createProject } from '../../src/core/projects';
-import { renameOn } from '../../src/core/rename';
 import * as store from '../../src/core/store';
-import { must, waysInto } from '../../src/core/tree';
-import type { Board, LiveList, Loose } from '../../src/core/types';
 
 const quest = (id: string, status: string, more: Loose = {}) => ({
   id,
@@ -20,7 +27,7 @@ const quest = (id: string, status: string, more: Loose = {}) => ({
   ...more,
 });
 const make = (list: LiveList, more: Loose = {}): Board => ({
-  ...store.prepare(
+  ...prepare(
     clean({
       name: 'Saga',
       blocks: [

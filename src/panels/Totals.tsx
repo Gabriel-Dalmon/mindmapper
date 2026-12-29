@@ -1,8 +1,6 @@
-import { must } from '../core/tree';
-import { reflow } from '../core/spacing';
+import { must, isSum, SUM, totalsIn, type Block } from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { change } from '../core/store';
-import { isSum, SUM, totalsIn } from '../core/totals';
-import type { Block } from '../core/types';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 

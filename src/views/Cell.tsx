@@ -1,10 +1,8 @@
-import { low } from '../core/words';
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { textOf, valueOf, type Column } from '../core/cells';
-import type { Block } from '../core/types';
+import { low, textOf, valueOf, type Column, type Block } from '@mindmapper/format';
 import { useBoard } from '../state/ui';
 import { Button } from '../ui/controls';
 import { addBelow, endEdit, indent, nextCell, outdent, startEdit, type, useView, type Edit } from './state';
+import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 
 interface Props {
   b: Block;

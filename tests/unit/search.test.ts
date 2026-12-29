@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { marked, search, wordsOf } from '../../src/core/search';
-import type { Board, Loose } from '../../src/core/types';
+import { clean, marked, search, wordsOf, type Board, type Loose } from '@mindmapper/format';
 
 const make = (id: string, data: Loose): Board => ({ ...clean(data), id, updated: 1 });
 const town = make('town', {

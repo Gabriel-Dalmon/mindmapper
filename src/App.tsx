@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { find, nameOf, rootOf } from './core/tree';
+import { find, nameOf, rootOf } from '@mindmapper/format';
 import { redo, S, undo } from './core/store';
 import { Atlas } from './map/Atlas';
 import { BoardMap } from './map/BoardMap';

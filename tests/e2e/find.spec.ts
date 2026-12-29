@@ -1,4 +1,4 @@
-import type { Loose } from '../../src/core/types';
+import type { Loose } from '@mindmapper/format';
 import { expect, HOUSE, test } from './app';
 
 test('finds on the open board and goes there, the panel staying open', async ({ app, page }) => {

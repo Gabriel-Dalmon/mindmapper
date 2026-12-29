@@ -2,8 +2,7 @@
 import * as store from '../core/store';
 import { onStored, PROJECT, get, put } from '../core/storage';
 import { S } from '../core/store';
-import { find, rootOf } from '../core/tree';
-import type { Board } from '../core/types';
+import { find, rootOf, type Board } from '@mindmapper/format';
 import { restore } from '../map/camera';
 import { ui, type Panel, type Task } from './ui';
 import { toast } from './messages';

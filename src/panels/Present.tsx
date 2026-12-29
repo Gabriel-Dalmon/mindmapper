@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { find, pathOf } from '../core/tree';
+import { find, pathOf } from '@mindmapper/format';
 import { inOrder, readPlan, savePlan, type Plan } from '../core/present';
 import { plural, untitled } from '../state/messages';
 import { startShow } from '../state/walking';

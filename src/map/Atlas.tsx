@@ -1,9 +1,8 @@
 // A project's own map: a card for each of its boards. Tapping one opens it; a long press, or the mouse, moves it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { atlas } from '../core/projects';
-import { edges } from '../core/edges';
-import { layout } from '../core/layout';
-import type { Content, Project } from '../core/types';
+import { edges, layout } from '@mindmapper/layout';
+import type { Content, Project } from '@mindmapper/format';
 import { useBoards, useProjectOf } from '../state/stored';
 import { openPanel } from '../state/messages';
 import { closeAtlas, placeCards, showBoard, startBoard } from '../state/projects';
@@ -17,7 +16,7 @@ import { openList } from '../views/list';
 import { $ } from '../dom';
 import { atlasCamera, fitAtlas } from './atlasCamera';
 import { BlockCard } from './BlockCard';
-import { attach, type Lift } from './drag';
+import { attach, type Lift } from '@mindmapper/surface';
 import { LinkLabel, LinkLine } from './Links';
 import { Tool, ToastBar } from './Tools';
 
@@ -32,6 +31,7 @@ function Cards({ p, content }: { p: Project; content: Content }) {
   useLayoutEffect(() => {
     if (!atlasCamera.restore()) fitAtlas(last.current.map);
     return attach($('astage'), atlasCamera, {
+      but: '#toast',
       tap: showBoard,
       lift: setLift,
       drop: (l) => placeCards(last.current.p, last.current.content, 'Moved', l),

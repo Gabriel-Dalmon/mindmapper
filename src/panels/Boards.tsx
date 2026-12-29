@@ -1,13 +1,10 @@
 import { BOARD, remove } from '../core/storage';
-import { useState } from 'react';
-import { parse } from '../core/markdown';
-import { STRUCTURES } from '../core/clean';
+import { parse, STRUCTURES, type Board, type Project } from '@mindmapper/format';
 import { boardsIn, projectOf, projects } from '../core/projects';
 import { change, open, S } from '../core/store';
 import { STRUCTURE_HINTS } from '../core/structures';
 import { tintsOf } from '../core/tint';
 import { STARTERS, TEMPLATES } from '../core/templates';
-import type { Board, Project } from '../core/types';
 import { closePanel, openPanel, plural, toast } from '../state/messages';
 import { openAny } from '../state/files';
 import { setSnap } from '../state/look';
@@ -25,6 +22,7 @@ import { Sheet } from './Sheet';
 import { OwnStarters } from './Templates';
 import { StartProject } from './Starters';
 import { ThemePicker } from './ThemePicker';
+import { useState } from 'react';
 
 export function Boards({ rename, find }: { rename?: boolean; find?: boolean }) {
   const [query, setQuery] = useState(''),

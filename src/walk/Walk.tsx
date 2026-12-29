@@ -1,11 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { find, nameOf, pathOf, waysInto } from '../core/tree';
-import { listed } from '../core/livelist';
-import { hexOf, inkOn } from '../core/palette';
-import { keyOf, targetOf } from '../core/refs';
-import { themed } from '../core/theme';
-import { shownFields } from '../core/totals';
-import type { Block, Board, Link, Ref } from '../core/types';
+import {
+  find,
+  nameOf,
+  pathOf,
+  waysInto,
+  listed,
+  hexOf,
+  inkOn,
+  keyOf,
+  targetOf,
+  themed,
+  shownFields,
+  type Block,
+  type Board,
+  type Link,
+  type Ref,
+} from '@mindmapper/format';
 import { endWalk, keepJot, walkBack, walkOver, walkReturn, walkTo } from '../state/walking';
 import { untitled } from '../state/messages';
 import { useReach } from '../state/refs';

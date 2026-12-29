@@ -1,21 +1,27 @@
 import { BOARD, dump, writeAll, remove } from '../../src/core/storage';
-import { describe, expect, test } from 'vitest';
 import { makeBackup, readBackup, restoreBoards } from '../../src/core/backup';
-import { clean } from '../../src/core/clean';
-import { parse, toMarkdown } from '../../src/core/markdown';
-import { part } from '../../src/core/part';
-import { toBlocksCSV } from '../../src/core/csv';
-import { toJSON } from '../../src/core/json';
-import { toMermaid } from '../../src/core/mermaid';
-import { layout } from '../../src/core/layout';
-import { apply, compare } from '../../src/core/merge';
+import {
+  clean,
+  parse,
+  toMarkdown,
+  part,
+  toBlocksCSV,
+  toJSON,
+  toMermaid,
+  pointersTo,
+  targetOf,
+  search,
+  targets,
+  type Board,
+  type Loose,
+  type Ref,
+} from '@mindmapper/format';
+import { prepare, layout, apply, compare } from '@mindmapper/layout';
 import { quickAdd } from '../../src/core/quickadd';
-import { pointersTo, targetOf } from '../../src/core/refs';
-import { search, targets } from '../../src/core/search';
+import { describe, expect, test } from 'vitest';
 import * as store from '../../src/core/store';
-import type { Board, Loose, Ref } from '../../src/core/types';
 
-const make = (id: string, data: Loose): Board => store.prepare({ ...clean(data), id, updated: 1 });
+const make = (id: string, data: Loose): Board => prepare({ ...clean(data), id, updated: 1 });
 const house = () =>
   make('house', {
     name: 'House',

@@ -2,11 +2,17 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import type { Found, Made } from '../core/backup';
-import type { Named } from '../core/rename';
-import type { ProjectText } from '../core/projecttext';
-import { themed, type NamedTheme } from '../core/theme';
-import type { Guide } from '../core/snap';
-import type { Dot, Parsed, RectMap, Spot } from '../core/types';
+import {
+  type Named,
+  type ProjectText,
+  themed,
+  type NamedTheme,
+  type Dot,
+  type Parsed,
+  type Spot,
+} from '@mindmapper/format';
+import type { Guide } from '@mindmapper/surface';
+import type { RectMap } from '@mindmapper/layout';
 import { onChange, S } from '../core/store';
 import type { Mode } from '../themes/theme';
 import type { ThemeId } from '../themes/themes';

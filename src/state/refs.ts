@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import { projectOf } from '../core/projects';
 import { list, S } from '../core/store';
-import type { Board, Ref } from '../core/types';
+import type { Board, Ref } from '@mindmapper/format';
 import { useBoards } from './stored';
 import { useBoard } from './ui';
 

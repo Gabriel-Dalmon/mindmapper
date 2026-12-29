@@ -1,4 +1,4 @@
-import type { Loose } from '../../src/core/types';
+import type { Loose } from '@mindmapper/format';
 import { expect, test, type App } from './app';
 
 const PLAN: Loose = {

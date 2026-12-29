@@ -1,6 +1,6 @@
 // Helpers for driving the built app the way a finger does. What was saved is read back from the browser's storage.
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
-import type { Board, Loose } from '../../src/core/types';
+import type { Board, Loose } from '@mindmapper/format';
 
 type XY = [x: number, y: number];
 export class App {

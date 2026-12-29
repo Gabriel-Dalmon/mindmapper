@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { nameAs, uses, type Named } from '../core/rename';
+import { nameAs, uses, type Named } from '@mindmapper/format';
 import { closePanel, openPanel, plural } from '../state/messages';
 import { useProject } from '../state/projects';
 import { rename } from '../state/rename';

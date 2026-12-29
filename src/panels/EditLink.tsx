@@ -1,12 +1,23 @@
 import { put } from '../core/storage';
-import { useEffect } from 'react';
-import { find, nameOf } from '../core/tree';
-import { bendsFrom, isLoose, STYLE_KEYS, turned, USUAL, WIDTHS } from '../core/links';
+import {
+  find,
+  nameOf,
+  bendsFrom,
+  isLoose,
+  STYLE_KEYS,
+  turned,
+  USUAL,
+  WIDTHS,
+  uses,
+  styleLink,
+  hasOwn,
+  linkLook,
+  rulesOf,
+  type Link,
+  type LinkStyle,
+  type Project,
+} from '@mindmapper/format';
 import { change, keepStep } from '../core/store';
-import { uses } from '../core/rename';
-import { styleLink } from '../core/kinds';
-import { hasOwn, linkLook, rulesOf } from '../core/theme';
-import type { Link, LinkStyle, Project } from '../core/types';
 import { ARROWS, linkOf } from '../state/edits';
 import { closePanel, undoToast } from '../state/messages';
 import { jump } from '../state/moving';
@@ -23,6 +34,7 @@ import { RenameButton } from './Rename';
 import { Sheet } from './Sheet';
 import { Styled } from './Styled';
 import { Swatches } from './Swatches';
+import { useEffect } from 'react';
 
 export function EditLink({ id, focus }: { id: string; focus?: boolean }) {
   const board = useBoard(),

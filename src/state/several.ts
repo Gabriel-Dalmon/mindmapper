@@ -1,18 +1,36 @@
 // Choosing several blocks, by drawing a box or by taps, and what is done with all of them. What can also be done with one
 // block is in edits.ts.
-import { low } from '../core/words';
-import { cleanFields } from '../core/clean';
-import { must } from '../core/tree';
-import { randomColor } from '../core/palette';
-import { fitIn, reflowAll } from '../core/spacing';
+import {
+  low,
+  cleanFields,
+  must,
+  randomColor,
+  newId,
+  type Block,
+  type Board,
+  type Box,
+  type Field,
+  blank,
+} from '@mindmapper/format';
+import {
+  fitIn,
+  reflowAll,
+  align,
+  boxOf,
+  caughtBy,
+  groupAll,
+  insideOf,
+  spaceOut,
+  tidySome,
+  topsOf,
+  type Side,
+  type RectMap,
+} from '@mindmapper/layout';
 import { giveKind } from '../core/projects';
-import { align, boxOf, caughtBy, groupAll, insideOf, spaceOut, tidySome, topsOf, type Side } from '../core/several';
-import { change, newId, S } from '../core/store';
-import type { Block, Board, Box, Field, RectMap } from '../core/types';
+import { change, S } from '../core/store';
 import { reveal } from '../map/camera';
 import { scene } from '../map/scene';
 import { copyBlocks, moveInto, removeBlocks } from './edits';
-import { blank } from '../core/blank';
 import { editBlock, select, start } from './moving';
 import { plural, undoToast } from './messages';
 import { doing, ui } from './ui';

@@ -2,9 +2,9 @@
 // nears the edge of what is drawn, and then to half a screen more on every side.
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { hullOf } from '../core/edges';
-import type { Box, Edge } from '../core/types';
-import type { Looking } from './looking';
+import { hullOf, type Edge } from '@mindmapper/layout';
+import type { Box } from '@mindmapper/format';
+import type { Looking } from '@mindmapper/surface';
 
 /** Up to here everything is drawn wherever one looks, which keeps all of it in reach of a keyboard and a screen reader. */
 const MANY = 150;

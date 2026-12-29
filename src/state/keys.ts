@@ -1,5 +1,5 @@
 // Shortcuts for a keyboard. Everything here can also be done by touch.
-import { rootOf } from '../core/tree';
+import { rootOf } from '@mindmapper/format';
 import { redo, S, undo } from '../core/store';
 import { middle } from '../map/camera';
 import { listKey } from '../views/list';

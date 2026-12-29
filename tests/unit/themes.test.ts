@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLORS } from '../../src/core/palette';
+import { COLORS } from '@mindmapper/format';
 import { variables } from '../../src/themes/apply';
 import type { Shade, Theme } from '../../src/themes/theme';
 import { THEMES } from '../../src/themes/themes';

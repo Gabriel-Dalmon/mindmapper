@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { Loose } from '../../src/core/types';
+import type { Loose } from '@mindmapper/format';
 import { expect, test, type App } from './app';
 
 const character = (id: string, title: string, age: string) => ({

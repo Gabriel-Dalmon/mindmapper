@@ -1,9 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { find, kidsOf } from '../core/tree';
-import { hexOf, inkOn } from '../core/palette';
-import { shownFields } from '../core/totals';
-import { listed } from '../core/livelist';
-import { keyOf } from '../core/refs';
+import { find, kidsOf, hexOf, inkOn, shownFields, listed, keyOf } from '@mindmapper/format';
 import { endShow, stepShow } from '../state/walking';
 import { untitled } from '../state/messages';
 import { useThemed, useUi } from '../state/ui';

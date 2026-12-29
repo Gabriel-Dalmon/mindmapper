@@ -1,11 +1,7 @@
 // Boards in localStorage, one key each, plus undo history for the open one.
-import type { Board, Content, Loose } from './types';
-import { clean } from './clean';
-import { layout } from './layout';
-import { reflow, arrange } from './spacing';
-import { kidsOf } from './tree';
-import { HERE, repoint } from './refs';
-import { listed } from './livelist';
+import { prepare } from '@mindmapper/layout';
+import { type Board, type Loose, clean, HERE, repoint, listed } from '@mindmapper/format';
+import { reflow } from '@mindmapper/layout';
 import { BOARD, dump, frozen, get, kept, makeId, put, TEMPLATE } from './storage';
 
 interface State {
@@ -66,34 +62,6 @@ const save = (board: Board) => {
   saved = put(key, raw);
 };
 
-// Blocks that arrive without positions are arranged, group by group.
-export function prepare<T extends Content>(b: T): T {
-  const lost = b.blocks.filter((x) => x.x == null || x.y == null);
-  if (!lost.length) return b;
-  const groups = new Set(lost.map((x) => x.parent));
-  for (const x of lost) {
-    x.x = 0;
-    x.y = 0;
-  }
-  const depth = (id: string | null) => {
-    let d = 0;
-    for (let x = b.blocks.find((k) => k.id === id); x; x = b.blocks.find((k) => k.id === x.parent)) d++;
-    return d;
-  };
-  for (const p of [...groups].sort((a, c) => depth(c) - depth(a))) {
-    const ks = kidsOf(b, p),
-      fresh = ks.filter((k) => lost.includes(k)),
-      old = ks.filter((k) => !lost.includes(k)),
-      m = layout(b);
-    arrange(b, p, new Set(fresh.map((k) => k.id)));
-    if (old.length) {
-      const y = Math.max(...old.map((k) => k.y + m.get(k.id)!.h)) + 28;
-      for (const k of fresh) k.y += y;
-    }
-  }
-  for (const x of b.blocks) if (!b.blocks.some((k) => k.parent === x.id)) reflow(b, x.id);
-  return b;
-}
 /** How much each live list holds, for lists on `board` that may have changed since. */
 const lengths = (board: Board) =>
   new Map(board.blocks.filter((b) => b.list).map((b) => [b.id, listed(board, b).length]));
@@ -185,11 +153,6 @@ const step = (from: 'undo' | 'redo', to: 'undo' | 'redo') => {
 };
 export const undo = () => step('undo', 'redo'),
   redo = () => step('redo', 'undo');
-export const newId = (b: Pick<Content, 'blocks'>) => {
-  let n = b.blocks.length + 1;
-  while (b.blocks.some((x) => x.id === 'b' + n)) n++;
-  return 'b' + n;
-};
 addEventListener('storage', (e) => {
   if (S.board && e.key === BOARD + S.board.id && e.newValue) {
     const b = load(S.board.id);

@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clean } from '../../src/core/clean';
-import { nameAs, renameOn, uses } from '../../src/core/rename';
-import type { Board, Loose } from '../../src/core/types';
+import { clean, nameAs, renameOn, uses, type Board, type Loose } from '@mindmapper/format';
 
 const board = (o: Loose): Board => ({ ...clean(o), id: 'x', updated: 1 });
 const block = (id: string, kind: string, fields: Record<string, string> = {}) => ({
