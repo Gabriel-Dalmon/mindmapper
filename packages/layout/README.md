@@ -12,6 +12,6 @@ const lines = edges(board, map); // SVG paths of the links, their arrow heads an
 
 - `arrange`, `reflow`, `freeSpot` and `align` move blocks and make room for them. They change the board they are given.
 - `compare` and `apply` take a changed text back into a board. What was there keeps its place.
-- `toPNG` draws a picture, in a browser only.
+- `toPNG` draws a picture, in a browser only. `toSVG` works anywhere, without the pictures of blocks.
 
 In a browser, text is measured with the fonts given to `setFont`. Elsewhere its width is estimated; `measureWith` takes a function that knows better.

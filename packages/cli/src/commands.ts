@@ -21,6 +21,7 @@ import {
   toLinksCSV,
   toMarkdown,
   toMermaid,
+  themed,
   within,
   type Block,
   type Board,
@@ -28,8 +29,9 @@ import {
   type Direction,
   type LiveList,
 } from '@mindmapper/format';
-import { apply, compare, layout, placeAll, prepare, removeAll } from '@mindmapper/layout';
+import { apply, compare, layout, placeAll, prepare, removeAll, toSVG } from '@mindmapper/layout';
 import { blockOf, openBoard, openToChange, saveBoard, Stop, type Opened, type World } from './files.ts';
+import { review } from './review.ts';
 
 /** What follows a command: words, and options by name. */
 export interface Said {
@@ -95,6 +97,23 @@ function edit(world: World, said: Said, fn: (file: Opened) => string) {
     did = fn(file);
   if (file.placed) prepare(file.board);
   world.tell(saveBoard(world, file) ? did : 'Nothing to change.');
+}
+/** Writes the board, or a subgraph of it, as a picture, and says how large that is. */
+function draw(world: World, board: Board, to: string, said?: string, all = false) {
+  const root = said === undefined ? undefined : blockOf(board, said),
+    top = root ? name(root) : 'The board',
+    shown = themed(prepare(board)),
+    write = (file: string, id?: string) => {
+      const svg = toSVG(shown, id);
+      if (!svg) return false;
+      const [, w, h] = svg.match(/ width="(\d+)" height="(\d+)"/)!;
+      world.write(file, svg);
+      world.tell(`Wrote ${file}, ${w} by ${h}`);
+      return true;
+    };
+  if (root && !root.graph) throw new Stop(`${top} is not a subgraph, so it is drawn with the board.`);
+  if (!write(to, root?.id)) throw new Stop(`${top} has no blocks to draw.`);
+  if (all) for (const b of board.blocks) if (b.graph) write(to.replace(/\.svg$/i, `-${b.id}.svg`), b.id);
 }
 const DIRECTIONS: [string, Direction][] = [
   ['two-way', '<->'],
@@ -294,13 +313,23 @@ export const COMMANDS: Record<string, Command> = {
   },
   convert: {
     use: 'FILE NEW',
-    about: 'Write a board to a new file: .md, .json, .csv (blocks), .links.csv or .mmd (Mermaid).',
-    options: { content: 'leave out positions and looks' },
+    about: 'Write a board to a new file: .md, .json, .csv (blocks), .links.csv, .mmd (Mermaid) or .svg (a picture).',
+    options: {
+      content: 'leave out positions and looks',
+      'in=': 'the subgraph to draw as a picture; without it, the board itself',
+      all: 'with a picture: also one of every subgraph, as NEW-ID.svg',
+    },
     words: [2, 2],
     run(said, world) {
       const [from, to] = said.words,
         { board, placed } = openBoard(world, from),
-        content = said.has('content');
+        content = said.has('content'),
+        root = said.one('in');
+      if (/\.svg$/i.test(to)) {
+        draw(world, board, to, root, said.has('all'));
+        return;
+      }
+      if (root !== undefined || said.has('all')) throw new Stop('--in and --all are only for a picture, .svg.');
       const text = /\.links\.csv$/i.test(to)
         ? '\ufeff' + toLinksCSV(board)
         : /\.csv$/i.test(to)
@@ -310,7 +339,7 @@ export const COMMANDS: Record<string, Command> = {
             : /\.(md|json)$/i.test(to)
               ? fileText(board, to, { layout: placed && !content, theme: !content, pictures: !content })
               : null;
-      if (text === null) throw new Stop('The new file has to end in .md, .json, .csv, .links.csv or .mmd.');
+      if (text === null) throw new Stop('The new file has to end in .md, .json, .csv, .links.csv, .mmd or .svg.');
       world.write(to, text);
       world.tell(`Wrote ${to}`);
     },
@@ -340,6 +369,17 @@ export const COMMANDS: Record<string, Command> = {
         fine &&= !bad.length;
       }
       return fine;
+    },
+  },
+  review: {
+    use: 'FILE',
+    about: 'Lay a board out as the app does, and say what makes it hard to read.',
+    words: [1, 1],
+    run(said, world) {
+      const { board } = openBoard(world, said.words[0]),
+        found = review(prepare(board));
+      for (const line of found) world.print(line);
+      if (!found.length) world.print('Nothing stands out.');
     },
   },
   guide: {

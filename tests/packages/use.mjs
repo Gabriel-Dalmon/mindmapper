@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parse, toJSON, toMarkdown } from '@mindmapper/format';
 import { apply, compare, edges, layout, measureWith, prepare } from '@mindmapper/layout';
 import { Looking, snap } from '@mindmapper/surface';
@@ -58,6 +58,24 @@ try {
   const gone = spawnSync(bin, ['show', join(dir, 'none.md')], { encoding: 'utf8' });
   assert.equal(gone.status, 1);
   assert.match(gone.stderr, /is not there/);
+
+  // the skill's example has nothing wrong with it
+  const skill = join('skills', 'mindmapper');
+  const example = readFileSync(join(skill, 'SKILL.md'), 'utf8').match(/```markdown\n([\s\S]*?)```/)[1];
+  writeFileSync(file, example);
+  execFileSync(bin, ['check', file]);
+  assert.match(execFileSync(bin, ['review', file], { encoding: 'utf8' }), /Nothing stands out/);
+
+  // what people install stands on its own
+  const npm = (...args) => execFileSync(process.execPath, [process.env.npm_execpath, ...args], { encoding: 'utf8' }),
+    { version } = JSON.parse(readFileSync(join('packages', 'cli', 'package.json'), 'utf8'));
+  npm('run', 'build:cli');
+  npm('install', '-g', '--offline', '--prefix', dir, resolve('dist', 'mindmapper-cli.tgz'));
+  const installed = process.platform === 'win32' ? dir : join(dir, 'bin');
+  const run = (...args) =>
+    execFileSync(join(installed, 'mindmapper'), args, { encoding: 'utf8', shell: process.platform === 'win32' });
+  assert.equal(run('--version'), `Mindmapper command line ${version}\n`);
+  assert.match(run('review', file), /Nothing stands out/);
 } finally {
   rmSync(dir, { recursive: true });
 }
