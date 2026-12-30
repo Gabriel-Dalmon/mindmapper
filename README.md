@@ -6,6 +6,8 @@ A touch-first board editor for structuring what you know: plans, app flows, stat
 
 Everything runs in the browser. Boards are kept in that browser's storage and are never sent anywhere, so use **Boards → Back up all boards** now and then.
 
+New to the project? [docs/OVERVIEW.md](docs/OVERVIEW.md) says what it is for, what was decided and why, and where it stands.
+
 ## Moving boards from another address
 
 Browsers keep storage per address, so boards made elsewhere, such as in the earlier Claude artifact, do not show up here by themselves:

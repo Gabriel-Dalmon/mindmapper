@@ -1,6 +1,6 @@
 # Mindmapper
 
-Read README.md first: it has the commands, the file map and the release steps.
+Read docs/OVERVIEW.md first for the purpose, the decisions and the current state, then README.md for the commands, the file map and the release steps. Keep the overview true when one of them changes.
 
 - `master` is the default branch but holds releases only: start topic branches from `main`, not from a fresh clone's checkout. Merge them into `main` with `--no-ff`. Release only when asked, with `git push origin main:master`. Never commit to `master` or `gh-pages`.
 - Run `npm run check` before merging. GitHub only builds and publishes a release; keep it to that one job.
