@@ -30,6 +30,7 @@ Read docs/OVERVIEW.md first for the purpose, the decisions and the current state
 - What can be done with one block and with several is one function that takes `ids`, none of them inside another (`topsOf()`).
 - Modules do not need each other in circles, `src/core` uses only itself and the packages, and a package uses only what its `package.json` lists. `tests/unit/modules.test.ts` checks this.
 - What another program could use without this app belongs in a package (`packages/*`): no storage, no `S`, no React there. Import packages by name, and files inside one as `./name.ts`. Do not publish them unless asked. `packages/cli` only turns what is typed into calls of the others; files and the screen are handed to it as a `World`, so tests need neither.
+- `skills/mindmapper` teaches agents to write boards, and carries the command line as one built file. After a change in `packages/format`, `layout` or `cli`, run `npm run build:skill` and commit what it writes; when the Markdown format changes, change `SKILL.md` too.
 - Open panels with `openPanel()`. It draws before it returns, because a phone opens its keyboard only for a focus given during the tap itself.
 - A new place to be (a view, a mode) needs an address in `src/state/route.ts`, so Back and reload work there. Keep old addresses working.
 - The drawn timeline (`src/views/Timeline.tsx`) places its bars itself on every frame; what is a bar and where the marks go is in `src/core/bars.ts`. Loops over dates need an end that holds for dates a browser cannot represent.

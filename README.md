@@ -32,25 +32,27 @@ npm run dev
 | `npm test`              | Unit tests: formats, layout, imports, storage, themes           |
 | `npm run e2e`           | Browser tests by touch, on the contents of `dist` (build first) |
 | `npm run test:packages` | Builds the packages and uses them from plain Node               |
+| `npm run build:skill`   | Puts the command line into the skill for agents, as one file    |
 | `npm run check`         | All checks: format, lint, build, unit and browser tests         |
 
 ### Where things are
 
-| Folder             | Holds                                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `packages/format`  | What a board is, and reading and writing it: Markdown, JSON, tables, themes, live lists, search                          |
-| `packages/layout`  | Sizes and positions, the routes of links, making room, merging a text back, pictures                                     |
-| `packages/cli`     | The command line for boards in files                                                                                     |
-| `packages/surface` | Panning, zooming and moving cards by touch or mouse                                                                      |
-| `src/core`         | What the app adds: storage and undo (`storage`, `store`), projects, templates, backups. Knows nothing of the screen      |
-| `src/state`        | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others |
-| `src/map`          | The map: blocks and links as components, the camera, touch and mouse                                                     |
-| `src/ui`           | Buttons, fields, lists and other parts everything else is built from                                                     |
-| `src/panels`       | One component per panel                                                                                                  |
-| `src/views`        | Outline and table                                                                                                        |
-| `src/walk`         | Walk mode                                                                                                                |
-| `src/themes`       | The themes                                                                                                               |
-| `src/styles`       | One stylesheet per part, each in its own cascade layer                                                                   |
+| Folder              | Holds                                                                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `packages/format`   | What a board is, and reading and writing it: Markdown, JSON, tables, themes, live lists, search                          |
+| `packages/layout`   | Sizes and positions, the routes of links, making room, merging a text back, pictures                                     |
+| `packages/cli`      | The command line for boards in files                                                                                     |
+| `packages/surface`  | Panning, zooming and moving cards by touch or mouse                                                                      |
+| `skills/mindmapper` | A skill that teaches an AI agent to turn an idea or an app's code into a readable board, with the command line inside    |
+| `src/core`          | What the app adds: storage and undo (`storage`, `store`), projects, templates, backups. Knows nothing of the screen      |
+| `src/state`         | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others |
+| `src/map`           | The map: blocks and links as components, the camera, touch and mouse                                                     |
+| `src/ui`            | Buttons, fields, lists and other parts everything else is built from                                                     |
+| `src/panels`        | One component per panel                                                                                                  |
+| `src/views`         | Outline and table                                                                                                        |
+| `src/walk`          | Walk mode                                                                                                                |
+| `src/themes`        | The themes                                                                                                               |
+| `src/styles`        | One stylesheet per part, each in its own cascade layer                                                                   |
 
 ### Packages
 

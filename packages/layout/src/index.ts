@@ -6,6 +6,7 @@ export * from './png.ts';
 export * from './prepare.ts';
 export * from './several.ts';
 export * from './spacing.ts';
+export * from './svg.ts';
 export * from './taken.ts';
 export * from './text.ts';
 export * from './types.ts';

@@ -19,11 +19,12 @@
     "e2e": "playwright test",
     "check": "npm run format:check && npm run lint && npm run build && npm test && npm run test:packages && npm run e2e",
     "build:packages": "npm run build -w @mindmapper/format -w @mindmapper/layout -w @mindmapper/surface -w @mindmapper/cli",
+    "build:skill": "npm run build:packages && rolldown packages/cli/src/main.ts --platform node -f esm -o skills/mindmapper/scripts/mindmapper.mjs",
     "test:packages": "npm run build:packages && node tests/packages/use.mjs"
   },
   "devDependencies": {
-    "@mindmapper/cli": "1.0.0",
     "@fontsource-variable/figtree": "6.0.0",
+    "@mindmapper/cli": "1.0.0",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
@@ -32,6 +33,7 @@
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.10.3",
+    "rolldown": "1.6.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
     "vite": "8.4.6",

@@ -58,6 +58,23 @@ try {
   const gone = spawnSync(bin, ['show', join(dir, 'none.md')], { encoding: 'utf8' });
   assert.equal(gone.status, 1);
   assert.match(gone.stderr, /is not there/);
+
+  // the skill carries the command line with it, as one file that has to keep up
+  const skill = join('skills', 'mindmapper'),
+    tool = join(skill, 'scripts', 'mindmapper.mjs'),
+    fresh = join(dir, 'fresh.mjs');
+  execFileSync(join('node_modules', '.bin', 'rolldown'), [
+    ...['packages/cli/src/main.ts', '--platform', 'node', '-f', 'esm', '-o', fresh],
+  ]);
+  assert.ok(
+    readFileSync(tool, 'utf8') === readFileSync(fresh, 'utf8'),
+    'run "npm run build:skill" and commit the result',
+  );
+  // and the board it shows as an example has nothing wrong with it
+  const example = readFileSync(join(skill, 'SKILL.md'), 'utf8').match(/```markdown\n([\s\S]*?)```/)[1];
+  writeFileSync(file, example);
+  execFileSync('node', [tool, 'check', file]);
+  assert.match(execFileSync('node', [tool, 'review', file], { encoding: 'utf8' }), /Nothing stands out/);
 } finally {
   rmSync(dir, { recursive: true });
 }

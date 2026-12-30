@@ -162,6 +162,56 @@ describe('changing', () => {
     expect(sh('convert', 'b.md', 'b.doc')).toBe(1);
   });
 });
+describe('how it looks', () => {
+  const FLOW = `# Shop
+Structure: flow
+Fields of screen: {all blue}
+
+- [a] Open <app> (start)
+- [b] Home (screen)
+- [c] Pay (screen) [subgraph]
+  - [d] Card (screen)
+- a -> b: go & look
+- b -> c
+`;
+  test('a picture of the board, of a subgraph or of all', () => {
+    files['f.md'] = FLOW;
+    expect(sh('convert', 'f.md', 'f.svg')).toBe(0);
+    expect(out).toMatch(/Wrote f.svg, \d+ by \d+/);
+    expect(files['f.svg']).toMatch(/^<svg .*<\/svg>\n$/s);
+    expect(files['f.svg']).toContain('Open &lt;app&gt;');
+    expect(files['f.svg']).toContain('go &amp; look');
+    expect(files['f.svg']).toContain('#8fc7ff'); // from the theme
+    expect(files['f.svg']).not.toContain('>Card<');
+    sh('convert', 'f.md', 'pay.svg', '--in', 'Pay');
+    expect(files['pay.svg']).toContain('>Card<');
+    sh('convert', 'f.md', 'g.svg', '--all');
+    expect(files['g-c.svg']).toBe(files['pay.svg']);
+    expect(files['f.md']).toBe(FLOW);
+    expect(sh('convert', 'f.md', 'x.svg', '--in', 'Home')).toBe(1);
+    expect(sh('convert', 'f.md', 'x.md', '--all')).toBe(1);
+  });
+  test('review finds nothing in a clear board', () => {
+    files['f.md'] = FLOW;
+    expect(sh('review', 'f.md')).toBe(0);
+    expect(out).toBe('Nothing stands out.\n');
+  });
+  test.each([
+    ['the link a -> c runs behind [b] B', '- [a] A @0,0\n- [b] B @0,200\n- [c] C @0,400\n- a -> c'],
+    ['[a] A and [b] B lie over each other', '- [a] A @0,0\n- [b] B @20,10'],
+    ['overlap', '- [a] A @0,0\n- [b] B @0,120\n- a -> b: there\n- b -> a: back'],
+    ['covers part of', '- [a] A @0,0\n- [b] B @200,0\n- a -> b: a wide label'],
+    ['nothing leads to [b] B', 'Structure: flow\n- [a] A (start)\n- [b] B\n- [c] C\n- a -> c\n- b -> c'],
+    ['[c] C is not linked to anything', 'Structure: states\n- [a] A (start)\n- [b] B\n- [c] C\n- a -> b'],
+    ['is there twice', '- [a] A\n- [b] B\n- a -> b: x\n- a -> b: x'],
+    ['subgraph with nothing inside', '- [a] A [subgraph]\n- [b] B'],
+    ['31 blocks are in sight on the board', Array.from({ length: 31 }, (_, i) => `- N${i}`).join('\n')],
+  ])('review says: %s', (said, text) => {
+    files['f.md'] = '# Board\n' + text + '\n';
+    sh('review', 'f.md');
+    expect(out).toContain(said);
+  });
+});
 describe('what cannot be done is said, and changes nothing', () => {
   test.each([
     [1, 'Several blocks are called "Twin"', 'set', 'twin.md', 'Twin', 'a=1'],
