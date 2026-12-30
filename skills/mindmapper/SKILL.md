@@ -12,19 +12,37 @@ A board is a Markdown file of blocks and links. The Mindmapper app (<https://gab
 1. **Decide the question the board answers**, in one sentence: "How does someone get from opening the app to a paid order?" Leave out whatever does not help answer it. For a second question, such as the sync states behind one of the screens, use a subgraph of that screen when it has one, and a board of its own when it stands alone.
 2. **Collect the material.** For an app that exists, read [From an app that exists](#from-an-app-that-exists) first.
 3. **Write the file** in one go, `name.md`.
-4. **Check it**, with Node 22 or newer. `S` is the folder of this skill:
+4. **Check it** with the [`mindmapper` command](#the-mindmapper-command):
 
    ```bash
-   node S/scripts/mindmapper.mjs check name.md     # can it be read, and does every link lead to a block
-   node S/scripts/mindmapper.mjs review name.md    # lays it out as the app does and says what is hard to read
-   node S/scripts/mindmapper.mjs convert name.md name.svg --all    # pictures: the board, and name-ID.svg for each subgraph
+   mindmapper check name.md     # can it be read, and does every link lead to a block
+   mindmapper review name.md    # lays it out as the app does and says what is hard to read
+   mindmapper convert name.md name.svg --all    # pictures: the board, and name-ID.svg for each subgraph
    ```
 
-5. **Look at every picture**, if you can turn it into one you can see. Any headless browser does (`chromium`, `google-chrome`), with the size that `convert` printed: `google-chrome --headless --no-sandbox --hide-scrollbars --screenshot=name.png --window-size=WIDTH,HEIGHT name.svg`. `review` only measures. Looking tells whether the main path stands out, and whether you would rather have placed it [by hand](#place-a-hub-by-hand).
+5. **Look at every picture**, if you can turn it into one you can see. Any Chromium browser does, with the size that `convert` printed and full paths for both files: `google-chrome --headless --hide-scrollbars --screenshot=/full/name.png --window-size=WIDTH,HEIGHT file:///full/name.svg`. Add `--no-sandbox` only in a container. On Windows, Edge is there: `& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"` with the same options. `review` only measures. Looking tells whether the main path stands out, and whether you would rather have placed it [by hand](#place-a-hub-by-hand).
 6. **Fix the structure and repeat** until `review` has nothing left that a reader would mind. A line or two may stay: a crossing that is really there is better than a missing link.
 7. **Hand over the `.md` file** and say how to open it: in the app, **Boards → Import… → Or open a file → Open as new board**, or paste the text there. Say what you left out or guessed.
 
-Without Node, write the file by the rules below and skip the checks, but say they were skipped.
+## The `mindmapper` command
+
+It is a tool installed on the device, by the person or by an agent before you. See whether it is there:
+
+```bash
+mindmapper --version
+```
+
+It should answer `Mindmapper command line 1.1.0`, or a later version. If it is missing, older or answers something else, this installs or updates it, on Windows, macOS and Linux, with Node 22 or newer:
+
+```bash
+npm install -g https://gabriel-dalmon.github.io/mindmapper/mindmapper-cli.tgz
+```
+
+- On the person's own computer, ask before you install, unless they told you to. In a sandbox of your own, go ahead.
+- The package called `mindmapper` on npm is an unrelated one, so do not use `npm install mindmapper`, nor `npx mindmapper` to get it.
+- If PowerShell says that running scripts is disabled, type `mindmapper.cmd` instead of `mindmapper`.
+- If that address is blocked, the same file is at `https://raw.githubusercontent.com/gabriel-dalmon/mindmapper/gh-pages/mindmapper-cli.tgz`.
+- If it cannot be installed, write the file by the rules below and say that it was not checked.
 
 ## The format
 
@@ -79,7 +97,7 @@ Fields of error: {all coral}
 - **`Detail: full`**, under the title, shows whole notes on the cards. Without it, a card shows one line, cut to about 18 characters.
 - **Positions** (`@x,y`) are for [hubs](#place-a-hub-by-hand). Otherwise leave them out, and leave them alone where a file has them.
 
-`mindmapper.mjs guide` prints the rarer parts: totals and lists that fill themselves.
+`mindmapper guide` prints the rarer parts: totals and lists that fill themselves.
 
 ## Choose the shape
 
@@ -158,7 +176,7 @@ Name things as the app's users see them, not by component: "Cart", not `CartScre
 
 ## Change a board that exists
 
-`mindmapper.mjs help` lists the commands and `help COMMAND` their options. Blocks can be named by id or by a unique name.
+`mindmapper help` lists the commands and `help COMMAND` their options. Blocks can be named by id or by a unique name.
 
 - Look first: `show FILE`, `find TEXT FILE`, `list FILE --kind screen`.
 - A few changes: `add`, `set`, `move`, `link`, `unlink`, `remove`. They keep the places of blocks and everything you do not know.

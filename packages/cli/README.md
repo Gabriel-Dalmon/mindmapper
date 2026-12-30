@@ -2,6 +2,19 @@
 
 `mindmapper` reads, searches, changes, merges and converts Mindmapper boards in files, Markdown or JSON.
 
+## Install
+
+With Node 22 or newer, on Windows, macOS or Linux:
+
+```bash
+npm install -g https://gabriel-dalmon.github.io/mindmapper/mindmapper-cli.tgz
+mindmapper --version
+```
+
+The same line updates it, and `npm uninstall -g @mindmapper/cli` removes it. The package called `mindmapper` on npm is something else.
+
+## Use
+
 ```bash
 mindmapper show plan.md
 mindmapper list plan.md --kind quest --where status=open --group owner

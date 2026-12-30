@@ -32,33 +32,33 @@ npm run dev
 | `npm test`              | Unit tests: formats, layout, imports, storage, themes           |
 | `npm run e2e`           | Browser tests by touch, on the contents of `dist` (build first) |
 | `npm run test:packages` | Builds the packages and uses them from plain Node               |
-| `npm run build:skill`   | Puts the command line into the skill for agents, as one file    |
+| `npm run build:cli`     | Packs the command line into `dist`, part of `npm run build`     |
 | `npm run check`         | All checks: format, lint, build, unit and browser tests         |
 
 ### Where things are
 
-| Folder              | Holds                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `packages/format`   | What a board is, and reading and writing it: Markdown, JSON, tables, themes, live lists, search                          |
-| `packages/layout`   | Sizes and positions, the routes of links, making room, merging a text back, pictures                                     |
-| `packages/cli`      | The command line for boards in files                                                                                     |
-| `packages/surface`  | Panning, zooming and moving cards by touch or mouse                                                                      |
-| `skills/mindmapper` | A skill that teaches an AI agent to turn an idea or an app's code into a readable board, with the command line inside    |
-| `src/core`          | What the app adds: storage and undo (`storage`, `store`), projects, templates, backups. Knows nothing of the screen      |
-| `src/state`         | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others |
-| `src/map`           | The map: blocks and links as components, the camera, touch and mouse                                                     |
-| `src/ui`            | Buttons, fields, lists and other parts everything else is built from                                                     |
-| `src/panels`        | One component per panel                                                                                                  |
-| `src/views`         | Outline and table                                                                                                        |
-| `src/walk`          | Walk mode                                                                                                                |
-| `src/themes`        | The themes                                                                                                               |
-| `src/styles`        | One stylesheet per part, each in its own cascade layer                                                                   |
+| Folder              | Holds                                                                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `packages/format`   | What a board is, and reading and writing it: Markdown, JSON, tables, themes, live lists, search                             |
+| `packages/layout`   | Sizes and positions, the routes of links, making room, merging a text back, pictures                                        |
+| `packages/cli`      | The command line for boards in files                                                                                        |
+| `packages/surface`  | Panning, zooming and moving cards by touch or mouse                                                                         |
+| `skills/mindmapper` | A skill that teaches an AI agent to turn an idea or an app's code into a readable board; it uses the installed command line |
+| `src/core`          | What the app adds: storage and undo (`storage`, `store`), projects, templates, backups. Knows nothing of the screen         |
+| `src/state`         | What is on screen (`ui`), and everything a person can do: `edits`, `moving`, `walking`, `several`, `projects` and others    |
+| `src/map`           | The map: blocks and links as components, the camera, touch and mouse                                                        |
+| `src/ui`            | Buttons, fields, lists and other parts everything else is built from                                                        |
+| `src/panels`        | One component per panel                                                                                                     |
+| `src/views`         | Outline and table                                                                                                           |
+| `src/walk`          | Walk mode                                                                                                                   |
+| `src/themes`        | The themes                                                                                                                  |
+| `src/styles`        | One stylesheet per part, each in its own cascade layer                                                                      |
 
 ### Packages
 
 `packages/*` are npm packages of their own (npm workspaces) that other programs can use; each has a README. They know nothing of the app: `format` and `surface` need nothing, `layout` needs `format`, and `cli` needs both. They are not published and marked private. To use them elsewhere, run `npm run build:packages`, then `npm pack -w @mindmapper/format` gives a file that `npm install` takes.
 
-`packages/cli` is a command, `mindmapper`, for boards in files. After `npm run build:packages`, run it here with `npx mindmapper help`. With a board kept in a file and open in the app, what it changes shows up on the map. It does not write to a file that would lose something by it. See [its README](packages/cli/README.md).
+`packages/cli` is a command, `mindmapper`, for boards in files. Install it with `npm install -g https://gabriel-dalmon.github.io/mindmapper/mindmapper-cli.tgz`; the same line updates it. Each release puts that file beside the app (`scripts/pack-cli.mjs`). To run it from here instead, `npm run build:packages`, then `npx mindmapper help`. With a board kept in a file and open in the app, what it changes shows up on the map. It does not write to a file that would lose something by it. See [its README](packages/cli/README.md).
 
 The app and the tests use their sources directly, through the `source` condition in each `package.json`, so nothing has to be built first. What needs the app is handed in: `layout` learns of projects through `readProjectThemes()` and `readProjectBoards()`, `toPNG()` is given the pictures, and `Looking` where to keep its view.
 

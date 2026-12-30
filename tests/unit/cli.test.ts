@@ -1,4 +1,5 @@
-import { run } from '@mindmapper/cli';
+import { run, VERSION } from '@mindmapper/cli';
+import about from '../../packages/cli/package.json';
 import { fileText, HERE, must, readBoard, type Board, type Loose } from '@mindmapper/format';
 import { compare } from '@mindmapper/layout';
 import { beforeEach, describe, expect, test } from 'vitest';
@@ -235,6 +236,11 @@ describe('what cannot be done is said, and changes nothing', () => {
     expect(sh(...args)).toBe(code);
     expect(err).toContain(said);
     expect(files).toEqual(was);
+  });
+  test('it says its version, that of the package', () => {
+    expect(sh('--version')).toBe(0);
+    expect(out).toBe(`Mindmapper command line ${about.version}\n`);
+    expect(VERSION).toBe(about.version);
   });
   test('help is there for every command', () => {
     expect(sh()).toBe(0);

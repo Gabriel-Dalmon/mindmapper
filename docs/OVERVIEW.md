@@ -75,7 +75,7 @@ These were considered and left out. Bring one back only if the reason for the ap
 - **Data:** field types, a panel that checks boards, the same block on several boards, board history, pieces to reuse, pasting tables into a selection, filling in blocks one after another.
 - **Other:** ready-made requests for AIs, a review mode, exporting a board as a web page, a companion app for running sessions.
 
-The command line works. It grows only by what agents need: `skills/mindmapper` teaches them to write boards, and uses it to check a board, to say what is hard to read, and to draw it. A skill was chosen over an MCP server because a board is a text file that an agent can write itself; what it lacked was knowing what reads well, not a way in.
+The command line works. It grows only by what agents need: `skills/mindmapper` teaches them to write boards, and uses it to check a board, to say what is hard to read, and to draw it. A skill was chosen over an MCP server because a board is a text file that an agent can write itself; what it lacked was knowing what reads well, not a way in. The skill uses the command installed on the device; each release puts it beside the app as a file that `npm install -g` takes.
 
 ## Starting work
 

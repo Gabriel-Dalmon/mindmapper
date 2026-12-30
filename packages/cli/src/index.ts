@@ -5,6 +5,9 @@ import { Stop, type World } from './files.ts';
 
 export type { World } from './files.ts';
 
+/** As in package.json. */
+export const VERSION = '1.1.0';
+
 const optionsOf = (c: Command) =>
   Object.entries(c.options ?? {}).map(([o, about]) => [o.replace('=', ''), o.endsWith('='), about] as const);
 function helpOf(name: string, c: Command) {
@@ -23,7 +26,7 @@ const help = () =>
     ...Object.entries(COMMANDS).map(([n, c]) => `  ${`${n} ${c.use}`.padEnd(34)}${c.about}`),
     '',
     'A BLOCK is an id, or a name that only one block has. "-" as a FILE reads what is piped in.',
-    '"mindmapper help COMMAND" lists the options of a command.',
+    '"mindmapper help COMMAND" lists the options of a command, and "mindmapper --version" says which version this is.',
   ].join('\n');
 
 /** Runs one command. Returns 0 when all is well, 1 when nothing was found or something is wrong, 2 for a wrong command. */
@@ -33,6 +36,10 @@ export function run(argv: string[], world: World, complain: (text: string) => vo
   if (/^(help|--help|-h)$/.test(name)) {
     const about = rest[0] && Object.hasOwn(COMMANDS, rest[0]) ? rest[0] : null;
     world.print(about ? helpOf(about, COMMANDS[about]) : help());
+    return 0;
+  }
+  if (/^(version|--version|-v)$/.test(name)) {
+    world.print(`Mindmapper command line ${VERSION}`);
     return 0;
   }
   if (!command) {

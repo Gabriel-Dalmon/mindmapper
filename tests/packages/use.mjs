@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parse, toJSON, toMarkdown } from '@mindmapper/format';
 import { apply, compare, edges, layout, measureWith, prepare } from '@mindmapper/layout';
 import { Looking, snap } from '@mindmapper/surface';
@@ -59,22 +59,23 @@ try {
   assert.equal(gone.status, 1);
   assert.match(gone.stderr, /is not there/);
 
-  // the skill carries the command line with it, as one file that has to keep up
-  const skill = join('skills', 'mindmapper'),
-    tool = join(skill, 'scripts', 'mindmapper.mjs'),
-    fresh = join(dir, 'fresh.mjs');
-  execFileSync(join('node_modules', '.bin', 'rolldown'), [
-    ...['packages/cli/src/main.ts', '--platform', 'node', '-f', 'esm', '-o', fresh],
-  ]);
-  assert.ok(
-    readFileSync(tool, 'utf8') === readFileSync(fresh, 'utf8'),
-    'run "npm run build:skill" and commit the result',
-  );
-  // and the board it shows as an example has nothing wrong with it
+  // the skill's example has nothing wrong with it
+  const skill = join('skills', 'mindmapper');
   const example = readFileSync(join(skill, 'SKILL.md'), 'utf8').match(/```markdown\n([\s\S]*?)```/)[1];
   writeFileSync(file, example);
-  execFileSync('node', [tool, 'check', file]);
-  assert.match(execFileSync('node', [tool, 'review', file], { encoding: 'utf8' }), /Nothing stands out/);
+  execFileSync(bin, ['check', file]);
+  assert.match(execFileSync(bin, ['review', file], { encoding: 'utf8' }), /Nothing stands out/);
+
+  // what people install stands on its own
+  const npm = (...args) => execFileSync(process.execPath, [process.env.npm_execpath, ...args], { encoding: 'utf8' }),
+    { version } = JSON.parse(readFileSync(join('packages', 'cli', 'package.json'), 'utf8'));
+  npm('run', 'build:cli');
+  npm('install', '-g', '--offline', '--prefix', dir, resolve('dist', 'mindmapper-cli.tgz'));
+  const installed = process.platform === 'win32' ? dir : join(dir, 'bin');
+  const run = (...args) =>
+    execFileSync(join(installed, 'mindmapper'), args, { encoding: 'utf8', shell: process.platform === 'win32' });
+  assert.equal(run('--version'), `Mindmapper command line ${version}\n`);
+  assert.match(run('review', file), /Nothing stands out/);
 } finally {
   rmSync(dir, { recursive: true });
 }
